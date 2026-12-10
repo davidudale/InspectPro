@@ -515,18 +515,18 @@ const IssueLogCenter = () => {
           ) : null}
 
           <section className="overflow-hidden rounded-[1.5rem] border border-slate-800 bg-slate-950/30">
-            <div className="max-h-[36rem] overflow-auto">
+            <div className="table-scroll-region max-h-[calc(100vh-22rem)] min-h-[340px] overflow-auto">
               {filteredItems.length > 0 ? (
-                <table className="min-w-full text-left">
-                  <thead className="sticky top-0 z-10 bg-[#08101f] text-[10px] font-black uppercase tracking-[0.18em] text-slate-500">
-                    <tr>
-                      <th className="px-4 py-4">Date Logged</th>
-                      <th className="px-4 py-4">Module</th>
-                      <th className="px-4 py-4">Issue Description</th>
-                      <th className="px-4 py-4">Reported By</th>
-                      <th className="px-4 py-4">Status</th>
-                      <th className="px-4 py-4">Resolved At</th>
-                      <th className="px-4 py-4 text-right">Action</th>
+                <table className="min-w-full text-left border-collapse">
+                  <thead className="sticky top-0 z-20 bg-[#08101f] text-xs font-semibold uppercase tracking-wider text-slate-300 shadow-sm shadow-black/50">
+                    <tr className="border-b border-slate-800 bg-[#08101f]">
+                      <th className="bg-[#08101f] px-4 py-4">Date Logged</th>
+                      <th className="bg-[#08101f] px-4 py-4">Module</th>
+                      <th className="bg-[#08101f] px-4 py-4">Issue Description</th>
+                      <th className="bg-[#08101f] px-4 py-4">Reported By</th>
+                      <th className="bg-[#08101f] px-4 py-4">Status</th>
+                      <th className="bg-[#08101f] px-4 py-4">Resolved At</th>
+                      <th className="bg-[#08101f] px-4 py-4 text-right">Action</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800/60">

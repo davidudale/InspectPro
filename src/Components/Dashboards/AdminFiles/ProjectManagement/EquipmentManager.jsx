@@ -472,29 +472,29 @@ const EquipmentManager = () => {
                   { value: "category", label: "Category" },
                 ]}
               />
-              <div className="table-scroll-region max-h-[32rem] overflow-x-auto overflow-y-auto">
-                <table className="w-full text-left text-[12px] border-collapse">
-                  <thead>
-                    <tr className="border-b border-slate-800 bg-slate-950/50">
-                      <th className="p-6 font-black text-slate-500 uppercase tracking-widest">
+              <div className="table-scroll-region max-h-[calc(100vh-22rem)] min-h-[340px] overflow-auto">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead className="sticky top-0 z-20 bg-slate-950 shadow-sm shadow-black/50">
+                    <tr className="border-b border-slate-800 bg-slate-950">
+                      <th className="bg-slate-950 px-6 py-4 font-semibold text-slate-300 uppercase tracking-wider">
                         S/N
                       </th>
-                      <th className="p-6  font-black text-slate-500 uppercase tracking-widest">
+                      <th className="bg-slate-950 px-6 py-4 font-semibold text-slate-300 uppercase tracking-wider">
                         Asset Identity
                       </th>
-                      <th className="p-6  font-black text-slate-500 uppercase tracking-widest">
+                      <th className="bg-slate-950 px-6 py-4 font-semibold text-slate-300 uppercase tracking-wider">
                         Category
                       </th>
-                      <th className="p-6  font-black text-slate-500 uppercase tracking-widest">
+                      <th className="bg-slate-950 px-6 py-4 font-semibold text-slate-300 uppercase tracking-wider">
                         Technical Specs
                       </th>
-                      <th className="p-6  font-black text-slate-500 uppercase tracking-widest">
+                      <th className="bg-slate-950 px-6 py-4 font-semibold text-slate-300 uppercase tracking-wider">
                         Process / Status
                       </th>
-                      <th className="p-6  font-black text-slate-500 uppercase tracking-widest">
+                      <th className="bg-slate-950 px-6 py-4 font-semibold text-slate-300 uppercase tracking-wider">
                         Date Added
                       </th>
-                      <th className="p-6  font-black text-slate-500 uppercase tracking-widest text-right">
+                      <th className="bg-slate-950 px-6 py-4 font-semibold text-slate-300 uppercase tracking-wider text-right">
                         Actions
                       </th>
                     </tr>

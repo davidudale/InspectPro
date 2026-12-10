@@ -228,7 +228,7 @@ const ProfileSecurity = () => {
       {shell.navbar}
       <div className="flex flex-1">
         {shell.sidebar}
-        <main className="flex-1 ml-16 lg:ml-64 min-h-[calc(100vh-65px)] overflow-y-auto bg-[radial-gradient(circle_at_top_right,_rgba(249,115,22,0.12),_transparent_30%),linear-gradient(180deg,_#070c19_0%,_#090f1d_100%)] px-4 py-5 lg:px-8 lg:py-8">
+        <main className="flex-1 ml-16 lg:ml-64 min-h-[calc(100vh-73px)] overflow-y-auto bg-[radial-gradient(circle_at_top_right,_rgba(249,115,22,0.12),_transparent_30%),linear-gradient(180deg,_#070c19_0%,_#090f1d_100%)] px-4 py-5 lg:px-8 lg:py-8">
           <div className="mx-auto max-w-4xl space-y-6">
             <section className="rounded-[2rem] border border-slate-800 bg-[#0a1122] p-6 shadow-[0_24px_70px_rgba(2,6,23,0.35)]">
               <div className="flex items-start gap-4">

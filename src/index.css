@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+html {
+  font-size: clamp(14px, 0.95vw, 16px);
+}
+
 html,
 body,
 #root {
@@ -9,6 +13,7 @@ body,
 
 body {
   background: #050816;
+  zoom: 0.9;
 }
 
 .table-scroll-region {

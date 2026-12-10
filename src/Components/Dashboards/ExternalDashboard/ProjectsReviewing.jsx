@@ -1106,29 +1106,29 @@ const ProjectReviewing = () => {
         />
       }
     >
-      <div className="table-scroll-region max-h-[68vh] overflow-auto">
+      <div className="table-scroll-region max-h-[calc(100vh-22rem)] min-h-[340px] overflow-auto">
         <table className="w-full min-w-[1600px] text-left border-collapse">
-                    <thead>
+                    <thead className="sticky top-0 z-20 bg-[#0b1326] shadow-sm shadow-black/50">
                       <tr className="border-b border-slate-800/80 bg-[#0b1326]">
-                        <th className="px-3 py-3 text-[9px] font-black text-slate-500 uppercase tracking-[0.2em]">S/N</th>
-                        <th className="px-3 py-3 text-[9px] font-black text-slate-500 uppercase tracking-[0.2em]">Project Identity</th>
-                        <th className="px-3 py-3 text-[9px] font-black text-slate-500 uppercase tracking-[0.2em]">Client & Industry</th>
-                        <th className="px-3 py-3 text-[9px] font-black text-slate-500 uppercase tracking-[0.2em]">Facility Location</th>
-                        <th className="px-3 py-3 text-[9px] font-black text-slate-500 uppercase tracking-[0.2em]">Inspection Start Date</th>
-                        <th className="px-3 py-3 text-[9px] font-black text-slate-500 uppercase tracking-[0.2em]">Inspection End Date</th>
-                        <th className="px-3 py-3 text-[9px] font-black text-slate-500 uppercase tracking-[0.2em]">Review Started At</th>
-                        <th className="px-3 py-3 text-[9px] font-black text-slate-500 uppercase tracking-[0.2em]">Last Reviewer Update</th>
-                        <th className="px-3 py-3 text-[9px] font-black text-slate-500 uppercase tracking-[0.2em]">Decision Time</th>
+                        <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300">S/N</th>
+                        <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300">Project Identity</th>
+                        <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300">Client & Industry</th>
+                        <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300">Facility Location</th>
+                        <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300">Inspection Start Date</th>
+                        <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300">Inspection End Date</th>
+                        <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300">Review Started At</th>
+                        <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300">Last Reviewer Update</th>
+                        <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300">Decision Time</th>
                         {visibleReviewerColumns.map((column) => (
                           <th
                             key={column.idKey}
-                            className="px-3 py-3 text-[9px] font-black text-slate-500 uppercase tracking-[0.2em]"
+                            className="bg-[#0b1326] px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300"
                           >
                             {column.label}
                           </th>
                         ))}
-                        <th className="px-3 py-3 text-[9px] font-black text-slate-500 uppercase tracking-[0.2em]">Status</th>
-                        <th className="px-3 py-3 text-right text-[9px] font-black text-slate-500 uppercase tracking-[0.2em]">Actions</th>
+                        <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300">Status</th>
+                        <th className="bg-[#0b1326] px-3 py-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-300">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-800/50">
@@ -1138,7 +1138,7 @@ const ProjectReviewing = () => {
                             <tr className="bg-[#08101f]">
                               <td
                                 colSpan={11 + visibleReviewerColumns.length}
-                                className="px-3 py-3 text-[10px] font-black uppercase tracking-[0.22em] text-orange-400"
+                                className="px-3 py-3 text-xs font-bold uppercase tracking-wider text-orange-400"
                               >
                                 {group.label} ({group.items.length})
                               </td>

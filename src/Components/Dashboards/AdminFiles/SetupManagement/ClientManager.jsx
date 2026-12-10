@@ -298,16 +298,16 @@ const ClientManager = () => {
                   { value: "industry", label: "Industry" },
                 ]}
               />
-              <div className="table-scroll-region overflow-x-auto">
+              <div className="table-scroll-region max-h-[calc(100vh-22rem)] min-h-[340px] overflow-auto">
                 <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="border-b border-slate-800 bg-slate-950/50">
-                      <th className="p-6 text-[10px] font-black text-slate-500 uppercase tracking-widest">Client Branding</th>
-                      <th className="p-6 text-[10px] font-black text-slate-500 uppercase tracking-widest">Industry Context</th>
-                      <th className="p-6 text-[10px] font-black text-slate-500 uppercase tracking-widest">Corporate Address</th>
-                      <th className="p-6 text-[10px] font-black text-slate-500 uppercase tracking-widest">Contact Details</th>
-                      <th className="p-6 text-[10px] font-black text-slate-500 uppercase tracking-widest">Date Created</th>
-                      <th className="p-6 text-[10px] font-black text-slate-500 uppercase tracking-widest text-right">Actions</th>
+                  <thead className="sticky top-0 z-20 bg-slate-950 shadow-sm shadow-black/50">
+                    <tr className="border-b border-slate-800 bg-slate-950">
+                      <th className="bg-slate-950 px-6 py-4 text-xs font-semibold text-slate-300 uppercase tracking-wider">Client Branding</th>
+                      <th className="bg-slate-950 px-6 py-4 text-xs font-semibold text-slate-300 uppercase tracking-wider">Industry Context</th>
+                      <th className="bg-slate-950 px-6 py-4 text-xs font-semibold text-slate-300 uppercase tracking-wider">Corporate Address</th>
+                      <th className="bg-slate-950 px-6 py-4 text-xs font-semibold text-slate-300 uppercase tracking-wider">Contact Details</th>
+                      <th className="bg-slate-950 px-6 py-4 text-xs font-semibold text-slate-300 uppercase tracking-wider">Date Created</th>
+                      <th className="bg-slate-950 px-6 py-4 text-xs font-semibold text-slate-300 uppercase tracking-wider text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800/50">

@@ -217,16 +217,16 @@ const PendingApprovals = () => {
           />
         }
       >
-        <div className="table-scroll-region max-h-[68vh] overflow-auto">
+        <div className="table-scroll-region max-h-[calc(100vh-22rem)] min-h-[340px] overflow-auto">
           <table className="w-full min-w-[840px] text-left border-collapse">
-                    <thead>
+                    <thead className="sticky top-0 z-20 bg-[#0b1326] shadow-sm shadow-black/50">
                       <tr className="border-b border-slate-800/80 bg-[#0b1326]">
-                        <th className="px-3 py-3 text-[9px] font-black text-slate-500 uppercase tracking-[0.2em]">Project Identity</th>
-                        <th className="px-3 py-3 text-[9px] font-black text-slate-500 uppercase tracking-[0.2em]">Client</th>
-                        <th className="px-3 py-3 text-[9px] font-black text-slate-500 uppercase tracking-[0.2em]">Facility</th>
-                        <th className="px-3 py-3 text-[9px] font-black text-slate-500 uppercase tracking-[0.2em]">Inspection Date</th>
-                        <th className="px-3 py-3 text-[9px] font-black text-slate-500 uppercase tracking-[0.2em]">Status</th>
-                        <th className="px-3 py-3 text-right text-[9px] font-black text-slate-500 uppercase tracking-[0.2em]">Approval Actions</th>
+                        <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold text-slate-300 uppercase tracking-wider">Project Identity</th>
+                        <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold text-slate-300 uppercase tracking-wider">Client</th>
+                        <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold text-slate-300 uppercase tracking-wider">Facility</th>
+                        <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold text-slate-300 uppercase tracking-wider">Inspection Date</th>
+                        <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold text-slate-300 uppercase tracking-wider">Status</th>
+                        <th className="bg-[#0b1326] px-3 py-3 text-right text-xs font-semibold text-slate-300 uppercase tracking-wider">Approval Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-800/50">
@@ -236,7 +236,7 @@ const PendingApprovals = () => {
                             <tr className="bg-[#08101f]">
                               <td
                                 colSpan="6"
-                                className="px-3 py-3 text-[10px] font-black uppercase tracking-[0.22em] text-orange-400"
+                                className="px-3 py-3 text-xs font-bold uppercase tracking-wider text-orange-400"
                               >
                                 {group.label} ({group.items.length})
                               </td>

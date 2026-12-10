@@ -5,7 +5,8 @@ import { useAuth } from "../../../Auth/AuthContext";
 import { collection, doc, onSnapshot, query, updateDoc } from "firebase/firestore";
 import { 
   Briefcase, Search, ArrowUpRight, 
-  MapPin, Users, Edit3, ShieldAlert, MoreVertical
+  MapPin, Users, Edit3, ShieldAlert, MoreVertical,
+  ChevronLeft, ChevronRight
 } from "lucide-react";
 import AdminNavbar from "../../AdminNavbar";
 import AdminSidebar from "../../AdminSidebar";
@@ -234,7 +235,13 @@ const ProjectList = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [groupBy, setGroupBy] = useState(TABLE_GROUP_NONE);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
   const persistedSubmissionIdsRef = useRef(new Set());
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, statusFilter, groupBy]);
 
   useEffect(() => {
     const q = query(collection(db, "projects"));
@@ -493,9 +500,23 @@ const ProjectList = () => {
     return nextMap;
   }, [feedbackEntries]);
 
+  const projectsWithIndex = useMemo(
+    () => filteredProjects.map((project, idx) => ({ ...project, globalIndex: idx + 1 })),
+    [filteredProjects],
+  );
+
+  const totalPages = Math.ceil(filteredProjects.length / itemsPerPage) || 1;
+  const validCurrentPage = Math.min(Math.max(currentPage, 1), totalPages);
+  const startIndex = (validCurrentPage - 1) * itemsPerPage;
+
+  const pagedProjects = useMemo(
+    () => projectsWithIndex.slice(startIndex, startIndex + itemsPerPage),
+    [projectsWithIndex, startIndex, itemsPerPage],
+  );
+
   const groupedProjects = useMemo(
     () =>
-      groupRowsByOption(filteredProjects, groupBy, [
+      groupRowsByOption(pagedProjects, groupBy, [
         {
           value: "status",
           label: "Operational Status",
@@ -509,7 +530,7 @@ const ProjectList = () => {
           emptyLabel: "Unassigned Client",
         },
       ]),
-    [filteredProjects, groupBy],
+    [pagedProjects, groupBy],
   );
 
   const statusOptions = useMemo(
@@ -558,52 +579,51 @@ const ProjectList = () => {
               { value: "status", label: "Operational Status" },
               { value: "client", label: "Client" },
             ]}
-          />
-        }
-      >
-        <div className="flex items-center justify-end border-b border-slate-800/80 bg-slate-950/20 px-4 py-4">
-          <button 
-            onClick={() => navigate("/projects")}
-            className="w-full md:w-auto bg-orange-600 hover:bg-orange-700 text-white px-6 py-3 rounded-2xl shadow-lg shadow-orange-900/20 transition-all flex items-center justify-center gap-2 font-bold uppercase text-[10px] tracking-widest"
           >
-            <Briefcase size={14} /> Add Project
-          </button>
-        </div>
-        <div className="table-scroll-region max-h-[68vh] overflow-auto">
-          <table className="w-full min-w-[1400px] text-left border-collapse">
-                    {(() => {
-                      let serialNumber = 0;
-                      return (
-                        <>
-                    <thead>
-                      <tr className="border-b border-slate-800/80 bg-[#0b1326]">
-                        <th className="px-3 py-3 text-[9px] font-black text-slate-500 uppercase tracking-[0.2em]">S/N</th>
-                        <th className="px-3 py-3 text-[9px] font-black text-slate-500 uppercase tracking-[0.2em]">Project Identity</th>
-                        <th className="px-3 py-3 text-[9px] font-black text-slate-500 uppercase tracking-[0.2em]">Client & Industry</th>
-                        <th className="px-3 py-3 text-[9px] font-black text-slate-500 uppercase tracking-[0.2em]">Facility Location</th>
-                        <th className="px-3 py-3 text-[9px] font-black text-slate-500 uppercase tracking-[0.2em]">Inspection Start Date</th>
-                        <th className="px-3 py-3 text-[9px] font-black text-slate-500 uppercase tracking-[0.2em]">Inspection End Date</th>
-                        <th className="px-3 py-3 text-[9px] font-black text-slate-500 uppercase tracking-[0.2em]">Operational Status</th>
-                        <th className="px-3 py-3 text-[9px] font-black text-slate-500 uppercase tracking-[0.2em]">Inspection By</th>
-                        <th className="px-3 py-3 text-[9px] font-black text-slate-500 uppercase tracking-[0.2em]">Report Acceptance/Rejection Date</th>
-                        <th className="px-3 py-3 text-[9px] font-black text-slate-500 uppercase tracking-[0.2em]">Report Acceptance/Rejection By</th>
-                        <th className="px-3 py-3 text-[9px] font-black text-slate-500 uppercase tracking-[0.2em]">Report View</th>
-                        <th className="px-3 py-3 text-right text-[9px] font-black text-slate-500 uppercase tracking-[0.2em]">Administrative Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-800/50">
-                      {groupedProjects.map((group) => (
-                        <React.Fragment key={group.key}>
-                          {groupBy !== TABLE_GROUP_NONE ? (
-                            <tr className="bg-[#08101f]">
-                              <td
-                                colSpan="13"
-                                className="px-3 py-3 text-[10px] font-black uppercase tracking-[0.22em] text-orange-400"
-                              >
-                                {group.label} ({group.items.length})
-                              </td>
-                            </tr>
-                          ) : null}
+            <div className="flex items-center justify-end">
+              <button 
+                onClick={() => navigate("/projects")}
+                className="w-full md:w-auto bg-orange-600 hover:bg-orange-700 text-white px-6 py-3 rounded-2xl shadow-lg shadow-orange-900/20 transition-all flex items-center justify-center gap-2 font-bold uppercase text-[10px] tracking-widest active:scale-95"
+              >
+                <Briefcase size={14} /> Add Project
+              </button>
+            </div>
+          </TableQueryControls>
+        }
+        
+      >
+        
+        <div className="table-scroll-region max-h-[calc(100vh-23rem)] min-h-[340px] overflow-auto">
+          <table className="w-full min-w-[1400px] text-left ">
+            <thead className="sticky top-0 z-20 bg-[#0b1326] shadow-sm shadow-black/50">
+              <tr className="border-b border-slate-800/80 bg-[#0b1326]">
+                <th className="bg-[#0b1326] px-3 py-3.5 text-xs font-semibold text-slate-300 uppercase tracking-wider">S/N</th>
+                <th className="bg-[#0b1326] px-3 py-3.5 text-xs font-semibold text-slate-300 uppercase tracking-wider">Project Identity</th>
+                <th className="bg-[#0b1326] px-3 py-3.5 text-xs font-semibold text-slate-300 uppercase tracking-wider">Client & Industry</th>
+                <th className="bg-[#0b1326] px-3 py-3.5 text-xs font-semibold text-slate-300 uppercase tracking-wider">Facility Location</th>
+                <th className="bg-[#0b1326] px-3 py-3.5 text-xs font-semibold text-slate-300 uppercase tracking-wider">Inspection Start Date</th>
+                <th className="bg-[#0b1326] px-3 py-3.5 text-xs font-semibold text-slate-300 uppercase tracking-wider">Inspection End Date</th>
+                <th className="bg-[#0b1326] px-3 py-3.5 text-xs font-semibold text-slate-300 uppercase tracking-wider">Operational Status</th>
+                <th className="bg-[#0b1326] px-3 py-3.5 text-xs font-semibold text-slate-300 uppercase tracking-wider">Inspection By</th>
+                <th className="bg-[#0b1326] px-3 py-3.5 text-xs font-semibold text-slate-300 uppercase tracking-wider">Report Acceptance/Rejection Date</th>
+                <th className="bg-[#0b1326] px-3 py-3.5 text-xs font-semibold text-slate-300 uppercase tracking-wider">Report Acceptance/Rejection By</th>
+                <th className="bg-[#0b1326] px-3 py-3.5 text-xs font-semibold text-slate-300 uppercase tracking-wider">Report View</th>
+                <th className="bg-[#0b1326] px-3 py-3.5 text-right text-xs font-semibold text-slate-300 uppercase tracking-wider">Administrative Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-800/50">
+              {groupedProjects.map((group) => (
+                <React.Fragment key={group.key}>
+                  {groupBy !== TABLE_GROUP_NONE ? (
+                    <tr className="bg-[#08101f]">
+                      <td
+                        colSpan="12"
+                        className="px-3 py-3 text-xs font-bold uppercase tracking-wider text-orange-400"
+                      >
+                        {group.label} ({group.items.length})
+                      </td>
+                    </tr>
+                  ) : null}
                           {group.items.map((project) => {
                             const operationalStatus = getOperationalStatus(project);
                             const projectStartDate = getProjectStartDate(project);
@@ -638,8 +658,8 @@ const ProjectList = () => {
                                 : "Internal";
                             return (
                         <tr key={project.id} className="group hover:bg-white/5 transition-colors">
-                          <td className="px-3 py-4 text-xs font-bold text-slate-400">
-                            {++serialNumber}
+                          <td className="px-3 py-4 text-sm font-semibold text-slate-300">
+                            {project.globalIndex}
                           </td>
                           <td className="px-3 py-4">
                             <div className="flex items-center gap-4">
@@ -650,7 +670,7 @@ const ProjectList = () => {
                                 <p className="text-sm font-bold text-white uppercase tracking-tight group-hover:text-orange-500 transition-colors">
                                   {project.projectName}
                                 </p>
-                                <p className="text-[9px] font-mono text-slate-500 mt-0.5 uppercase">{project.projectId}</p>
+                                <p className="text-xs font-mono text-slate-400 mt-0.5 uppercase">{project.projectId}</p>
                               </div>
                             </div>
                           </td>
@@ -659,7 +679,7 @@ const ProjectList = () => {
                               <Users size={14} className="text-slate-600" />
                               <div>
                                 <p className="text-xs font-semibold text-slate-300 uppercase">{project.clientName || project.client || "N/A"}</p>
-                                <p className="text-[9px] text-slate-600 font-bold uppercase tracking-widest">Oil & Gas Sector</p>
+                                <p className="text-[11px] text-slate-400 font-medium uppercase tracking-wider">Oil & Gas Sector</p>
                               </div>
                             </div>
                           </td>
@@ -680,7 +700,7 @@ const ProjectList = () => {
                             </div>
                           </td>
                           <td className="px-3 py-4">
-                            <div className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[9px] font-black uppercase tracking-widest ${statusBadgeTheme.wrapper}`}>
+                            <div className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold uppercase tracking-wide ${statusBadgeTheme.wrapper}`}>
                               <span className={`h-1.5 w-1.5 rounded-full ${statusBadgeTheme.dot}`}></span>
                               {operationalStatus}
                             </div>
@@ -706,7 +726,7 @@ const ProjectList = () => {
                             </div>
                           </td>
                           <td className="px-3 py-4">
-                            <div className="inline-flex min-w-10 text-xs items-center justify-center rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-black uppercase tracking-[0.3em] text-white">
+                            <div className="inline-flex min-w-10 items-center justify-center rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold uppercase tracking-wider text-white">
                               {reportViewCode}
                             </div>
                           </td>
@@ -754,19 +774,87 @@ const ProjectList = () => {
                         </React.Fragment>
                       ))}
                     </tbody>
-                        </>
-                      );
-                    })()}
                   </table>
         </div>
-        <div className="p-4 bg-slate-950/30 border-t border-slate-800 flex justify-between items-center">
-                  <p className="text-[9px] font-bold text-slate-600 uppercase tracking-[0.2em]">
-                    Total Registered Reports: {filteredProjects.length}
-                  </p>
-                  <div className="flex items-center gap-2">
-                    <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></div>
-                    <span className="text-[9px] font-bold text-slate-500 uppercase tracking-widest">Real-time sync active</span>
-                  </div>
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-6 py-4 border-t border-slate-800 bg-slate-950/40">
+          <div className="flex items-center gap-4">
+            <div className="text-xs text-slate-400">
+              Showing{" "}
+              <span className="font-semibold text-white">
+                {filteredProjects.length === 0 ? 0 : startIndex + 1}
+              </span>{" "}
+              to{" "}
+              <span className="font-semibold text-white">
+                {Math.min(startIndex + itemsPerPage, filteredProjects.length)}
+              </span>{" "}
+              of{" "}
+              <span className="font-semibold text-white">
+                {filteredProjects.length}
+              </span>{" "}
+              projects
+            </div>
+            <div className="hidden sm:flex items-center gap-2 pl-4 border-l border-slate-800">
+              <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></div>
+              <span className="text-xs font-semibold text-slate-400 uppercase tracking-wide">Real-time sync active</span>
+            </div>
+          </div>
+
+          {totalPages > 1 && (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+                disabled={validCurrentPage === 1}
+                className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-800 bg-slate-950 text-slate-300 hover:text-white hover:border-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+              >
+                <ChevronLeft size={14} />
+                Previous
+              </button>
+
+              <div className="flex items-center gap-1">
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => {
+                  if (
+                    page === 1 ||
+                    page === totalPages ||
+                    (page >= validCurrentPage - 1 && page <= validCurrentPage + 1)
+                  ) {
+                    return (
+                      <button
+                        key={page}
+                        type="button"
+                        onClick={() => setCurrentPage(page)}
+                        className={`w-8 h-8 rounded-lg text-xs font-bold transition-all ${
+                          validCurrentPage === page
+                            ? "bg-orange-600 text-white shadow-lg shadow-orange-900/30"
+                            : "border border-slate-800 bg-slate-950 text-slate-400 hover:text-white hover:border-slate-700"
+                        }`}
+                      >
+                        {page}
+                      </button>
+                    );
+                  }
+                  if (page === validCurrentPage - 2 || page === validCurrentPage + 2) {
+                    return (
+                      <span key={page} className="px-1 text-slate-600 text-xs">
+                        ...
+                      </span>
+                    );
+                  }
+                  return null;
+                })}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
+                disabled={validCurrentPage === totalPages}
+                className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-800 bg-slate-950 text-slate-300 hover:text-white hover:border-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+              >
+                Next
+                <ChevronRight size={14} />
+              </button>
+            </div>
+          )}
         </div>
       </ControlCenterTableShell>
     </>

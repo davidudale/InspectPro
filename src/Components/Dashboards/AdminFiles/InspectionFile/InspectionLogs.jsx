@@ -171,13 +171,13 @@ const InspectionLogs = () => {
                     { value: "assetType", label: "Equipment Type" },
                   ]}
                 />
-                <div className="table-scroll-region overflow-x-auto">
-                <table className="w-full text-left">
-                  <thead className="bg-slate-950/50 border-b border-slate-800 text-[10px] font-black text-slate-500 uppercase tracking-widest">
-                    <tr>
-                      <th className="p-6">Asset Identity</th>
-                      <th className="p-6">Technical Specs</th>
-                      <th className="p-6">Registry Status</th>
+                <div className="table-scroll-region max-h-[calc(100vh-22rem)] min-h-[340px] overflow-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead className="sticky top-0 z-20 bg-slate-950 border-b border-slate-800 shadow-sm shadow-black/50">
+                    <tr className="bg-slate-950 border-b border-slate-800">
+                      <th className="bg-slate-950 px-6 py-4 text-xs font-semibold uppercase tracking-wider text-slate-300">Asset Identity</th>
+                      <th className="bg-slate-950 px-6 py-4 text-xs font-semibold uppercase tracking-wider text-slate-300">Technical Specs</th>
+                      <th className="bg-slate-950 px-6 py-4 text-xs font-semibold uppercase tracking-wider text-slate-300">Registry Status</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800/50">

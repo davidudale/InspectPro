@@ -302,32 +302,32 @@ const InspectedEquipment = () => {
                     { value: "equipmentType", label: "Equipment Type" },
                   ]}
                 />
-                <div className="table-scroll-region max-h-[68vh] overflow-auto">
+                <div className="table-scroll-region max-h-[calc(100vh-22rem)] min-h-[340px] overflow-auto">
                   <table className="min-w-[1120px] w-full border-collapse text-left">
-                    <thead className="sticky top-0 z-10 bg-slate-950/95 backdrop-blur-sm">
-                      <tr className="border-b border-slate-800 bg-slate-950/50">
-                        <th className="px-3 py-3 text-[9px] font-black uppercase tracking-[0.22em] text-slate-500">
+                    <thead className="sticky top-0 z-20 bg-slate-950 shadow-sm shadow-black/50">
+                      <tr className="border-b border-slate-800 bg-slate-950">
+                        <th className="bg-slate-950 px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300">
                           S/N
                         </th>
-                        <th className="px-3 py-3 text-[9px] font-black uppercase tracking-[0.22em] text-slate-500">
+                        <th className="bg-slate-950 px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300">
                           Equipment
                         </th>
-                        <th className="px-3 py-3 text-[9px] font-black uppercase tracking-[0.22em] text-slate-500">
+                        <th className="bg-slate-950 px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300">
                           Required Technique
                         </th>
-                        <th className="px-3 py-3 text-[9px] font-black uppercase tracking-[0.22em] text-slate-500">
+                        <th className="bg-slate-950 px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300">
                           Location
                         </th>
-                        <th className="px-3 py-3 text-[9px] font-black uppercase tracking-[0.22em] text-slate-500">
+                        <th className="bg-slate-950 px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300">
                           Inspection Start Date
                         </th>
-                        <th className="px-3 py-3 text-[9px] font-black uppercase tracking-[0.22em] text-slate-500">
+                        <th className="bg-slate-950 px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300">
                           Inspection End Date
                         </th>
-                        <th className="px-3 py-3 text-[9px] font-black uppercase tracking-[0.22em] text-slate-500">
+                        <th className="bg-slate-950 px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300">
                           Next Inspection Date
                         </th>
-                        <th className="px-3 py-3 text-[9px] font-black uppercase tracking-[0.22em] text-slate-500">
+                        <th className="bg-slate-950 px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300">
                           Countdown Timer
                         </th>
                        {/* <th className="p-6 text-[10px] font-black uppercase tracking-widest text-slate-500">

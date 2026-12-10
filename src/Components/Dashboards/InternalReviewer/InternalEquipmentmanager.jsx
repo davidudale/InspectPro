@@ -122,26 +122,26 @@ const InternalEquipmentmanager = () => {
         />
       }
     >
-      <div className="table-scroll-region max-h-[68vh] overflow-auto">
+      <div className="table-scroll-region max-h-[calc(100vh-22rem)] min-h-[340px] overflow-auto">
         <table className="w-full min-w-[980px] border-collapse text-left">
-          <thead>
+          <thead className="sticky top-0 z-20 bg-[#0b1326] shadow-sm shadow-black/50">
             <tr className="border-b border-slate-800/80 bg-[#0b1326]">
-              <th className="px-3 py-3 text-[9px] font-black uppercase tracking-[0.2em] text-slate-500">
+              <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300">
                 Equipment Identity
               </th>
-              <th className="px-3 py-3 text-[9px] font-black uppercase tracking-[0.2em] text-slate-500">
+              <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300">
                 Category
               </th>
-              <th className="px-3 py-3 text-[9px] font-black uppercase tracking-[0.2em] text-slate-500">
+              <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300">
                 Client
               </th>
-              <th className="px-3 py-3 text-[9px] font-black uppercase tracking-[0.2em] text-slate-500">
+              <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300">
                 Facility
               </th>
-              <th className="px-3 py-3 text-[9px] font-black uppercase tracking-[0.2em] text-slate-500">
+              <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300">
                 Project
               </th>
-              <th className="px-3 py-3 text-[9px] font-black uppercase tracking-[0.2em] text-slate-500">
+              <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300">
                 Status
               </th>
             </tr>
@@ -153,7 +153,7 @@ const InternalEquipmentmanager = () => {
                   <tr className="bg-[#08101f]">
                     <td
                       colSpan="6"
-                      className="px-3 py-3 text-[10px] font-black uppercase tracking-[0.22em] text-orange-400"
+                      className="px-3 py-3 text-xs font-bold uppercase tracking-wider text-orange-400"
                     >
                       {group.label} ({group.items.length})
                     </td>

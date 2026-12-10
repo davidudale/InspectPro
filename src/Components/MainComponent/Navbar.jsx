@@ -27,12 +27,12 @@ const Navbar = () => {
   const { user } = useAuth();
 
   const navLinks = [
-    { name: "Solutions", href: "#services" },
-    { name: "Sustainability", href: "#sustainability" },
-    { name: "Projects", href: "#" },
-    { name: "Investors", href: "#" },
-    { name: "News", href: "#news" },
+    { name: "Features", href: "#services" },
+    { name: "Equipment", href: "#sustainability" },
+    { name: "How It Works", href: "#" },
+    { name: "Contact", href: "#" },
   ];
+
 
   const userLabel =
     user?.displayName ||
@@ -80,6 +80,11 @@ const Navbar = () => {
                 {userLabel}
               </span>
             )}
+            <button onClick={() => navigate("/login")}
+              className="bg-white hover:bg-orange-700 text-orange-600 px-5 py-2.5 rounded-lg text-xs font-bold uppercase tracking-[0.2em] transition-all"
+            >
+              Book Demo
+            </button>
 
             <button
               onClick={handleAccountAction}

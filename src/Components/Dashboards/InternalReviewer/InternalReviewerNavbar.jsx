@@ -20,7 +20,7 @@ const InternalReviewerNavbar = () => {
   return (
     <>
       <nav className="fixed inset-x-0 top-0 z-50 w-full border-b border-slate-800 bg-slate-900/90 backdrop-blur-md">
-        <div className="flex items-center justify-between p-4 lg:px-8">
+        <div className="flex h-[73px] items-center justify-between px-4 lg:px-8">
           <div className="flex items-center gap-3">
             <div className="flex h-8 w-8 rotate-45 items-center justify-center rounded-sm bg-gradient-to-br from-orange-500 to-orange-700">
               <div className="h-3 w-3 -rotate-45 rounded-full bg-white" />

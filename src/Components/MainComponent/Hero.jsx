@@ -21,17 +21,15 @@ const Hero = () => {
           </span>
           </div>
 
-          <h1 className="text-4xl sm:text-6xl lg:text-8xl font-syncopate font-bold leading-[1.02] mb-6 sm:mb-8 tracking-tight text-white">
-            UNLOCK <br />
+          <h1 className="text-2xl sm:text-6xl lg:text-6xl font-syncopate font-bold leading-[1.02] mb-6 sm:mb-8 tracking-tight text-white">
+            Oil & Gas Equipment Inspection<br />
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-400 via-orange-600 to-amber-400">
-              EFFICIENCY
+              Digitized.
             </span>
           </h1>
 
           <p className="max-w-2xl mx-auto text-base sm:text-lg lg:text-xl text-slate-300 mb-9 sm:mb-10 font-light leading-relaxed">
-            Streamline your inspections with InspectProEdge&apos;s all-in-one platform.
-            Go digital, automate your workflows, and keep every team aligned from
-            field checks to final reports.
+            Defensible inspection management for clients who demand accuracy, consistency, and regulatory alignment — from project setup to approval, via a dedicated client review portal, with a complete audit trail.
           </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
@@ -43,6 +41,7 @@ const Hero = () => {
             </button>
           </div>
         </div>
+        
 
         <div className="mt-10 sm:mt-12 grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 max-w-4xl mx-auto">
           {[

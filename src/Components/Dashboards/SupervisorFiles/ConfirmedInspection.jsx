@@ -194,20 +194,20 @@ const ConfirmedInspections = () => {
         />
       }
     >
-      <div className="table-scroll-region max-h-[68vh] overflow-auto">
+      <div className="table-scroll-region max-h-[calc(100vh-22rem)] min-h-[340px] overflow-auto">
         <table className="w-full min-w-[800px] text-left border-collapse">
-                    <thead>
+                    <thead className="sticky top-0 z-20 bg-[#0b1326] shadow-sm shadow-black/50">
                       <tr className="border-b border-slate-800/80 bg-[#0b1326]">
-                        <th className="px-3 py-3 text-[9px] font-black text-slate-500 uppercase tracking-[0.2em]">
+                        <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold text-slate-300 uppercase tracking-wider">
                           Project Identity
                         </th>
-                        <th className="px-3 py-3 text-[9px] font-black text-slate-500 uppercase tracking-[0.2em]">
+                        <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold text-slate-300 uppercase tracking-wider">
                           Client
                         </th>
-                        <th className="px-3 py-3 text-[9px] font-black text-slate-500 uppercase tracking-[0.2em]">
+                        <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold text-slate-300 uppercase tracking-wider">
                           Status
                         </th>
-                        <th className="px-3 py-3 text-right text-[9px] font-black text-slate-500 uppercase tracking-[0.2em]">
+                        <th className="bg-[#0b1326] px-3 py-3 text-right text-xs font-semibold text-slate-300 uppercase tracking-wider">
                           Technical Review
                         </th>
                       </tr>

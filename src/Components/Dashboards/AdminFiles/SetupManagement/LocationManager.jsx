@@ -314,27 +314,27 @@ const LocationManager = () => {
                   { value: "region", label: "Region" },
                 ]}
               />
-              <div className="table-scroll-region overflow-x-auto">
+              <div className="table-scroll-region max-h-[calc(100vh-22rem)] min-h-[340px] overflow-auto">
                 <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="border-b border-slate-800 bg-slate-950/50">
-                      <th className="p-6 text-[10px] font-black text-slate-500 uppercase tracking-widest">
+                  <thead className="sticky top-0 z-20 bg-slate-950 shadow-sm shadow-black/50">
+                    <tr className="border-b border-slate-800 bg-slate-950">
+                      <th className="bg-slate-950 px-6 py-4 text-xs font-semibold text-slate-300 uppercase tracking-wider">
                         Facility Identity
                       </th>
-                      <th className="p-6 text-[10px] font-black text-slate-500 uppercase tracking-widest">
+                      <th className="bg-slate-950 px-6 py-4 text-xs font-semibold text-slate-300 uppercase tracking-wider">
                         Clients
                       </th>
-                      <th className="p-6 text-[10px] font-black text-slate-500 uppercase tracking-widest">
+                      <th className="bg-slate-950 px-6 py-4 text-xs font-semibold text-slate-300 uppercase tracking-wider">
                         Region
                       </th>
-                      <th className="p-6 text-[10px] font-black text-slate-500 uppercase tracking-widest">
+                      <th className="bg-slate-950 px-6 py-4 text-xs font-semibold text-slate-300 uppercase tracking-wider">
                         Coordinates
                       </th>
-                      <th className="p-6 text-[10px] font-black text-slate-500 uppercase tracking-widest">
+                      <th className="bg-slate-950 px-6 py-4 text-xs font-semibold text-slate-300 uppercase tracking-wider">
                         Date Created
                       </th>
                       
-                      <th className="p-6 text-[10px] font-black text-slate-500 uppercase tracking-widest text-right">
+                      <th className="bg-slate-950 px-6 py-4 text-xs font-semibold text-slate-300 uppercase tracking-wider text-right">
                         Actions
                       </th>
                     </tr>

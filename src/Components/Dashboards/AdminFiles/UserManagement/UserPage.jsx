@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import AdminNavbar from "../../AdminNavbar";
 import SuperAdminNavbar from "../../SuperAdminNavbar";
 import SuperAdminSidebar from "../../SuperAdminSidebar";
-import { PlusCircle, Edit2, Trash2, User, X, Save, Lock } from "lucide-react";
+import { PlusCircle, Edit2, Trash2, User, X, Save, Lock, ChevronLeft, ChevronRight } from "lucide-react";
 import AdminSidebar from "../../AdminSidebar";
 import TableQueryControls from "../../../Common/TableQueryControls";
 import { db, secondaryAuth, rtdb } from "../../../Auth/firebase";
@@ -140,6 +140,8 @@ const UserPage = () => {
   const [clients, setClients] = useState([]);
   const [roleFilter, setRoleFilter] = useState("all");
   const [groupBy, setGroupBy] = useState(DEFAULT_GROUP_BY);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
   const [formData, setFormData] = useState(EMPTY_FORM);
@@ -159,6 +161,10 @@ const UserPage = () => {
       setRoleFilter(requestedRole);
     }
   }, [searchParams]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [roleFilter, groupBy]);
 
   useEffect(() => {
     const unsub = onSnapshot(collection(db, "users"), (snapshot) => {
@@ -387,9 +393,23 @@ const UserPage = () => {
     [effectiveRoleFilter, isExternalReviewer, user?.uid, users],
   );
 
+  const usersWithIndex = useMemo(
+    () => filteredUsers.map((item, idx) => ({ ...item, globalIndex: idx + 1 })),
+    [filteredUsers],
+  );
+
+  const totalPages = Math.ceil(filteredUsers.length / itemsPerPage) || 1;
+  const validCurrentPage = Math.min(Math.max(currentPage, 1), totalPages);
+  const startIndex = (validCurrentPage - 1) * itemsPerPage;
+
+  const pagedUsers = useMemo(
+    () => usersWithIndex.slice(startIndex, startIndex + itemsPerPage),
+    [usersWithIndex, startIndex, itemsPerPage],
+  );
+
   const groupedUsers = useMemo(
     () => {
-      const groups = groupRowsByOption(filteredUsers, groupBy, [
+      const groups = groupRowsByOption(pagedUsers, groupBy, [
         {
           value: "role",
           label: "Role",
@@ -421,7 +441,7 @@ const UserPage = () => {
         return a.label.localeCompare(b.label);
       });
     },
-    [filteredUsers, groupBy],
+    [pagedUsers, groupBy],
   );
 
   return (
@@ -430,8 +450,8 @@ const UserPage = () => {
       {ConfirmDialog}
       <div className="flex flex-1 relative">
         {isSuperAdmin ? <SuperAdminSidebar /> : isExternalReviewer ? <ExternalSideBar /> : <AdminSidebar />}
-        <main className="flex-1 ml-16 lg:ml-64 p-4 lg:p-8 min-h-[calc(100vh-65px)] overflow-y-auto bg-[radial-gradient(circle_at_top_right,_var(--tw-gradient-stops))] from-slate-900/50 via-slate-950 to-slate-950">
-          <div className="max-w-7xl mx-auto">
+        <main className="flex-1 ml-16 lg:ml-64 p-4 lg:p-8 min-h-[calc(100vh-73px)] overflow-y-auto bg-[radial-gradient(circle_at_top_right,_var(--tw-gradient-stops))] from-slate-900/50 via-slate-950 to-slate-950">
+          <div className="max-w-8xl mx-auto max-h-7xl">
             <div className="flex items-center justify-between mb-6">
               <h1 className="text-2xl font-bold text-white tracking-tight uppercase">
                 {isExternalReviewer ? "Reviewer User Management" : "User Management"}
@@ -447,7 +467,7 @@ const UserPage = () => {
               </button>
             </div>
 
-            <div className="bg-slate-900/40 border border-slate-800 rounded-2xl overflow-hidden backdrop-blur-sm shadow-2xl">
+            <div className="bg-slate-900/40  border border-slate-800 rounded-2xl overflow-hidden backdrop-blur-sm shadow-2xl">
               {loading ? (
                 <div className="p-20 flex flex-col items-center gap-4">
                   <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-orange-500"></div>
@@ -482,35 +502,35 @@ const UserPage = () => {
                       { value: "role", label: "Role" },
                     ]}
                   />
-                <div className="table-scroll-region max-h-[32rem] overflow-x-auto overflow-y-auto">
+                <div className="table-scroll-region max-h-[calc(100vh-21rem)] min-h-[340px] overflow-x-auto overflow-y-auto">
                   <table className="w-full text-left border-collapse">
-                    <thead>
-                      <tr className="bg-slate-900/60 border-b border-slate-800">
-                        <th className="p-4 text-xs font-bold uppercase tracking-widest text-slate-500">
+                    <thead className="sticky top-0 z-20 bg-slate-900 shadow-sm shadow-black/50">
+                      <tr className="bg-slate-900 border-b border-slate-800">
+                        <th className="bg-slate-900 p-4 text-xs font-semibold uppercase tracking-wider text-slate-300">
                           S/N
                         </th>
-                        <th className="p-4 text-xs font-bold uppercase tracking-widest text-slate-500">
+                        <th className="bg-slate-900 p-4 text-xs font-semibold uppercase tracking-wider text-slate-300">
                           Full Name
                         </th>
-                        <th className="p-4 text-xs font-bold uppercase tracking-widest text-slate-500">
+                        <th className="bg-slate-900 p-4 text-xs font-semibold uppercase tracking-wider text-slate-300">
                           Email
                         </th>
-                        <th className="p-4 text-xs font-bold uppercase tracking-widest text-slate-500">
+                        <th className="bg-slate-900 p-4 text-xs font-semibold uppercase tracking-wider text-slate-300">
                           Authorization
                         </th>
-                        <th className="p-4 text-xs font-bold uppercase tracking-widest text-slate-500">
+                        <th className="bg-slate-900 p-4 text-xs font-semibold uppercase tracking-wider text-slate-300">
                           Client
                         </th>
-                        <th className="p-4 text-xs font-bold uppercase tracking-widest text-slate-500">
+                        <th className="bg-slate-900 p-4 text-xs font-semibold uppercase tracking-wider text-slate-300">
                           Status
                         </th>
-                        <th className="p-4 text-xs font-bold uppercase tracking-widest text-slate-500">
+                        <th className="bg-slate-900 p-4 text-xs font-semibold uppercase tracking-wider text-slate-300">
                           Last Seen
                         </th>
-                        <th className="p-4 text-xs font-bold uppercase tracking-widest text-slate-500">
+                        <th className="bg-slate-900 p-4 text-xs font-semibold uppercase tracking-wider text-slate-300">
                           Date Created
                         </th>
-                        <th className="p-4 text-xs font-bold uppercase tracking-widest text-slate-500 text-right">
+                        <th className="bg-slate-900 p-4 text-xs font-semibold uppercase tracking-wider text-slate-300 text-right">
                           Actions
                         </th>
                       </tr>
@@ -522,7 +542,7 @@ const UserPage = () => {
                             <tr className="bg-slate-950/80">
                               <td
                                 colSpan="9"
-                                className="px-4 py-3 text-[10px] font-black uppercase tracking-[0.22em] text-orange-400"
+                                className="px-4 py-2 text-xs font-bold uppercase tracking-wider text-orange-400"
                               >
                                 {group.label} 
                               </td>
@@ -533,51 +553,51 @@ const UserPage = () => {
                             key={user.id}
                             className="hover:bg-slate-800/20 transition-colors group"
                           >
-                            <td className="p-4 text-sm font-bold text-slate-400">
-                              {index + 1}
+                            <td className="p-4 text-sm font-semibold text-slate-300">
+                              {user.globalIndex || index + 1 + startIndex}
                             </td>
                             <td className="p-4">
                               <div className="flex items-center gap-3">
                                 <div className="w-9 h-9 rounded-xl bg-orange-600/20 flex items-center justify-center text-orange-500 font-bold border border-orange-500/20 shadow-inner">
                                   {getUserName(user).charAt(0).toUpperCase()}
                                 </div>
-                                <span className="text-sm font-medium text-white">
+                                <span className="text-sm font-semibold text-white">
                                   {getUserName(user)}
                                 </span>
                               </div>
                             </td>
-                            <td className="p-4 text-sm text-slate-400 font-mono">
+                            <td className="p-4 text-sm text-slate-300 font-mono">
                               {user.email}
                             </td>
                             <td className="p-4">
                               <span
-                                className={`px-2 py-1 rounded text-[10px] font-bold uppercase tracking-tighter ${
+                                className={`px-2.5 py-1 rounded-md text-xs font-semibold uppercase tracking-wide ${
                                   getUserRole(user) === "Admin"
                                     ? "bg-orange-600/20 text-orange-400 border border-orange-500/20"
-                                    : "bg-slate-800 text-slate-400"
+                                    : "bg-slate-800 text-slate-300"
                                 }`}
                               >
                                 {getUserRole(user)}
                               </span>
                             </td>
-                            <td className="p-4 text-sm text-slate-400">
+                            <td className="p-4 text-sm text-slate-300">
                               {getClientName(user)}
                             </td>
                             <td className="p-4">
                               <span
-                                className={`inline-flex items-center gap-2 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] ${getPresenceMeta(user).className}`}
+                                className={`inline-flex items-center gap-2 rounded-full px-2.5 py-1 text-xs font-semibold uppercase tracking-wide ${getPresenceMeta(user).className}`}
                               >
                                 
                                 {getPresenceMeta(user).label}
                               </span>
                             </td>
-                            <td className="p-4 text-sm text-slate-400">
+                            <td className="p-4 text-sm text-slate-300">
                               {formatLastSeen(
                                 user.lastSeen || user.lastActiveAt,
                                 getPresenceMeta(user).isOnline,
                               )}
                             </td>
-                            <td className="p-4 text-sm text-slate-400">
+                            <td className="p-4 text-sm text-slate-300">
                               {formatTimestamp(getRowTimestamp(user))}
                             </td>
                             <td className="p-4 text-right">
@@ -586,7 +606,7 @@ const UserPage = () => {
                                   onClick={() => handleOpenModal(user)}
                                   title="Edit User"
                                   aria-label={`Edit ${getUserName(user)}`}
-                                  className="p-2 text-slate-500 hover:text-orange-500 transition-colors bg-slate-900/50 border border-slate-800 rounded-lg shadow-sm"
+                                  className="p-2 text-slate-400 hover:text-orange-500 hover:bg-slate-800 transition-colors bg-slate-900/50 border border-slate-800 rounded-lg shadow-sm"
                                 >
                                   <Edit2 size={14} />
                                 </button>
@@ -604,7 +624,7 @@ const UserPage = () => {
                                   className={`p-2 transition-colors bg-slate-900/50 border border-slate-800 rounded-lg shadow-sm ${
                                     String(user.role).toUpperCase() === "ADMIN"
                                       ? "text-slate-700 cursor-not-allowed opacity-50"
-                                      : "text-slate-500 hover:text-red-500"
+                                      : "text-slate-400 hover:text-red-500 hover:bg-slate-800"
                                   }`}
                                 >
                                   <Trash2 size={14} />
@@ -615,9 +635,93 @@ const UserPage = () => {
                         ))}
                         </React.Fragment>
                       ))}
+                      {filteredUsers.length === 0 ? (
+                        <tr>
+                          <td colSpan="9" className="p-12 text-center text-sm font-medium text-slate-500">
+                            No users found matching the selected filters.
+                          </td>
+                        </tr>
+                      ) : null}
                     </tbody>
                   </table>
                 </div>
+
+                {filteredUsers.length > 0 && (
+                  <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-6 py-4 border-t border-slate-800 bg-slate-900/30">
+                    <div className="text-xs text-slate-400">
+                      Showing{" "}
+                      <span className="font-semibold text-white">
+                        {startIndex + 1}
+                      </span>{" "}
+                      to{" "}
+                      <span className="font-semibold text-white">
+                        {Math.min(startIndex + itemsPerPage, filteredUsers.length)}
+                      </span>{" "}
+                      of{" "}
+                      <span className="font-semibold text-white">
+                        {filteredUsers.length}
+                      </span>{" "}
+                      users
+                    </div>
+
+                    {totalPages > 1 && (
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+                          disabled={validCurrentPage === 1}
+                          className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-800 bg-slate-950 text-slate-300 hover:text-white hover:border-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                        >
+                          <ChevronLeft size={14} />
+                          Previous
+                        </button>
+
+                        <div className="flex items-center gap-1">
+                          {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => {
+                            if (
+                              page === 1 ||
+                              page === totalPages ||
+                              (page >= validCurrentPage - 1 && page <= validCurrentPage + 1)
+                            ) {
+                              return (
+                                <button
+                                  key={page}
+                                  type="button"
+                                  onClick={() => setCurrentPage(page)}
+                                  className={`w-8 h-8 rounded-lg text-xs font-bold transition-all ${
+                                    validCurrentPage === page
+                                      ? "bg-orange-600 text-white shadow-lg shadow-orange-900/30"
+                                      : "border border-slate-800 bg-slate-950 text-slate-400 hover:text-white hover:border-slate-700"
+                                  }`}
+                                >
+                                  {page}
+                                </button>
+                              );
+                            }
+                            if (page === validCurrentPage - 2 || page === validCurrentPage + 2) {
+                              return (
+                                <span key={page} className="px-1 text-slate-600 text-xs">
+                                  ...
+                                </span>
+                              );
+                            }
+                            return null;
+                          })}
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
+                          disabled={validCurrentPage === totalPages}
+                          className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-800 bg-slate-950 text-slate-300 hover:text-white hover:border-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                        >
+                          Next
+                          <ChevronRight size={14} />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
                 </>
               )}
             </div>

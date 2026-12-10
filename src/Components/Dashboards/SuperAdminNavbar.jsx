@@ -19,7 +19,7 @@ const SuperAdminNavbar = () => {
   return (
     <>
       <nav className="fixed inset-x-0 top-0 z-50 w-full border-b border-slate-800 bg-slate-950/90 backdrop-blur-md">
-        <div className="flex items-center justify-between px-4 py-4 lg:px-8">
+        <div className="flex h-[73px] items-center justify-between px-4 lg:px-8">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,#f97316,#fb7185)] text-white shadow-lg shadow-orange-950/30">
               <ShieldEllipsis size={18} />

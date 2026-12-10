@@ -89,12 +89,12 @@ const InternalReviewerSidebar = () => {
     <>
       <div
         onClick={() => setIsMobileExpanded(false)}
-        className={`fixed inset-0 z-30 bg-slate-950/70 backdrop-blur-sm transition-opacity duration-300 lg:hidden ${
+        className={`fixed inset-0 top-[73px] z-30 bg-slate-950/70 backdrop-blur-sm transition-opacity duration-300 lg:hidden ${
           isMobileExpanded ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
         }`}
       />
       <aside
-        className={`fixed z-40 flex h-screen max-w-[85vw] flex-col border-r border-slate-800 bg-slate-900/95 backdrop-blur-xl transition-all duration-300 ${
+        className={`fixed top-[73px] left-0 z-40 flex h-[calc(100vh-73px)] max-w-[85vw] flex-col border-r border-slate-800 bg-slate-900/95 backdrop-blur-xl transition-all duration-300 ${
           isMobileExpanded ? "w-64 shadow-2xl shadow-black/40" : "w-16"
         } lg:w-64`}
       >
@@ -162,20 +162,20 @@ const InternalReviewerSidebar = () => {
                 </button>
 
                 {hasSubLinks && isOpen ? (
-                  <div className={`${isMobileExpanded ? "block" : "hidden"} ml-9 mt-1 space-y-1 border-l border-slate-800 lg:block`}>
+                  <div className={`${isMobileExpanded ? "block" : "hidden"} ml-6 mt-1 space-y-1 border-l border-slate-800 lg:block`}>
                     {link.subLinks.map((sub) => (
                       <button
                         type="button"
                         key={sub.name}
                         onClick={() => handleSubLinkClick(sub)}
-                        className={`flex w-full items-center gap-3 rounded-r-lg py-2 pl-4 text-xs font-medium transition ${
+                        className={`flex w-full items-center gap-2.5 rounded-r-lg py-2 pl-3 pr-2 text-xs font-medium text-left transition ${
                           sub.href && isPathActive(sub.href)
                             ? "text-orange-400"
                             : "text-slate-500 hover:text-slate-200"
                         }`}
                       >
-                        {sub.icon}
-                        {sub.name}
+                        <span className="shrink-0">{sub.icon}</span>
+                        <span className="flex-1 text-left leading-snug">{sub.name}</span>
                       </button>
                     ))}
                   </div>

@@ -360,22 +360,65 @@ const ProjectEdit = () => {
         <AdminSidebar />
         <main className="flex-1 ml-16 lg:ml-64 p-4 sm:p-6 lg:p-8 bg-slate-950">
           <div className="max-w-6xl mx-auto">
-            <header className="mb-10 border-b border-slate-900 pb-8">
-              <div className="flex items-center justify-between">
+            <header className="mb-8 border-b border-slate-900 pb-6">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div>
                   <button
+                    type="button"
                     onClick={() => navigate("/admin/projects")}
-                    className="flex items-center gap-2 text-slate-500 hover:text-orange-500 transition-colors text-[10px] font-bold uppercase tracking-widest mb-4"
+                    className="flex items-center gap-2 text-slate-500 hover:text-orange-500 transition-colors text-xs font-semibold uppercase tracking-wider mb-3"
                   >
                     <ArrowLeft size={14} /> Back to Directory
                   </button>
-                  <h1 className="text-3xl font-bold uppercase tracking-tighter flex items-center gap-3 text-white">
+                  <h1 className="text-2xl sm:text-3xl font-bold uppercase tracking-tight flex items-center gap-3 text-white">
                     <Shield className="text-orange-500" /> Project Update
                   </h1>
                 </div>
-                <p className="text-slate-500 text-[10px] font-bold uppercase tracking-[0.3em]">
-                  Project ID: {setupData.projectId || "N/A"}
-                </p>
+                <div className="flex items-center gap-3">
+                  <span className="px-3.5 py-1.5 rounded-xl border border-slate-800 bg-slate-900/80 text-xs font-mono uppercase tracking-wider text-slate-400">
+                    ID: <strong className="text-white">{setupData.projectId || "N/A"}</strong>
+                  </span>
+                </div>
+              </div>
+
+              {/* Quick Jump Section Navigation */}
+              <div className="flex items-center gap-2 overflow-x-auto pt-6 scrollbar-none">
+                <a
+                  href="#edit-section-client"
+                  className="px-3.5 py-1.5 rounded-xl bg-slate-900/60 border border-slate-800 text-xs font-medium text-slate-400 hover:text-white hover:border-orange-500/50 transition-all shrink-0"
+                >
+                  1. Client & Facility
+                </a>
+                <a
+                  href="#edit-section-protocol"
+                  className="px-3.5 py-1.5 rounded-xl bg-slate-900/60 border border-slate-800 text-xs font-medium text-slate-400 hover:text-white hover:border-orange-500/50 transition-all shrink-0"
+                >
+                  2. Protocol & Technique
+                </a>
+                <a
+                  href="#edit-section-asset"
+                  className="px-3.5 py-1.5 rounded-xl bg-slate-900/60 border border-slate-800 text-xs font-medium text-slate-400 hover:text-white hover:border-orange-500/50 transition-all shrink-0"
+                >
+                  3. Asset
+                </a>
+                <a
+                  href="#edit-section-team"
+                  className="px-3.5 py-1.5 rounded-xl bg-slate-900/60 border border-slate-800 text-xs font-medium text-slate-400 hover:text-white hover:border-orange-500/50 transition-all shrink-0"
+                >
+                  4. Team
+                </a>
+                <a
+                  href="#edit-section-docs"
+                  className="px-3.5 py-1.5 rounded-xl bg-slate-900/60 border border-slate-800 text-xs font-medium text-slate-400 hover:text-white hover:border-orange-500/50 transition-all shrink-0"
+                >
+                  5. Docs
+                </a>
+                <a
+                  href="#edit-section-schedule"
+                  className="px-3.5 py-1.5 rounded-xl bg-slate-900/60 border border-slate-800 text-xs font-medium text-slate-400 hover:text-white hover:border-orange-500/50 transition-all shrink-0"
+                >
+                  6. Schedule & Status
+                </a>
               </div>
             </header>
 
@@ -384,7 +427,7 @@ const ProjectEdit = () => {
               className="grid grid-cols-1 lg:grid-cols-3 gap-8"
             >
               <div className="lg:col-span-2 space-y-6">
-                <div className="bg-slate-900/40 border border-slate-800 p-8 rounded-[2.5rem] backdrop-blur-md">
+                <div id="edit-section-client" className="bg-slate-900/40 border border-slate-800 p-8 rounded-[2.5rem] backdrop-blur-md scroll-mt-24">
                   <h2 className="text-[10px] font-bold text-orange-500 uppercase tracking-[0.2em] mb-8 flex items-center gap-2">
                     <Building2 size={14} /> 1. Client & Facility Assignment
                   </h2>
@@ -450,7 +493,7 @@ const ProjectEdit = () => {
                   </div>
                 </div>
 
-                <div className="bg-slate-900/40 border border-slate-800 p-8 rounded-[2.5rem] backdrop-blur-md">
+                <div id="edit-section-protocol" className="bg-slate-900/40 border border-slate-800 p-8 rounded-[2.5rem] backdrop-blur-md scroll-mt-24">
                   <h2 className="text-[10px] font-bold text-orange-500 uppercase tracking-[0.2em] mb-8 flex items-center gap-2">
                     <Zap size={14} /> 2. Inspection Protocol & Technique
                   </h2>
@@ -515,7 +558,7 @@ const ProjectEdit = () => {
                   </div>
                 </div>
 
-                <div className="bg-slate-900/40 border border-slate-800 p-8 rounded-[2.5rem] backdrop-blur-md">
+                <div id="edit-section-asset" className="bg-slate-900/40 border border-slate-800 p-8 rounded-[2.5rem] backdrop-blur-md scroll-mt-24">
                   <h2 className="text-[10px] font-bold text-orange-500 uppercase tracking-[0.2em] mb-8 flex items-center gap-2">
                     <Package size={14} /> 3. Asset Identification
                   </h2>
@@ -563,7 +606,7 @@ const ProjectEdit = () => {
               </div>
 
               <div className="space-y-6">
-                <div className="bg-slate-900/40 border border-slate-800 p-8 rounded-[2.5rem] backdrop-blur-md">
+                <div id="edit-section-team" className="bg-slate-900/40 border border-slate-800 p-8 rounded-[2.5rem] backdrop-blur-md scroll-mt-24">
                   <h2 className="text-[10px] font-bold text-orange-500 uppercase tracking-[0.2em] mb-8 flex items-center gap-2">
                     <UserCheck size={14} /> 4. Team Assignment
                   </h2>
@@ -721,7 +764,7 @@ const ProjectEdit = () => {
                   </div>
                 </div>
 
-                <div className="bg-slate-900/40 border border-slate-800 p-8 rounded-[2.5rem] backdrop-blur-md">
+                <div id="edit-section-docs" className="bg-slate-900/40 border border-slate-800 p-8 rounded-[2.5rem] backdrop-blur-md scroll-mt-24">
                   <h2 className="text-[10px] font-bold text-orange-500 uppercase tracking-[0.2em] mb-8 flex items-center gap-2">
                     <FileText size={14} /> 5. Documentation
                   </h2>
@@ -760,7 +803,7 @@ const ProjectEdit = () => {
                   </div>
                 </div>
 
-                <div className="bg-slate-900/40 border border-slate-800 p-8 rounded-[2.5rem] backdrop-blur-md">
+                <div id="edit-section-schedule" className="bg-slate-900/40 border border-slate-800 p-8 rounded-[2.5rem] backdrop-blur-md scroll-mt-24">
                   <h2 className="text-[10px] font-bold text-orange-500 uppercase tracking-[0.2em] mb-8 flex items-center gap-2">
                     <Calendar size={14} /> 6. Scheduling & Status
                   </h2>
@@ -798,15 +841,32 @@ const ProjectEdit = () => {
                 </div>
               </div>
 
-              <div className="lg:col-span-3">
-                <button
-                  disabled={isUpdating}
-                  type="submit"
-                  className="w-full bg-orange-600 hover:bg-orange-700 text-white py-6 rounded-[2rem] font-bold uppercase tracking-[0.3em] flex items-center justify-center gap-3 transition-all shadow-2xl shadow-orange-900/20 active:scale-95"
-                >
-                  {isUpdating ? "Updating..." : "Update Project"}
-                  <Save size={18} />
-                </button>
+              {/* STICKY BOTTOM ACTION DOCK */}
+              <div className="lg:col-span-3 sticky bottom-4 z-30 rounded-2xl border border-slate-800 bg-[#070d1c]/95 px-6 py-4 backdrop-blur-xl shadow-2xl shadow-black/80 flex flex-col sm:flex-row items-center justify-between gap-4 mt-6">
+                <div className="flex items-center gap-3">
+                  <span className="w-2.5 h-2.5 rounded-full bg-blue-500 animate-pulse shrink-0" />
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-white">Project Modification</p>
+                    <p className="text-[11px] text-slate-400 font-mono">ID: {setupData.projectId || "N/A"}</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3 w-full sm:w-auto">
+                  <button
+                    type="button"
+                    onClick={() => navigate("/admin/projects")}
+                    className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-slate-800 bg-slate-950 text-xs font-semibold text-slate-400 hover:text-white hover:border-slate-700 transition-all"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    disabled={isUpdating}
+                    type="submit"
+                    className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-2.5 bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white rounded-xl text-xs font-bold uppercase tracking-wider transition-all shadow-lg shadow-orange-900/30 active:scale-95"
+                  >
+                    {isUpdating ? "Updating..." : "Update Project"}
+                    <Save size={15} />
+                  </button>
+                </div>
               </div>
             </form>
           </div>

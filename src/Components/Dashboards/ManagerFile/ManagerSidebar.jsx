@@ -169,12 +169,12 @@ const ManagerSidebar = () => {
     <>
     <div
       onClick={() => setIsMobileExpanded(false)}
-      className={`fixed inset-0 z-30 bg-slate-950/70 backdrop-blur-sm transition-opacity duration-300 lg:hidden ${
+      className={`fixed inset-0 top-[73px] z-30 bg-slate-950/70 backdrop-blur-sm transition-opacity duration-300 lg:hidden ${
         isMobileExpanded ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
       }`}
     />
     <aside
-      className={`fixed z-40 flex h-screen max-w-[85vw] flex-col border-r border-slate-800 bg-slate-900/95 backdrop-blur-xl transition-all duration-300 ${
+      className={`fixed top-[73px] left-0 z-40 flex h-[calc(100vh-73px)] max-w-[85vw] flex-col border-r border-slate-800 bg-slate-900/95 backdrop-blur-xl transition-all duration-300 ${
         isMobileExpanded ? "w-64 shadow-2xl shadow-black/40" : "w-16"
       } lg:w-64`}
     >
@@ -248,12 +248,13 @@ const ManagerSidebar = () => {
 
               {/* Dropdown Content */}
               {hasSubLinks && isOpen && (
-                <div className={`${isMobileExpanded ? "block" : "hidden"} lg:block ml-9 mt-1 space-y-1 border-l border-slate-800`}>
+                <div className={`${isMobileExpanded ? "block" : "hidden"} lg:block ml-6 mt-1 space-y-1 border-l border-slate-800`}>
                   {link.subLinks.map((sub, subIdx) => (
                     <button
                       key={subIdx}
+                      type="button"
                       onClick={() => handleSubLinkClick(sub)}
-                      className={`w-full flex items-center gap-3 pl-4 py-2 text-xs font-medium rounded-r-lg transition-all
+                      className={`w-full flex items-center gap-2.5 pl-3 pr-2 py-2 text-xs font-medium rounded-r-lg text-left transition-all
                         ${
                           sub.href && location.pathname === sub.href
                             ? "text-orange-500 bg-orange-500/5 border-l-2 border-orange-500"
@@ -262,8 +263,8 @@ const ManagerSidebar = () => {
                               : "text-slate-500 hover:text-slate-200 hover:bg-slate-800/30"
                         }`}
                     >
-                      <span>{sub.icon}</span>
-                      {sub.name}
+                      <span className="shrink-0">{sub.icon}</span>
+                      <span className="flex-1 text-left leading-snug">{sub.name}</span>
                     </button>
                   ))}
                 </div>

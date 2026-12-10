@@ -41,7 +41,7 @@ const ManagerNavbar = () => {
   return (
     <>
     <nav className="fixed inset-x-0 top-0 z-50 w-full border-b border-slate-800 bg-slate-900/85 backdrop-blur-md">
-      <div className="flex items-center justify-between p-4 lg:px-8">
+      <div className="flex h-[73px] items-center justify-between px-4 lg:px-8">
         {/* Logo Section */}
         <div className="flex items-center space-x-3">
           <div className="w-8 h-8 bg-gradient-to-br from-orange-500 to-orange-700 rounded-sm flex items-center justify-center transform rotate-45">

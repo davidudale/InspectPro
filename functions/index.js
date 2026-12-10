@@ -3,6 +3,7 @@ import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { onRequest } from "firebase-functions/v2/https";
 import { onDocumentCreated, onDocumentUpdated } from "firebase-functions/v2/firestore";
 import logger from "firebase-functions/logger";
+import nodemailer from "nodemailer";
 import sgMail from "@sendgrid/mail";
 
 initializeApp();
@@ -10,11 +11,29 @@ initializeApp();
 const firestore = getFirestore();
 
 const {
+  // Gmail SMTP credentials
+  GMAIL_USER,
+  GMAIL_APP_PASSWORD,
+  GMAIL_FROM_NAME,
+
+  // Optional SendGrid fallback
   SENDGRID_API_KEY,
   SENDGRID_FROM_EMAIL,
   SENDGRID_FROM_NAME,
+
   INSPECTPRO_APP_URL,
 } = process.env;
+
+// Create Gmail transporter if credentials exist
+const mailTransporter = (GMAIL_USER && GMAIL_APP_PASSWORD)
+  ? nodemailer.createTransport({
+      service: "gmail",
+      auth: {
+        user: GMAIL_USER.trim(),
+        pass: GMAIL_APP_PASSWORD.replace(/\s+/g, ""),
+      },
+    })
+  : null;
 
 if (SENDGRID_API_KEY) {
   sgMail.setApiKey(SENDGRID_API_KEY);
@@ -22,12 +41,18 @@ if (SENDGRID_API_KEY) {
 
 const APP_URL = INSPECTPRO_APP_URL || "https://inspectpro-715dc.web.app";
 
-const canSendEmail = () => Boolean(SENDGRID_API_KEY && SENDGRID_FROM_EMAIL);
+const canSendEmail = () => Boolean(mailTransporter || (SENDGRID_API_KEY && SENDGRID_FROM_EMAIL));
 
-const getFrom = () => ({
-  email: SENDGRID_FROM_EMAIL,
-  name: SENDGRID_FROM_NAME || "InspectPro",
-});
+const getSenderHeader = () => {
+  if (mailTransporter) {
+    const senderName = GMAIL_FROM_NAME || "InspectPro";
+    return `"${senderName}" <${GMAIL_USER.trim()}>`;
+  }
+  return {
+    email: SENDGRID_FROM_EMAIL,
+    name: SENDGRID_FROM_NAME || "InspectPro",
+  };
+};
 
 const normalizeEmail = (value) => String(value || "").trim().toLowerCase();
 
@@ -132,18 +157,31 @@ const sendEmail = async ({ to, subject, text, html, eventType, recipientUserId, 
   if (!email) return null;
 
   if (!canSendEmail()) {
-    logger.warn("Skipping email send because SendGrid is not configured.", { eventType, to: email });
+    logger.warn("Skipping email send because neither Gmail nor SendGrid is configured.", { eventType, to: email });
     return null;
   }
 
   try {
-    const [response] = await sgMail.send({
-      to: email,
-      from: getFrom(),
-      subject,
-      text,
-      html,
-    });
+    let result = null;
+
+    if (mailTransporter) {
+      result = await mailTransporter.sendMail({
+        from: getSenderHeader(),
+        to: email,
+        subject,
+        text,
+        html,
+      });
+    } else if (SENDGRID_API_KEY && SENDGRID_FROM_EMAIL) {
+      const [response] = await sgMail.send({
+        to: email,
+        from: getSenderHeader(),
+        subject,
+        text,
+        html,
+      });
+      result = response;
+    }
 
     await createNotificationRecord({
       eventType,
@@ -152,12 +190,12 @@ const sendEmail = async ({ to, subject, text, html, eventType, recipientUserId, 
       recipientName,
       subject,
       payload,
-      status: response?.statusCode >= 200 && response?.statusCode < 300 ? "sent" : "queued",
+      status: "sent",
     });
 
-    return response;
+    return result;
   } catch (error) {
-    logger.error("SendGrid email send failed", { eventType, to: email, error });
+    logger.error("Email send failed", { eventType, to: email, error });
     await createNotificationRecord({
       eventType,
       recipientUserId,
@@ -166,7 +204,7 @@ const sendEmail = async ({ to, subject, text, html, eventType, recipientUserId, 
       subject,
       payload,
       status: "failed",
-      error: error?.message || "Unknown SendGrid error",
+      error: error?.message || "Unknown email error",
     });
     throw error;
   }
@@ -251,6 +289,7 @@ export const sendTestNotificationEmail = onRequest({ cors: true }, async (req, r
   }
 
   try {
+    const provider = mailTransporter ? "Gmail (Nodemailer)" : canSendEmail() ? "SendGrid" : "None";
     const subject = req.body?.subject || "InspectPro Test Notification";
     const html = renderEmailShell({
       heading: "Test Email",
@@ -258,19 +297,20 @@ export const sendTestNotificationEmail = onRequest({ cors: true }, async (req, r
       details: [
         { label: "Recipient", value: to },
         { label: "Environment", value: "Firebase Functions" },
+        { label: "Provider", value: provider },
       ],
     });
 
     await sendEmail({
       to,
       subject,
-      text: "This is a test email from InspectPro's notification backend.",
+      text: `Test email sent to ${to} via InspectPro (${provider}).`,
       html,
       eventType: "test_email",
-      payload: { to },
+      payload: { to, provider },
     });
 
-    res.status(200).json({ ok: true, to });
+    res.status(200).json({ ok: true, to, provider });
   } catch (error) {
     logger.error("Failed to send test email", error);
     res.status(500).json({ error: error?.message || "Unable to send test email." });

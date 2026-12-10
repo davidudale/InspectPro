@@ -1,54 +1,61 @@
 # InspectPro Email Notifications
 
-This backend uses Firebase Functions and Twilio SendGrid to send transactional email notifications.
+This backend uses Firebase Cloud Functions and **Nodemailer (Gmail SMTP)** to send transactional email notifications.
 
-## Official docs
+## How It Works
 
-- Firebase Firestore triggers: https://firebase.google.com/docs/functions/firestore-events
-- SendGrid Node.js mail helper: https://github.com/sendgrid/sendgrid-nodejs
+Cloud Functions listen for changes in Cloud Firestore (e.g. project approval, assignment, reviews) and automatically send HTML emails to the designated users.
 
-## Environment variables
+---
 
-Create `functions/.env` or set these before deployment:
+## 1. Setup Gmail App Password (2 Minutes)
 
-```bash
-SENDGRID_API_KEY=SG.xxxxxxxxxxxxxxxxxxxxx
-SENDGRID_FROM_EMAIL=notifications@yourdomain.com
-SENDGRID_FROM_NAME=InspectPro
-INSPECTPRO_APP_URL=https://inspectpro-715dc.web.app
-```
+To send emails through your Gmail / Google Workspace account:
 
-## What gets emailed
+1. Open your Google Account: [https://myaccount.google.com/security](https://myaccount.google.com/security)
+2. Ensure **2-Step Verification** is turned **ON**.
+3. Under *2-Step Verification*, scroll to the bottom and click on **App passwords** (or search "App passwords" in the top search bar).
+4. Enter an app name, e.g., `InspectPro`, and click **Create**.
+5. Copy the generated **16-character password** (e.g., `xxxx xxxx xxxx xxxx`).
 
-- When a project moves to `Approved`
-  - sends to assigned inspector, lead inspector, external reviewer, and manager
-- When an external reviewer submits feedback
-  - sends to admins and the assigned manager
-- When an inspection schedule is created
-  - sends to the assigned external reviewer and manager
-- When an inspection schedule due date or status changes
-  - sends to the assigned external reviewer and manager
+---
 
-## Manual test endpoint
+## 2. Configure `functions/.env`
 
-After deploying functions:
-
-- `sendTestNotificationEmail`
-  - `POST`
-  - body:
-
-```json
-{
-  "to": "recipient@example.com",
-  "subject": "InspectPro test"
-}
-```
-
-## Install and deploy
+Create a file named `functions/.env` with your credentials:
 
 ```bash
-cd functions
-npm install
-cd ..
+GMAIL_USER=your_email@gmail.com
+GMAIL_APP_PASSWORD=xxxx xxxx xxxx xxxx
+GMAIL_FROM_NAME="InspectPro"
+INSPECTPRO_APP_URL="https://inspectpro-715dc.web.app"
+```
+
+*(Note: `functions/.env` is ignored by git for security and will be bundled directly to Cloud Functions upon deployment).*
+
+---
+
+## 3. Deploy Cloud Functions
+
+Deploy your functions from the project root:
+
+```bash
 firebase deploy --only functions
 ```
+
+---
+
+## 4. Test Notification Endpoint
+
+Once deployed, you can verify your email setup immediately with a POST request:
+
+* **URL**: `https://us-central1-inspectpro-715dc.cloudfunctions.net/sendTestNotificationEmail`
+* **Method**: `POST`
+* **Headers**: `Content-Type: application/json`
+* **Body**:
+  ```json
+  {
+    "to": "recipient@example.com",
+    "subject": "InspectPro Test Notification"
+  }
+  ```
