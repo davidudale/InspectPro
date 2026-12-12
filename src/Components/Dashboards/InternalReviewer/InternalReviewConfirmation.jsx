@@ -29,12 +29,30 @@ import ReportDownloadView from "../ManagerFile/ReportDownloadView";
 import { getExternalFeedbackSummary } from "../../../utils/externalFeedbackSummary";
 
 const getTechniqueType = (project, report, preFill) => {
+  const selectedTechnique = String(
+    project?.selectedTechnique ||
+      preFill?.selectedTechnique ||
+      project?.reportTemplate ||
+      preFill?.reportTemplate ||
+      project?.inspectionTypeName ||
+      preFill?.inspectionTypeName ||
+      project?.inspectionTypeCode ||
+      preFill?.inspectionTypeCode ||
+      "",
+  ).toLowerCase();
+
+  if (
+    selectedTechnique.includes("aut") ||
+    selectedTechnique.includes("automated ultrasonic testing") ||
+    selectedTechnique.includes("corrosion mapping")
+  ) return "aut";
+
   const candidates = [
-    report?.type,
+    report?.general?.selectedTechnique,
     report?.general?.inspectionTypeName,
     report?.general?.inspectionType,
-    report?.general?.selectedTechnique,
     report?.technique,
+    report?.type,
     project?.reportTemplate,
     project?.selectedTechnique,
     project?.inspectionTypeName,
@@ -49,6 +67,7 @@ const getTechniqueType = (project, report, preFill) => {
 
   if (candidates.some((value) => value.includes("integrity"))) return "integrity";
   if (candidates.some((value) => value.includes("pec") || value.includes("eddy current"))) return "pec";
+  if (candidates.some((value) => value.includes("aut") || value.includes("corrosion mapping"))) return "aut";
   if (
     candidates.some(
       (value) =>
@@ -60,7 +79,6 @@ const getTechniqueType = (project, report, preFill) => {
   ) {
     return "ut";
   }
-  if (candidates.some((value) => value.includes("aut"))) return "aut";
   if (candidates.some((value) => value.includes("detailed"))) return "detailed";
   return "visual";
 };
@@ -150,6 +168,11 @@ const InternalReviewConfirmation = () => {
     const preFill = {
       ...(projectDetails || {}),
       ...(location.state?.preFill || {}),
+      selectedTechnique:
+        projectDetails?.selectedTechnique ||
+        location.state?.preFill?.selectedTechnique ||
+        "",
+      report: reportData || projectDetails?.report || location.state?.preFill?.report || {},
       id: resolvedProjectDocId || targetProjectId,
       projectId: projectDetails?.projectId || location.state?.preFill?.projectId || targetProjectId,
     };

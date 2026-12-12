@@ -13,7 +13,7 @@ import {
 import { Activity } from "lucide-react";
 import { IntegrityWebView } from "../AdminFiles/ReportManagement/IntegrityCheck";
 import { VisualWebView } from "../AdminFiles/ReportManagement/VisualReport";
-import Aut from "../AdminFiles/ReportManagement/Aut";
+import { AutWebView } from "../AdminFiles/ReportManagement/Aut";
 import DetailedReport from "../AdminFiles/ReportManagement/DetailedReport";
 import MutReport from "../AdminFiles/ReportManagement/MutReport";
 import { UTWebView } from "../AdminFiles/ReportManagement/UTReport";
@@ -63,6 +63,12 @@ const ReportDownloadView = ({
       );
 
     if (selectedTechnique.includes("pec") || selectedTechnique.includes("eddy current")) return "pec";
+    if (selectedTechnique.includes("aut") || selectedTechnique.includes("corrosion mapping")) return "aut";
+    if (selectedTechnique.includes("mut") || selectedTechnique.includes("manual ut")) return "mut";
+    if (selectedTechnique.includes("utreport") || selectedTechnique.includes("ut report") || selectedTechnique.includes("ultrasonic")) return "ut";
+    if (selectedTechnique.includes("integrity")) return "integrity";
+    if (selectedTechnique.includes("detailed")) return "detailed";
+    if (selectedTechnique.includes("visual") || selectedTechnique.includes("radiography") || selectedTechnique.includes("x-ray")) return "visual";
 
     if (
       explicitType.includes("utreport") ||
@@ -88,7 +94,7 @@ const ReportDownloadView = ({
     if (candidates.some((value) => value.includes("integrity"))) return "integrity";
     if (candidates.some((value) => value.includes("pec") || value.includes("eddy current"))) return "pec";
     if (candidates.some((value) => value.includes("detailed"))) return "detailed";
-    if (candidates.some((value) => value.includes("aut"))) return "aut";
+    if (candidates.some((value) => value.includes("aut") || value.includes("corrosion mapping"))) return "aut";
     if (candidates.some((value) => value.includes("mut"))) return "mut";
     if (explicitType.includes("visual")) return "visual";
     if (
@@ -268,6 +274,10 @@ const ReportDownloadView = ({
   const reportPayload = {
     ...normalizedReportData,
     ...(report || {}),
+    type:
+      techniqueType === "aut"
+        ? "AUT Technical Report"
+        : report?.type || normalizedReportData.type,
     general: {
       ...normalizedReportData.general,
       ...(report?.general || {}),
@@ -326,8 +336,8 @@ const ReportDownloadView = ({
   }
   if (techniqueType === "aut") {
     return (
-      <Aut
-        previewData={reportPayload}
+      <AutWebView
+        reportData={reportPayload}
         onBack={() => (onClose ? onClose() : navigate(-1))}
         hideControls={hideControls}
         companyLogo={companyLogo}

@@ -294,38 +294,42 @@ const ViewInspectionsList = () => {
     }
 
     let route = "/inspector/default-report";
-    const technique = project.selectedTechnique;
+    const technique = String(project.selectedTechnique || "").trim().toLowerCase();
 
-    if (technique === "Visual" || technique === "Visual Testing (VT)") {
+    if (technique === "visual" || technique === "visual testing (vt)") {
       route = "/inspector/visual-report";
-    } else if (technique === "AUT" || technique === "Corrosion Mapping") {
+    } else if (
+      technique === "aut" ||
+      technique.includes("automated ultrasonic testing") ||
+      technique.includes("corrosion mapping")
+    ) {
       route = "/inspector/aut-report";
     } else if (
-      technique === "Detailed" ||
-      technique === "Detailed Inspection Report"
+      technique === "detailed" ||
+      technique === "detailed inspection report"
     ) {
       route = "/inspector/Detailed-report";
     }else if (
-      technique === "Integrity Check" ||
-      technique === "Integrity Check Report"
+      technique === "integrity check" ||
+      technique === "integrity check report"
     ) {
       route = "/inspector/integrity-check";
     } else if (
       
-      technique === "Ultrasonic Test"
+      technique === "ultrasonic test"
     ) {
       route = "/inspector/utreport";
-    } else if (technique === "MUT") {
+    } else if (technique === "mut") {
       route = "/inspector/manual-ut-report";
     } else if (
-      technique === "PEC" ||
-      technique === "Pulsed Eddy Current" ||
-      technique === "Pulsed Eddy Current (PEC)"
+      technique === "pec" ||
+      technique === "pulsed eddy current" ||
+      technique === "pulsed eddy current (pec)"
     ) {
       route = "/inspector/PecReport";
     } else if (
-      technique === "Piping" ||
-      technique === "Piping System (P)"
+      technique === "piping" ||
+      technique === "piping system (p)"
     ) {
       route = "/inspector/piping-report";
     }

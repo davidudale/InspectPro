@@ -16,6 +16,7 @@ import { IntegrityWebView } from "../../AdminFiles/ReportManagement/IntegrityChe
 import { VisualWebView } from "../../AdminFiles/ReportManagement/VisualReport";
 import { UTWebView } from "../../AdminFiles/ReportManagement/UTReport";
 import { PecWebView } from "../../AdminFiles/ReportManagement/PecReport";
+import { AutWebView } from "../../AdminFiles/ReportManagement/Aut";
 
 const ReportDownloadView = ({
   projectId: projectIdProp = "",
@@ -135,7 +136,7 @@ const ReportDownloadView = ({
       ? "Integrity Check Report"
       : techniqueType === "detailed"
         ? "Detailed Inspection Report"
-        : techniqueType === "Ultrasonic Test"
+        : techniqueType === "ut"
           ? "Ultrasonic Test"
         : techniqueType === "aut"
           ? "AUT Technical Report"
@@ -504,6 +505,17 @@ const ReportDownloadView = ({
   if (techniqueType === "pec") {
     return (
       <PecWebView
+        reportData={normalizedReportData}
+        companyLogo={companyLogo}
+        onBack={() => (onClose ? onClose() : navigate(-1))}
+        hideControls={hideControls}
+      />
+    );
+  }
+
+  if (techniqueType === "aut") {
+    return (
+      <AutWebView
         reportData={normalizedReportData}
         companyLogo={companyLogo}
         onBack={() => (onClose ? onClose() : navigate(-1))}
