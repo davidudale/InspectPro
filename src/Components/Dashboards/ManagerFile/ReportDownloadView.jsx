@@ -17,9 +17,11 @@ import Aut from "../AdminFiles/ReportManagement/Aut";
 import DetailedReport from "../AdminFiles/ReportManagement/DetailedReport";
 import MutReport from "../AdminFiles/ReportManagement/MutReport";
 import { UTWebView } from "../AdminFiles/ReportManagement/UTReport";
+import { PecWebView } from "../AdminFiles/ReportManagement/PecReport";
 
 const ReportDownloadView = ({
   projectId: projectIdProp = "",
+  selectedTechnique: selectedTechniqueProp = "",
   hideControls = false,
   embedded = false,
   hideSaveReportButton = false,
@@ -36,6 +38,9 @@ const ReportDownloadView = ({
   const [projectDocId, setProjectDocId] = useState("");
 
   const getTechniqueType = () => {
+    const selectedTechnique = String(
+      selectedTechniqueProp || project?.selectedTechnique || project?.reportTemplate || "",
+    ).toLowerCase();
     const explicitType = String(
       report?.type || project?.report?.type || "",
     ).toLowerCase();
@@ -56,6 +61,8 @@ const ReportDownloadView = ({
       (report?.observations || []).some(
         (obs) => obs?.refSn || obs?.equipmentId || obs?.equipmentDescription,
       );
+
+    if (selectedTechnique.includes("pec") || selectedTechnique.includes("eddy current")) return "pec";
 
     if (
       explicitType.includes("utreport") ||
@@ -79,6 +86,7 @@ const ReportDownloadView = ({
       return "ut";
     }
     if (candidates.some((value) => value.includes("integrity"))) return "integrity";
+    if (candidates.some((value) => value.includes("pec") || value.includes("eddy current"))) return "pec";
     if (candidates.some((value) => value.includes("detailed"))) return "detailed";
     if (candidates.some((value) => value.includes("aut"))) return "aut";
     if (candidates.some((value) => value.includes("mut"))) return "mut";
@@ -106,6 +114,8 @@ const ReportDownloadView = ({
         ? "Detailed Inspection Report"
         : techniqueType === "ut"
           ? "Ultrasonic Test"
+        : techniqueType === "pec"
+          ? "Pulsed Eddy Current (PEC) Inspection"
         : techniqueType === "aut"
           ? "AUT Technical Report"
           : techniqueType === "mut"
@@ -301,6 +311,16 @@ const ReportDownloadView = ({
         onBack={() => (onClose ? onClose() : navigate(-1))}
         hideControls={hideControls}
         companyLogo={companyLogo}
+      />
+    );
+  }
+  if (techniqueType === "pec") {
+    return (
+      <PecWebView
+        reportData={reportPayload}
+        companyLogo={companyLogo}
+        onBack={() => (onClose ? onClose() : navigate(-1))}
+        hideControls={hideControls}
       />
     );
   }

@@ -56,6 +56,7 @@ const ReviewReport = () => {
             {resolvedProjectId ? (
               <ProjectPreview
                 projectId={resolvedProjectId}
+                selectedTechnique={location.state?.preFill?.selectedTechnique || ""}
                 hideControls
                 onClose={() => navigate(-1)}
               />

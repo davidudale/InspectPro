@@ -48,6 +48,7 @@ const getTechniqueType = (project, report, preFill) => {
     .map((value) => String(value).toLowerCase());
 
   if (candidates.some((value) => value.includes("integrity"))) return "integrity";
+  if (candidates.some((value) => value.includes("pec") || value.includes("eddy current"))) return "pec";
   if (
     candidates.some(
       (value) =>
@@ -66,6 +67,7 @@ const getTechniqueType = (project, report, preFill) => {
 
 const getEditRoute = (techniqueType) => {
   if (techniqueType === "integrity") return "/inspector/integrity-check";
+  if (techniqueType === "pec") return "/inspector/PecReport";
   if (techniqueType === "ut") return "/inspector/utreport";
   if (techniqueType === "aut") return "/inspector/aut-report";
   if (techniqueType === "detailed") return "/inspector/Detailed-report";
@@ -298,6 +300,11 @@ const InternalReviewConfirmation = () => {
 
             <ReportDownloadView
               projectId={resolvedProjectDocId || targetProjectId}
+              selectedTechnique={
+                projectDetails?.selectedTechnique ||
+                location.state?.preFill?.selectedTechnique ||
+                ""
+              }
               hideControls
               embedded
             />

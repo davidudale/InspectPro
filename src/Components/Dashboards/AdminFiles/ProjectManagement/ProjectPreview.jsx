@@ -19,6 +19,7 @@ import { PecWebView } from "../../AdminFiles/ReportManagement/PecReport";
 
 const ReportDownloadView = ({
   projectId: projectIdProp = "",
+  selectedTechnique: selectedTechniqueProp = "",
   hideControls = false,
   embedded = false,
   showCloseButton = false,
@@ -39,12 +40,21 @@ const ReportDownloadView = ({
   });
 
   const getTechniqueType = () => {
+    const selectedTechnique = String(
+      selectedTechniqueProp ||
+        project?.selectedTechnique ||
+        project?.reportTemplate ||
+        project?.inspectionTypeName ||
+        project?.inspectionTypeCode ||
+        "",
+    ).toLowerCase();
     const explicitType = String(
       report?.type || project?.report?.type || "",
     ).toLowerCase();
     const candidates = [
       report?.general?.selectedTechnique,
       report?.technique,
+      selectedTechniqueProp,
       project?.reportTemplate,
       project?.selectedTechnique,
       report?.general?.inspectionTypeName,
@@ -59,6 +69,15 @@ const ReportDownloadView = ({
       (report?.observations || []).some(
         (obs) => obs?.refSn || obs?.equipmentId || obs?.equipmentDescription,
       );
+
+    // The project's selected technique is authoritative for the report view.
+    if (selectedTechnique.includes("pec") || selectedTechnique.includes("eddy current")) return "pec";
+    if (selectedTechnique.includes("mut") || selectedTechnique.includes("manual ut")) return "mut";
+    if (selectedTechnique.includes("utreport") || selectedTechnique.includes("ut report") || selectedTechnique.includes("ultrasonic test")) return "ut";
+    if (selectedTechnique.includes("integrity")) return "integrity";
+    if (selectedTechnique.includes("detailed")) return "detailed";
+    if (selectedTechnique.includes("aut") || selectedTechnique.includes("corrosion mapping")) return "aut";
+    if (selectedTechnique.includes("visual") || selectedTechnique.includes("radiography") || selectedTechnique.includes("x-ray")) return "visual";
 
     if (
       explicitType.includes("utreport") ||
@@ -219,6 +238,7 @@ const ReportDownloadView = ({
       baseGeneral.inspectionType ||
       baseGeneral.selectedTechnique ||
       base.technique ||
+      selectedTechniqueProp ||
       project?.reportTemplate ||
       project?.selectedTechnique ||
       "";

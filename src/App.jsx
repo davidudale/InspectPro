@@ -259,6 +259,16 @@ function App() {
           }
         />
         <Route
+          path="/inspector/PecReport"
+          element={
+            <ProtectedRoute
+              allowedRoles={["Inspector", "Lead Inspector", "External_Reviewer", "Internal_Reviewer", "Manager", "Admin"]}
+            >
+              <PecReport />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="/inspector/Detailed-report"
           element={
             <ProtectedRoute

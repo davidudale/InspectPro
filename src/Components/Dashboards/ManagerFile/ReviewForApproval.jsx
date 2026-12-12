@@ -38,7 +38,10 @@ const ReviewForApproval = () => {
     id || location.state?.preFill?.id || location.state?.preFill?.projectId;
   // Determine whether this record is still in manager-editable phase.
   const currentStatus = String(
-    location.state?.preFill?.status || location.state?.preFill?.report?.status || "",
+    location.state?.preFill?.status ||
+      projectDetails?.status ||
+      location.state?.preFill?.report?.status ||
+      "",
   );
   const isEditableView = currentStatus
     .toLowerCase()
@@ -70,15 +73,24 @@ const ReviewForApproval = () => {
         .trim();
 
     const candidates = [
-      location.state?.preFill?.report?.type,
-      location.state?.preFill?.report?.general?.inspectionTypeName,
-      location.state?.preFill?.report?.general?.inspectionType,
-      location.state?.preFill?.report?.general?.selectedTechnique,
-      location.state?.preFill?.report?.technique,
-      location.state?.preFill?.inspectionTypeName,
-      location.state?.preFill?.inspectionType,
-      location.state?.preFill?.reportTemplate,
+      projectDetails?.selectedTechnique,
       location.state?.preFill?.selectedTechnique,
+      projectDetails?.reportTemplate,
+      location.state?.preFill?.reportTemplate,
+      location.state?.preFill?.inspectionTypeName,
+      projectDetails?.inspectionTypeName,
+      location.state?.preFill?.inspectionTypeCode,
+      projectDetails?.inspectionTypeCode,
+      location.state?.preFill?.report?.general?.selectedTechnique,
+      projectDetails?.report?.general?.selectedTechnique,
+      location.state?.preFill?.report?.general?.inspectionTypeName,
+      projectDetails?.report?.general?.inspectionTypeName,
+      location.state?.preFill?.report?.general?.inspectionType,
+      projectDetails?.report?.general?.inspectionType,
+      location.state?.preFill?.report?.technique,
+      projectDetails?.report?.technique,
+      location.state?.preFill?.report?.type,
+      projectDetails?.report?.type,
     ]
       .map(normalize)
       .filter(Boolean);
@@ -101,6 +113,7 @@ const ReviewForApproval = () => {
       ],
       aut: ["aut", "corrosion mapping"],
       mut: ["mut", "manual ut report"],
+      pec: ["pec", "pulsed eddy current", "pulsed eddy current (pec)"],
       visual: [
         "visual",
         "vt",
@@ -115,7 +128,13 @@ const ReviewForApproval = () => {
     const matchedEntry = candidates
       .map((candidate) => [
         candidate,
-        Object.entries(techniqueMap).find(([, labels]) => labels.includes(candidate))?.[0],
+        Object.entries(techniqueMap).find(([, labels]) =>
+          labels.some((label) =>
+            label.length <= 2
+              ? candidate === label || candidate.startsWith(`${label} `)
+              : candidate.includes(label),
+          ),
+        )?.[0],
       ])
       .find(([, technique]) => technique);
 
@@ -132,6 +151,7 @@ const ReviewForApproval = () => {
     if (techniqueType === "ut") return `${base}/utreport`;
     if (techniqueType === "aut") return "/inspector/aut-report";
     if (techniqueType === "mut") return `${base}/mut`;
+    if (techniqueType === "pec") return `${base}/pulsed`;
     return `${base}/visual`;
   };
 
@@ -139,21 +159,28 @@ const ReviewForApproval = () => {
     // Preserve current prefill payload when switching into report editor.
     const editRoute = resolveEditRoute();
     const techniqueCandidates = [
-      location.state?.preFill?.report?.type,
-      location.state?.preFill?.report?.general?.inspectionTypeName,
-      location.state?.preFill?.report?.general?.inspectionType,
-      location.state?.preFill?.report?.general?.selectedTechnique,
-      location.state?.preFill?.report?.technique,
-      location.state?.preFill?.inspectionTypeName,
-      location.state?.preFill?.inspectionType,
-      location.state?.preFill?.reportTemplate,
+      projectDetails?.selectedTechnique,
       location.state?.preFill?.selectedTechnique,
+      projectDetails?.reportTemplate,
+      location.state?.preFill?.reportTemplate,
+      location.state?.preFill?.report?.general?.selectedTechnique,
+      projectDetails?.report?.general?.selectedTechnique,
+      location.state?.preFill?.report?.general?.inspectionTypeName,
+      projectDetails?.report?.general?.inspectionTypeName,
+      location.state?.preFill?.report?.type,
+      projectDetails?.report?.type,
     ].filter(Boolean);
     const preserveForwardedStatusOnSave = currentStatus
       .toLowerCase()
       .startsWith("passed and forwarded");
     const preFill = {
+      ...(projectDetails || {}),
       ...(location.state?.preFill || {}),
+      selectedTechnique:
+        projectDetails?.selectedTechnique ||
+        location.state?.preFill?.selectedTechnique ||
+        "",
+      report: projectDetails?.report || location.state?.preFill?.report || {},
       id: targetProjectId,
       projectId: location.state?.preFill?.projectId || targetProjectId,
       status: currentStatus,
@@ -409,6 +436,11 @@ const ReviewForApproval = () => {
               isEditableView ? (
                 <ReportDownloadView
                   projectId={targetProjectId}
+                  selectedTechnique={
+                    projectDetails?.selectedTechnique ||
+                    location.state?.preFill?.selectedTechnique ||
+                    ""
+                  }
                   hideControls
                   embedded
                   hideSaveReportButton={isEditableView}

@@ -55,15 +55,15 @@ const ReviewForConfirmation = () => {
         .trim();
 
     const candidates = [
-      reportData?.type,
+      location.state?.preFill?.selectedTechnique,
+      location.state?.preFill?.reportTemplate,
+      reportData?.general?.selectedTechnique,
       reportData?.general?.inspectionTypeName,
       reportData?.general?.inspectionType,
-      reportData?.general?.selectedTechnique,
       reportData?.technique,
+      reportData?.type,
       location.state?.preFill?.inspectionTypeName,
       location.state?.preFill?.inspectionType,
-      location.state?.preFill?.reportTemplate,
-      location.state?.preFill?.selectedTechnique,
     ]
       .map(normalize)
       .filter(Boolean);
@@ -86,6 +86,7 @@ const ReviewForConfirmation = () => {
       ],
       aut: ["aut", "corrosion mapping"],
       mut: ["mut", "manual ut report"],
+      pec: ["pec", "pulsed eddy current", "pulsed eddy current (pec)"],
       visual: [
         "visual",
         "vt",
@@ -100,7 +101,13 @@ const ReviewForConfirmation = () => {
     const matchedEntry = candidates
       .map((candidate) => [
         candidate,
-        Object.entries(techniqueMap).find(([, labels]) => labels.includes(candidate))?.[0],
+        Object.entries(techniqueMap).find(([, labels]) =>
+          labels.some((label) =>
+            label.length <= 2
+              ? candidate === label || candidate.startsWith(`${label} `)
+              : candidate.includes(label),
+          ),
+        )?.[0],
       ])
       .find(([, technique]) => technique);
 
@@ -117,6 +124,7 @@ const ReviewForConfirmation = () => {
     if (techniqueType === "ut") return `${base}/utreport`;
     if (techniqueType === "aut") return `${base}/aut-report`;
     if (techniqueType === "mut") return isAdminPath ? `${base}/mut` : `${base}/mut-report`;
+    if (techniqueType === "pec") return isAdminPath ? `${base}/pulsed` : `${base}/PecReport`;
     return isAdminPath ? `${base}/visual` : `${base}/visual-report`;
   };
 
@@ -477,6 +485,7 @@ const ReviewForConfirmation = () => {
 
             <ReportDownloadView
               projectId={targetProjectId}
+              selectedTechnique={location.state?.preFill?.selectedTechnique || ""}
               hideControls
               embedded
             />

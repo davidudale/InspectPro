@@ -318,6 +318,12 @@ const ViewInspectionsList = () => {
     } else if (technique === "MUT") {
       route = "/inspector/manual-ut-report";
     } else if (
+      technique === "PEC" ||
+      technique === "Pulsed Eddy Current" ||
+      technique === "Pulsed Eddy Current (PEC)"
+    ) {
+      route = "/inspector/PecReport";
+    } else if (
       technique === "Piping" ||
       technique === "Piping System (P)"
     ) {
