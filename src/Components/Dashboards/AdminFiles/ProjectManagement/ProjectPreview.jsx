@@ -15,6 +15,7 @@ import { toast } from "react-toastify";
 import { IntegrityWebView } from "../../AdminFiles/ReportManagement/IntegrityCheck";
 import { VisualWebView } from "../../AdminFiles/ReportManagement/VisualReport";
 import { UTWebView } from "../../AdminFiles/ReportManagement/UTReport";
+import { PecWebView } from "../../AdminFiles/ReportManagement/PecReport";
 
 const ReportDownloadView = ({
   projectId: projectIdProp = "",
@@ -65,6 +66,7 @@ const ReportDownloadView = ({
       explicitType.includes("ultrasonic test")
     ) return "ut";
     if (explicitType.includes("integrity")) return "integrity";
+    if (explicitType.includes("pec") || explicitType.includes("eddy current")) return "pec";
     if (explicitType.includes("detailed")) return "detailed";
     if (explicitType.includes("aut")) return "aut";
     if (explicitType.includes("mut")) return "mut";
@@ -81,6 +83,7 @@ const ReportDownloadView = ({
       return "ut";
     }
     if (candidates.some((value) => value.includes("integrity"))) return "integrity";
+    if (candidates.some((value) => value.includes("pec") || value.includes("eddy current"))) return "pec";
     if (candidates.some((value) => value.includes("detailed"))) return "detailed";
     if (candidates.some((value) => value.includes("aut"))) return "aut";
     if (candidates.some((value) => value.includes("mut"))) return "mut";
@@ -276,6 +279,23 @@ const ReportDownloadView = ({
           project?.clientLogo ||
           project?.client?.logo ||
           "",
+        locationId:
+          baseGeneral.locationId ||
+          project?.locationId ||
+          project?.location?.id ||
+          "",
+        locationLogo:
+          baseGeneral.locationLogo ||
+          project?.locationLogo ||
+          project?.location?.logo ||
+          "",
+        clientId: baseGeneral.clientId || project?.clientId || project?.client?.id || "",
+        platform:
+          baseGeneral.platform ||
+          project?.locationName ||
+          project?.location?.name ||
+          (typeof project?.location === "string" ? project.location : "") ||
+          "",
         projectId: baseGeneral.projectId || project?.projectId || "",
         inspectionTypeName,
         inspectionTypeCode: baseGeneral.inspectionTypeCode || "",
@@ -284,6 +304,11 @@ const ReportDownloadView = ({
       inspection: base.inspection || {},
       observations,
       checklist: Array.isArray(base.checklist) ? base.checklist : [],
+      pipeSupports: Array.isArray(base.pipeSupports) ? base.pipeSupports : [],
+      specialConsiderations: Array.isArray(base.specialConsiderations)
+        ? base.specialConsiderations
+        : [],
+      customSections: Array.isArray(base.customSections) ? base.customSections : [],
       utm: base.utm || [],
       signoff: base.signoff || {},
     };
@@ -452,6 +477,17 @@ const ReportDownloadView = ({
         onBack={() => (onClose ? onClose() : navigate(-1))}
         hideControls={hideControls}
         companyLogo={companyLogo}
+      />
+    );
+  }
+
+  if (techniqueType === "pec") {
+    return (
+      <PecWebView
+        reportData={normalizedReportData}
+        companyLogo={companyLogo}
+        onBack={() => (onClose ? onClose() : navigate(-1))}
+        hideControls={hideControls}
       />
     );
   }

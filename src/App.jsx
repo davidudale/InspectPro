@@ -67,6 +67,7 @@ import InternalReviewConfirmation from "./Components/Dashboards/InternalReviewer
 import InternalIssueLog from "./Components/Dashboards/InternalReviewer/InternalIssueLog.jsx";
 import InternalEquipmentmanager from "./Components/Dashboards/InternalReviewer/InternalEquipmentmanager.jsx";
 import { useAuth } from "./Components/Auth/AuthContext.jsx";
+import PecReport from "./Components/Dashboards/AdminFiles/ReportManagement/PecReport.jsx";
 
 const CONNECTIVITY_BADGE_HIDDEN_PATHS = new Set([
   "/",
@@ -124,6 +125,7 @@ const CONNECTIVITY_BADGE_HIDDEN_PATHS = new Set([
   "/admin/reports/mut",
   "/admin/reports/detailed",
   "/admin/reports/integrity",
+  "/admin/reports/pulsed",
   "/admin-dashboard",
   "/admin/users",
   "/admin/addusers",
@@ -544,6 +546,15 @@ function App() {
           element={
             <ProtectedRoute allowedRoles={["Manager", "Admin"]}>
               <Aut />
+            </ProtectedRoute>
+          }
+        />
+        
+        <Route
+          path="/admin/reports/pulsed"
+          element={
+            <ProtectedRoute allowedRoles={["Lead Inspector", "Manager", "Admin"]}>
+              <PecReport />
             </ProtectedRoute>
           }
         />

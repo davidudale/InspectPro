@@ -89,6 +89,7 @@ const InspectionTypeManager = () => {
     "API 650",
     "ASME B31.8",
     "ASME FFS-1",
+    "API RP 583"
   ];
   const [designCodes, setDesignCodes] = useState(baseDesignCodes);
 
@@ -116,6 +117,7 @@ const InspectionTypeManager = () => {
     "Pulsed Eddy Current",
     "Radiography",
     "Integrity Check",
+    
   ];
 
   useEffect(() => {

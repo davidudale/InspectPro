@@ -20,6 +20,7 @@ import {
   Search,
   X,
   Building2,
+  Camera,
 } from "lucide-react";
 import AdminNavbar from "../../AdminNavbar";
 import AdminSidebar from "../../AdminSidebar";
@@ -53,6 +54,7 @@ const LocationManager = () => {
   const [clientFilter, setClientFilter] = useState("all");
   const [groupBy, setGroupBy] = useState(TABLE_GROUP_NONE);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [isCustom, setIsCustom] = useState(false);
@@ -70,6 +72,7 @@ const LocationManager = () => {
     coordinates: "",
     description: "",
     type: "",
+    logo: "",
     clientId: "", // Foreign Key to Clients collection
     clientName: "", // Cached for display performance
   });
@@ -115,9 +118,44 @@ const LocationManager = () => {
     };
   }, []);
 
+  const handleLogoUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setIsUploading(true);
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("upload_preset", "inspectpro");
+
+    try {
+      const res = await fetch(
+        "https://api.cloudinary.com/v1_1/dsgzpl0xt/image/upload",
+        {
+          method: "POST",
+          body: formData,
+        },
+      );
+      const data = await res.json();
+      if (!res.ok || !data?.secure_url) {
+        throw new Error(data?.error?.message || "Upload failed");
+      }
+      setNewLocation((prev) => ({ ...prev, logo: data.secure_url }));
+      toast.success("Location logo uploaded.");
+    } catch (err) {
+      toast.error(
+        getToastErrorMessage(err, "Unable to upload the location logo."),
+      );
+    } finally {
+      setIsUploading(false);
+      e.target.value = "";
+    }
+  };
+
   const handleEditOpen = (loc) => {
     setEditingId(loc.id);
-    setNewLocation({ ...loc });
+    setNewLocation({
+      ...loc,
+      logo: loc.logo || "",
+    });
     setIsCustom(false);
     setCustomValue("");
     setIsModalOpen(true);
@@ -165,19 +203,21 @@ const LocationManager = () => {
         const { id, createdAt, updatedAt, ...locationPayload } = newLocation;
         await updateDoc(doc(db, "locations", editingId), {
           ...locationPayload,
+          logo: locationPayload.logo || "",
           updatedAt: serverTimestamp(),
         });
         toast.success("Facility updated.");
       } else {
         await addDoc(collection(db, "locations"), {
           ...newLocation,
+          logo: newLocation.logo || "",
           createdAt: serverTimestamp(),
         });
         toast.success("Facility created and linked to the client.");
       }
       closeModal();
     } catch (err) {
-      toast.error(getToastErrorMessage(error, "Unable to save the facility."));
+      toast.error(getToastErrorMessage(err, "Unable to save the facility."));
     } finally {
       setIsSubmitting(false);
     }
@@ -194,6 +234,7 @@ const LocationManager = () => {
       coordinates: "",
       description: "",
       type: "Offshore Platform",
+      logo: "",
       clientId: "",
       clientName: "",
     });
@@ -322,6 +363,9 @@ const LocationManager = () => {
                         Facility Identity
                       </th>
                       <th className="bg-slate-950 px-6 py-4 text-xs font-semibold text-slate-300 uppercase tracking-wider">
+                        Location Image
+                      </th>
+                      <th className="bg-slate-950 px-6 py-4 text-xs font-semibold text-slate-300 uppercase tracking-wider">
                         Clients
                       </th>
                       <th className="bg-slate-950 px-6 py-4 text-xs font-semibold text-slate-300 uppercase tracking-wider">
@@ -345,7 +389,7 @@ const LocationManager = () => {
                         {groupBy !== TABLE_GROUP_NONE ? (
                           <tr className="bg-slate-950/80">
                             <td
-                              colSpan="6"
+                              colSpan="7"
                               className="px-6 py-3 text-[10px] font-black uppercase tracking-[0.22em] text-orange-400"
                             >
                               {group.label} ({group.items.length})
@@ -370,6 +414,19 @@ const LocationManager = () => {
                                 {loc.type}
                               </p>
                             </div>
+                          </div>
+                        </td>
+                        <td className="p-6">
+                          <div className="w-12 h-12 bg-slate-950 rounded-xl border border-slate-800 flex items-center justify-center overflow-hidden shadow-inner">
+                            {loc.logo ? (
+                              <img
+                                src={loc.logo}
+                                className="w-full h-full object-contain p-1.5"
+                                alt={`${loc.name || "Facility"} logo`}
+                              />
+                            ) : (
+                              <Camera size={16} className="text-slate-600" />
+                            )}
                           </div>
                         </td>
                         <td className="p-6">
@@ -429,7 +486,7 @@ const LocationManager = () => {
       {/* Linked Registration Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
-          <div className="bg-slate-900 border border-slate-800 w-full max-w-xl rounded-[2.5rem] p-10 shadow-2xl relative animate-in zoom-in duration-300">
+          <div className="bg-slate-900 border border-slate-800 w-full max-w-xl rounded-[2.5rem] p-10 shadow-2xl relative max-h-[90vh] overflow-y-auto animate-in zoom-in duration-300">
             <button
               onClick={closeModal}
               className="absolute top-8 right-8 text-slate-500 hover:text-white transition-colors"
@@ -440,6 +497,50 @@ const LocationManager = () => {
               Facility Mapping
             </h2>
             <form onSubmit={handleFormSubmit} className="space-y-6">
+              <div className="flex flex-col items-center gap-3 p-6 border-2 border-dashed border-slate-800 rounded-3xl bg-slate-950/50">
+                <label className="cursor-pointer group relative flex flex-col items-center">
+                  <div className="w-24 h-24 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center overflow-hidden transition-all group-hover:border-orange-500/50 shadow-inner">
+                    {newLocation.logo ? (
+                      <img
+                        src={newLocation.logo}
+                        className="w-full h-full object-contain p-2"
+                        alt="Location logo preview"
+                      />
+                    ) : (
+                      <Camera
+                        className={
+                          isUploading
+                            ? "animate-pulse text-orange-500"
+                            : "text-slate-700"
+                        }
+                        size={32}
+                      />
+                    )}
+                  </div>
+                  <input
+                    type="file"
+                    className="hidden"
+                    onChange={handleLogoUpload}
+                    accept="image/*"
+                    disabled={isUploading}
+                  />
+                  <span className="text-[9px] font-bold text-slate-500 uppercase mt-2 tracking-widest group-hover:text-orange-500 transition-colors">
+                    {isUploading ? "Uploading Logo..." : "Location Logo"}
+                  </span>
+                </label>
+                {newLocation.logo && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setNewLocation((prev) => ({ ...prev, logo: "" }))
+                    }
+                    className="text-[10px] font-bold uppercase tracking-wider text-slate-400 hover:text-red-400 transition-colors"
+                  >
+                    Remove Logo
+                  </button>
+                )}
+              </div>
+
               {/* CLIENT SELECTOR (THE LINK) */}
               <div className="space-y-2">
                 <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1 flex items-center gap-2">
@@ -607,14 +708,16 @@ const LocationManager = () => {
                 </button>
                 <button
                   type="submit"
-                  disabled={isSubmitting}
-                  className="flex-1 bg-orange-600 py-4 rounded-2xl text-[10px] font-bold uppercase text-white shadow-lg shadow-orange-900/20 transition-all"
+                  disabled={isUploading || isSubmitting}
+                  className="flex-1 bg-orange-600 py-4 rounded-2xl text-[10px] font-bold uppercase text-white shadow-lg shadow-orange-900/20 transition-all disabled:opacity-50"
                 >
-                  {isSubmitting
-                    ? "Linking..."
-                    : editingId
-                      ? "Update Data"
-                      : "Authorize Facility Mapping"}
+                  {isUploading
+                    ? "Uploading..."
+                    : isSubmitting
+                      ? "Linking..."
+                      : editingId
+                        ? "Update Data"
+                        : "Authorize Facility Mapping"}
                 </button>
               </div>
             </form>

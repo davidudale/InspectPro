@@ -98,6 +98,7 @@ const ProjectSetup = () => {
     clientLogo: "",
     locationId: "",
     locationName: "",
+    locationLogo: "",
     inspectionTypeId: "",
     inspectionTypeCode: "",
     inspectionTypeName: "",
@@ -225,6 +226,20 @@ const ProjectSetup = () => {
   const availableLocations = locations.filter(
     (loc) => loc.clientId === setupData.clientId,
   );
+
+  useEffect(() => {
+    if (!setupData.locationId || setupData.locationLogo) return;
+    const matchedLocation = locations.find(
+      (loc) => loc.id === setupData.locationId,
+    );
+    if (matchedLocation?.logo) {
+      setSetupData((prev) =>
+        prev.locationLogo
+          ? prev
+          : { ...prev, locationLogo: matchedLocation.logo },
+      );
+    }
+  }, [locations, setupData.locationId, setupData.locationLogo]);
   const selectedProtocol = inspectionTypes.find(
     (t) => t.id === setupData.inspectionTypeId,
   );
@@ -493,6 +508,7 @@ const ProjectSetup = () => {
                             clientLogo: selected?.logo || "",
                             locationId: "",
                             locationName: "",
+                            locationLogo: "",
                             ...clearedExternalReviewerAssignments,
                           });
                         }}
@@ -553,6 +569,7 @@ const ProjectSetup = () => {
                             ...setupData,
                             locationId: e.target.value,
                             locationName: selected?.name || "",
+                            locationLogo: selected?.logo || "",
                           });
                         }}
                       >

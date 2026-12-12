@@ -235,6 +235,12 @@ const ReportDownloadView = ({
           project?.clientLogo ||
           project?.client?.logo ||
           "",
+        locationId: baseGeneral.locationId || project?.locationId || "",
+        locationLogo:
+          baseGeneral.locationLogo ||
+          project?.locationLogo ||
+          project?.location?.logo ||
+          "",
         projectId: baseGeneral.projectId || project?.projectId || "",
         projectDocId: baseGeneral.projectDocId || projectDocId || "",
         inspectionTypeName,
