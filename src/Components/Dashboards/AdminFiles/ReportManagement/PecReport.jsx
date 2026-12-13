@@ -66,6 +66,38 @@ const SPECIAL_CONSIDERATION_OPTIONS = [
   "Safety Valve and Associated piping",
 ];
 const ADD_SPECIAL_CONSIDERATION_OPTION = "+ Add Special Consideration";
+const PEC_TOC_ROWS = [
+  { sn: "1", description: "Cover Sheet", required: "Yes", page: "2" },
+  { sn: "2", description: "Executive Summary", required: "Yes", page: "3" },
+  { sn: "3", description: "P&ID Drawing", required: "Yes", page: "4" },
+  { sn: "4", description: "ISO Drawings", required: "Yes", page: "5 - 15" },
+  { sn: "5", description: "General Information", required: "Yes", page: "16" },
+  { sn: "6", description: "Equipment Calibration Certificate", required: "Yes", page: "17" },
+  { sn: "7", description: "Inspector Certificate", required: "Yes", page: "18" },
+  { sn: "8", description: "Damage Class Guide", required: "Yes", page: "19" },
+  { sn: "9", description: "Summary", required: "Yes", page: "20" },
+  { sn: "10", description: "Scan Summary", required: "Yes", page: "21" },
+  { sn: "11", description: "Piping Checklist", required: "Yes", page: "22" },
+  { sn: "12", description: "Anomaly Report", required: "Yes", page: "23 - 26" },
+  { sn: "13", description: "Scan Plan", required: "Yes", page: "27 - 44" },
+  { sn: "14", description: "Scan Data", required: "Yes", page: "45 - 63" },
+  { sn: "15", description: "Photographic Report", required: "Yes", page: "64 - 70" },
+];
+const PEC_REFERENCE_DOCUMENT_ROWS = [
+  { description: "Scope Of Work", reference: "" },
+  { description: "Drawing number (P&ID)", reference: "" },
+  { description: "Exxon Mobil Procedure", reference: "" },
+  { description: "Phenomenal Energy Procedure", reference: "" },
+  { description: "Work Order Number", reference: "" },
+];
+const PEC_INSPECTION_CRITERIA_ROWS = [
+  { standard: "ASNT SNT-TC-1A", description: "Qualification of NDT Personnel" },
+  { standard: "ASME V", description: "Non Destructive Testing" },
+  { standard: "API 570", description: "Process Piping Inspection Code" },
+  { standard: "ASME B31.3", description: "Process Piping Design" },
+  { standard: "API 574", description: "Inspection of Piping System Component" },
+  { standard: "API 571", description: "Damage Mechanisms affecting Fixed Equipment in the Refining Industry" },
+];
 const UT_OFFLINE_UPLOAD_SCOPE = "ut-report";
 const normalizePhotoEntries = (item) => {
   const list = Array.isArray(item?.photos) ? item.photos : [];
@@ -168,6 +200,8 @@ const PecReport = ({
       diagramImageNote: "",
       pidImage: "",
       pidImageNote: "",
+      isoImage: "",
+      isoImageNote: "",
       inspectedEquipmentImage: "",
       inspectedEquipmentImageNote: "",
       projectId: "",
@@ -263,12 +297,20 @@ const PecReport = ({
       managerSignature: "",
     },
     customSections: [],
+    referenceDocuments: PEC_REFERENCE_DOCUMENT_ROWS,
+    inspectionCriteria: PEC_INSPECTION_CRITERIA_ROWS,
   });
   useEffect(() => {
     if (!reportDataProp) return;
     setReportData((prev) => ({
       ...prev,
       ...reportDataProp,
+      referenceDocuments: Array.isArray(reportDataProp.referenceDocuments)
+        ? reportDataProp.referenceDocuments
+        : prev.referenceDocuments || PEC_REFERENCE_DOCUMENT_ROWS,
+      inspectionCriteria: Array.isArray(reportDataProp.inspectionCriteria)
+        ? reportDataProp.inspectionCriteria
+        : prev.inspectionCriteria || PEC_INSPECTION_CRITERIA_ROWS,
       general: { ...prev.general, ...(reportDataProp.general || {}) },
       inspection: { ...prev.inspection, ...(reportDataProp.inspection || {}) },
       observations:
@@ -294,30 +336,6 @@ const PecReport = ({
       utm: reportDataProp.utm || prev.utm || [],
     }));
   }, [reportDataProp]);
-  const [tocSelection, setTocSelection] = useState("");
-  const tocOptions = [
-    { label: "1.0 Introduction", target: "toc-introduction" },
-    { label: "2.0 Executive Summary", target: "toc-summary" },
-    {
-      label: "3.0 Inspection Findings",
-      target: "toc-overview",
-    },
-    { label: "4.0 UTM Readings", target: "toc-pipe-supports" },
-    {
-      label: "5.0 Schematics of Anomaly",
-      target: "toc-schematics",
-    },
-    { label: "6.0 P & ID of Anomaly", target: "toc-pid-anomaly" },
-    {
-      label: "7.0 Schematic of Inspected Equipment/Piping/Structure",
-      target: "toc-inspected-equipment",
-    },
-    { label: "8.0 Photographic Details", target: "toc-photos" },
-    ...(reportData.customSections || []).map((section, idx) => ({
-      label: `C${idx + 1}. ${section.title || "Custom Section"}`,
-      target: `toc-custom-${section.id}`,
-    })),
-  ];
   const isSupervisorRole =
     user?.role === "External_Reviewer" ||
     user?.role === "Lead Inspector" ||
@@ -478,6 +496,12 @@ const PecReport = ({
           const existingData = projectData.report;
           setReportData({
             ...existingData,
+            referenceDocuments: Array.isArray(existingData.referenceDocuments)
+              ? existingData.referenceDocuments
+              : PEC_REFERENCE_DOCUMENT_ROWS,
+            inspectionCriteria: Array.isArray(existingData.inspectionCriteria)
+              ? existingData.inspectionCriteria
+              : PEC_INSPECTION_CRITERIA_ROWS,
             status:
               projectData?.status ||
               existingData.status ||
@@ -659,6 +683,22 @@ const PecReport = ({
       ...prev,
       [section]: { ...prev[section], [field]: value },
     }));
+  };
+
+  const updateReferenceTableRow = (tableKey, index, field, value) => {
+    setReportData((prev) => {
+      const defaults =
+        tableKey === "referenceDocuments"
+          ? PEC_REFERENCE_DOCUMENT_ROWS
+          : PEC_INSPECTION_CRITERIA_ROWS;
+      const rows = Array.isArray(prev[tableKey]) ? prev[tableKey] : defaults;
+      return {
+        ...prev,
+        [tableKey]: rows.map((row, rowIndex) =>
+          rowIndex === index ? { ...row, [field]: value } : row,
+        ),
+      };
+    });
   };
 
   const uploadImageToCloudinary = async (
@@ -1636,6 +1676,8 @@ const PecReport = ({
         diagramImageNote: asText(g.diagramImageNote),
         pidImage: asText(g.pidImage),
         pidImageNote: asText(g.pidImageNote),
+        isoImage: asText(g.isoImage),
+        isoImageNote: asText(g.isoImageNote),
         inspectedEquipmentImage: asText(g.inspectedEquipmentImage),
         inspectedEquipmentImageNote: asText(g.inspectedEquipmentImageNote),
         projectId: asText(projectDocId || g.projectId || ""),
@@ -1703,6 +1745,18 @@ const PecReport = ({
         managerSignature: asText(s.managerSignature),
       },
       customSections,
+      referenceDocuments: (
+        reportData?.referenceDocuments || PEC_REFERENCE_DOCUMENT_ROWS
+      ).map((row) => ({
+        description: asText(row?.description),
+        reference: asText(row?.reference),
+      })),
+      inspectionCriteria: (
+        reportData?.inspectionCriteria || PEC_INSPECTION_CRITERIA_ROWS
+      ).map((row) => ({
+        standard: asText(row?.standard),
+        description: asText(row?.description),
+      })),
       timestamp: new Date().toISOString(),
     };
   };
@@ -1913,6 +1967,76 @@ const PecReport = ({
             </header>
 
             <div className="bg-slate-900/40 p-8 rounded-sm border border-slate-800 backdrop-blur-md space-y-8">
+              {/*<section className="space-y-4">
+                <h2 className="text-xs font-bold uppercase tracking-[0.3em] text-slate-300">
+                  Table of Contents
+                </h2>
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[600px] table-fixed border-collapse text-xs text-slate-200">
+                    <thead className="bg-slate-700 text-white">
+                      <tr>
+                        <th className="w-[7%] border border-slate-500 p-2">SN</th>
+                        <th className="w-[53%] border border-slate-500 p-2 text-center">Description</th>
+                        <th className="w-[22%] border border-slate-500 p-2 text-center">Required Yes/No</th>
+                        <th className="w-[18%] border border-slate-500 p-2 text-center">Page No</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {PEC_TOC_ROWS.map((row) => (
+                        <tr key={row.sn}>
+                          <td className="border border-slate-700 p-2 text-center">{row.sn}</td>
+                          <td className="border border-slate-700 p-2">{row.description}</td>
+                          <td className="border border-slate-700 p-2 text-center">{row.required}</td>
+                          <td className="border border-slate-700 p-2 text-center">{row.page}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </section>*/}
+
+
+
+              {/* <section className="space-y-4">
+                <h2 className="text-xs font-bold uppercase tracking-[0.3em] text-slate-300">
+                  Inspection Standard / Criteria
+                </h2>
+                <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+                  {(reportData.inspectionCriteria || PEC_INSPECTION_CRITERIA_ROWS).map(
+                    (row, index) => (
+                      <React.Fragment key={`criteria-${index}`}>
+                        <InputField
+                          label={row.standard || `Inspection Standard ${index + 1}`}
+                          value={row.standard || ""}
+                          onChange={(value) =>
+                            updateReferenceTableRow(
+                              "inspectionCriteria",
+                              index,
+                              "standard",
+                              value,
+                            )
+                          }
+                          required
+                        />
+                        <InputField
+                          label={`Criteria: ${row.standard || index + 1}`}
+                          value={row.description || ""}
+                          onChange={(value) =>
+                            updateReferenceTableRow(
+                              "inspectionCriteria",
+                              index,
+                              "description",
+                              value,
+                            )
+                          }
+                          required
+                        />
+                      </React.Fragment>
+                    ),
+                  )}
+                </div>
+              </section>*/}
+
               <section className="space-y-4" id="toc-introduction">
                 <h2 className="text-xs font-bold uppercase tracking-[0.3em] bg-slate-900">
                   General Information
@@ -1957,18 +2081,42 @@ const PecReport = ({
                   />
                 </div>
               </section>
-
+<section className="space-y-4">
+                <h2 className="text-xs font-bold uppercase tracking-[0.3em] text-slate-300">
+                  Reference Documents / Work Instruction
+                </h2>
+                <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+                  {(reportData.referenceDocuments || PEC_REFERENCE_DOCUMENT_ROWS).map(
+                    (row, index) => (
+                      <InputField
+                        key={`reference-${index}`}
+                        label={row.description || `Reference Document ${index + 1}`}
+                        value={row.reference || ""}
+                        onChange={(value) =>
+                          updateReferenceTableRow(
+                            "referenceDocuments",
+                            index,
+                            "reference",
+                            value,
+                          )
+                        }
+                        required
+                      />
+                    ),
+                  )}
+                </div>
+              </section>
               <section className="space-y-4" id="toc-summary">
                 <h2 className="text-xs font-bold uppercase tracking-[0.3em] bg-slate-900">
                   Report Narrative
                 </h2>
                 <div className="grid grid-cols-1 gap-6">
-                  <TextArea
+                  {/**<TextArea
                     label="1.0 Introduction"
                     value={reportData.inspection.scope}
                     onChange={(v) => handleChange("inspection", "scope", v)}
                     required
-                  />
+                  />*/}
                   <TextArea
                     label="2.0 Executive Summary"
                     value={reportData.inspection.findings}
@@ -2491,6 +2639,64 @@ const PecReport = ({
                 </div>
               </section>
 
+              <section className="space-y-4" id="toc-iso-drawings">
+                <h2 className="text-xs font-bold uppercase tracking-[0.3em] bg-slate-900">
+                  ISO Drawings
+                </h2>
+                <div className="grid grid-cols-1 gap-6">
+                  <div className="space-y-3 rounded-2xl border border-slate-800 bg-slate-950/60 p-4">
+                    <label className="text-[10px] font-bold uppercase tracking-widest text-slate-500">
+                      ISO Drawing
+                    </label>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <label className="inline-flex cursor-pointer items-center gap-2 rounded-sm border border-slate-800 bg-slate-900 px-4 py-2 text-xs font-bold uppercase tracking-widest text-slate-300 transition-colors hover:border-orange-500 hover:text-white">
+                        <Camera size={14} /> Upload Drawing
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(event) => {
+                            const file = event.target.files?.[0];
+                            if (!file) return;
+                            handleGeneralImageUpload("isoImage", file, "iso drawing");
+                            event.target.value = "";
+                          }}
+                        />
+                      </label>
+                      {reportData.general.isoImage ? (
+                        <>
+                          <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-400">Drawing attached</span>
+                          <button
+                            type="button"
+                            onClick={() => handleChange("general", "isoImage", "")}
+                            className="text-[10px] font-bold uppercase tracking-widest text-red-400 hover:text-red-300"
+                          >
+                            Remove
+                          </button>
+                        </>
+                      ) : (
+                        <span className="text-[10px] uppercase tracking-widest text-slate-500">No drawing uploaded</span>
+                      )}
+                    </div>
+                    {reportData.general.isoImage ? (
+                      <>
+                        <img
+                          src={reportData.general.isoImage}
+                          alt="ISO drawing preview"
+                          className="max-h-96 w-full rounded-xl border border-slate-800 bg-white p-3 object-contain"
+                        />
+                        <TextArea
+                          label="Drawing Note"
+                          value={reportData.general.isoImageNote || ""}
+                          onChange={(value) => handleChange("general", "isoImageNote", value)}
+                          placeholder="Add a note for the ISO drawing"
+                        />
+                      </>
+                    ) : null}
+                  </div>
+                </div>
+              </section>
+
               <section className="space-y-4" id="toc-inspected-equipment">
                 <h2 className="text-xs font-bold uppercase tracking-[0.3em] bg-slate-900">
                   7.0 Schematic of Inspected Equipment/Piping/Structure
@@ -3000,29 +3206,32 @@ export const PecWebView = ({
       </div>
     </div>
   );
-  const formattedMonthYear = (() => {
-    const dateValue = reportData?.general?.date;
-    if (!dateValue) return "";
-    const parsed = new Date(dateValue);
-    if (Number.isNaN(parsed.getTime())) return "";
-    return parsed.toLocaleString("en-US", { month: "long", year: "numeric" });
-  })();
-  const formattedPageTwoDate = formattedMonthYear
-    ? formattedMonthYear.toUpperCase()
-    : "";
   const pageTwoRevision = reportData?.general?.revision || "";
-  const pageTwoContractNumber = reportData?.general?.contract || "";
-  const pageTwoTestCode = reportData?.general?.testCode || "";
-  const pageTwoInspectors =
-    reportData?.general?.inspectorName ||
-    reportData?.signoff?.inspector ||
-    "";
-  const pageTwoAcceptanceCriteria =
-    reportData?.general?.acceptanceCriteria || "";
-  const pageTwoProcedure =
-    reportData?.general?.procedure ||
-    reportData?.general?.inspectionProcedure ||
-    "";
+  const formatMetadataDate = (value) => {
+    if (!value) return "";
+    const date =
+      typeof value?.toDate === "function"
+        ? value.toDate()
+        : value instanceof Date
+          ? value
+          : new Date(value);
+    return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleDateString();
+  };
+  const inspectionStartDate = formatMetadataDate(
+    reportData?.general?.inspectionStartDate ||
+      reportData?.inspection?.startDate ||
+      reportData?.general?.startDate ||
+      location.state?.preFill?.inspectionStartedAt ||
+      reportData?.general?.date,
+  );
+  const inspectionCompletionDate = formatMetadataDate(
+    reportData?.general?.inspectionCompletionDate ||
+      reportData?.general?.completionDate ||
+      reportData?.inspection?.completionDate ||
+      reportData?.inspection?.endDate ||
+      location.state?.preFill?.inspectionEndDate ||
+      location.state?.preFill?.inspectionCompletedAt,
+  );
   const reportNumber = reportData?.general?.reportNum || "N/A";
   const populatedObservations = (reportData?.observations || []).filter((obs) =>
     [
@@ -3364,17 +3573,7 @@ export const PecWebView = ({
     "2.0 Moderate corrosion noticed on 2nd pipe support.",
   ];
   const narrativeSections = [
-    {
-      key: "introduction",
-      title: "1. Introduction",
-      items: introductionParagraphs.length
-        ? introductionParagraphs
-        : defaultIntroductionParagraphs,
-      separator: "\n\n",
-      chunkSize: 1700,
-      spacingClass: "",
-      underline: false,
-    },
+
     {
       key: "executive-summary",
       title: "2. Executive Summary",
@@ -3425,7 +3624,7 @@ export const PecWebView = ({
   const narrativeExtraPages = narrativePageCount - 1;
   const sectionStartPages = narrativePages.reduce((acc, pageBlocks, pageIdx) => {
     pageBlocks.forEach((block) => {
-      if (!acc[block.key]) acc[block.key] = pageIdx + 3;
+      if (!acc[block.key]) acc[block.key] = pageIdx === 0 ? 3 : pageIdx + 5;
     });
     return acc;
   }, {});
@@ -3457,14 +3656,15 @@ export const PecWebView = ({
   const remainingPhotoChunks = photoChunks.slice(1);
   const summaryPage = 5 + narrativeExtraPages;
   const summaryPageCount = Math.max(1, summaryChunks.length);
-  const checklistPage = 3 + narrativePageCount;
+  const checklistPage = 5 + narrativePageCount;
   const checklistPageCount = Math.max(1, checklistPages.length);
   const pipeSupportPage = checklistPage + checklistPageCount;
   const pipeSupportPageCount = Math.max(1, pipeSupportPages.length);
   const schematicPage = pipeSupportPage + pipeSupportPageCount;
   const schematicPageCount = 1;
-  const pidPage = schematicPage + schematicPageCount;
-  const inspectedEquipmentPage = pidPage + 1;
+  const pidPage = 4;
+  const isoPage = 5;
+  const inspectedEquipmentPage = schematicPage + 1;
   const customStartPage = inspectedEquipmentPage + 1;
   const customSections = reportData.customSections || [];
   const customPageCount = Math.max(0, customSectionPages.length);
@@ -3475,47 +3675,6 @@ export const PecWebView = ({
   const photoPageEnd = photoPageStart + photoPageCount - 1;
   const signaturePage = photoPageEnd + 1;
   const totalPages = signaturePage;
-  const pageTwoTocRows = [
-    {
-      sn: "1.0",
-      description: "INTRODUCTION",
-      page: `${sectionStartPages["introduction"] || 3}`,
-    },
-    {
-      sn: "2.0",
-      description: "EXECUTIVE SUMMARY",
-      page: `${sectionStartPages["executive-summary"] || 3}`,
-    },
-    { sn: "3.0", description: "INSPECTION FINDINGS", page: `${summaryPage}` },
-    {
-      sn: "4.0",
-      description: "UTM READINGS",
-      page: `${pipeSupportPage}`,
-    },
-    {
-      sn: "5.0",
-      description: "SCHEMATICS OF ANOMALY",
-      page: `${schematicPage}`,
-    },
-    {
-      sn: "6.0",
-      description: "P & ID OF ANOMALY",
-      page: `${pidPage}`,
-    },
-    {
-      sn: "7.0",
-      description: "SCHEMATIC OF INSPECTED EQUIPMENT/PIPING/STRUCTURE",
-      page: `${inspectedEquipmentPage}`,
-    },
-    {
-      sn: "8.0",
-      description: "PHOTOGRAPHIC DETAILS",
-      page:
-        photoPageCount > 1
-          ? `${photoPageStart}-${photoPageEnd}`
-          : `${photoPageStart}`,
-    },
-  ];
   const tocRows = [
     { desc: "Summary Of Findings", page: `${summaryPage}` },
     {
@@ -3688,109 +3847,87 @@ export const PecWebView = ({
           <div className="relative flex-1 flex flex-col mt-12 mb-12 text-center px-10">
             <div className="mx-auto flex h-full max-w-[190mm] flex-col items-center text-center">
               <div className="mt-2 text-[10px] font-semibold uppercase tracking-[0.45em] text-slate-500">
-                Technical Inspection Report
+                Asset Integrity Inspection
               </div>
-              <div className="mt-16 text-[58px] font-extrabold leading-[1.08] tracking-tight text-blue-700">
+              <div className="mt-16 text-[35px] font-extrabold leading-[1.08] tracking-tight text-blue-700">
                 Pulsed Eddy Current (PEC) Inspection 
               </div>
-              <div className="mt-4 text-[50px] font-extrabold leading-none tracking-tight text-blue-600">
+              <div className="mt-4 text-[35px] font-extrabold leading-none tracking-tight text-blue-700">
                 Report
               </div>
               <div className="mt-8 h-[3px] w-32 rounded-full border-t border-slate-300" />
-              <div className="mt-8 mb-20 3 font-semibold uppercase tracking-[0.35em] text-slate-600">
-                {reportData?.general?.equipment || "Storage Tank (T)"}
+               <div className="mt-8 mb-20 3 font-semibold uppercase tracking-[0.35em] text-slate-600">
+               REPORT NO: {reportData?.general?.reportNum || "XXXXXX"}
               </div>
-
-            
             </div>
           </div>
           <div className="mt-auto w-full px-6 items-center justify-center">
-              <table className="w-full  table-fixed border-collapse text-[13px] text-black">
+              <table className="w-full table-fixed border-collapse text-[12px] leading-tight text-black">
+                <colgroup>
+                  <col className="w-[12%]" />
+                  <col className="w-[12%]" />
+                  <col className="w-[23%]" />
+                  <col className="w-[14%]" />
+                  <col className="w-[10%]" />
+                  <col className="w-[18%]" />
+                  <col className="w-[11%]" />
+                </colgroup>
                 <tbody>
                   <tr className="bg-white">
-                    <td className="w-[15%] border border-slate-200 px-4 py-1  font-semibold">
-                      Client:
+                    <td rowSpan={2} className="border border-black bg-blue-900 text-white px-2 py-2 font-semibold uppercase">
+                      REVISION
                     </td>
-                    <td className="w-[30%] border border-slate-200 px-4 py-1  text-blue-700">
-                      {reportData?.general?.client || "ESSO"}
+                    <td rowSpan={2} className="border border-black px-2 py-2 text-blue-700">
+                      {pageTwoRevision}
                     </td>
-                    
-                    <td className="border border-slate-200 px-4 py-1  font-semibold">
-                      Revision:
+                    <td className="border border-black bg-blue-900 text-white px-2 py-2 font-semibold uppercase">
+                      INSPECTION START DATE
                     </td>
-                    <td className="border border-slate-200 px-4 py-1  text-blue-700">
-                      {pageTwoRevision || "XXXX"}
+                    <td className="border border-black px-2 py-2 text-blue-700">
+                      {inspectionStartDate}
                     </td>
-                  </tr>
-                  <tr className="bg-slate-50">
-                    <td className="border border-slate-200 px-4 py-1  font-semibold">
-                      Contract Number:<br /> &nbsp;
+                    <td className="border border-black bg-blue-900 text-white px-2 py-2 font-semibold uppercase">
+                      REPORT PREPARED BY
                     </td>
-                    <td className="border border-slate-200 px-2 py-1  text-blue-700">
-                      {reportData?.general?.contract || "XXXXXX"}
+                    <td className="border border-black px-2 py-2 text-blue-700">
+                      {reportData?.signoff?.inspector || reportData?.general?.inspectorName || ""}
                     </td>
-                    <td className="border border-slate-200 px-4 py-1  font-semibold">
-                      Location:
-                    </td>
-                    <td className="border border-slate-200 px-4 py-1  text-blue-700">
-                      {reportData?.general?.platform || "USAN FPSO"}
-                    </td>
-                    
-                  </tr>
-                  <tr className="bg-white">
-                    <td className="border border-slate-200 px-4 py-1 align-top  font-semibold">
-                      P &amp; ID Number<br/>/DWG No.:
-                    </td>
-                    <td className="border border-slate-200 px-4 py-1  text-blue-700">
-                      {reportData?.general?.pidNumber || "XXXXXXX"}
-                    </td>
-                    <td className="border border-slate-200 px-4 py-1  font-semibold">
-                      Date of Inspection:
-                    </td>
-                    <td className="border border-slate-200 px-4 py-1  text-blue-700">
-                      {formattedPageTwoDate || "XXXXXX"}
+                    <td className="border border-black px-2 py-2 text-blue-700">
+                      {reportData?.signoff?.inspectorSignature ? "Signed" : ""}
                     </td>
                   </tr>
                   <tr className="bg-slate-50">
-                    <td className="border border-slate-200 px-4 py-1  font-semibold">
-                      Test Code:
+                    <td className="border border-black bg-blue-900 text-white px-2 py-2 font-semibold uppercase">
+                      INSPECTION COMPLETION DATE
                     </td>
-                    <td className="border border-slate-200 px-4 py-1  text-blue-700">
-                      {pageTwoTestCode || "XXXXX"}
+                    <td className="border border-black px-2 py-2 text-blue-700">
+                      {inspectionCompletionDate}
                     </td>
-                    <td className="border border-slate-200 px-4 py-1  font-semibold">
-                      Name of Inspectors:
+                    <td className="border border-black bg-blue-900 text-white px-2 py-2 font-semibold uppercase">
+                      REVIEWED BY
                     </td>
-                    <td className="border border-slate-200 px-4 py-1  text-blue-700">
-                      {pageTwoInspectors || "XXXXXX"}
+                    <td className="border border-black px-2 py-2 text-blue-700">
+                      {reportData?.signoff?.reviewer || reportData?.signoff?.supervisor || ""}
+                    </td>
+                    <td className="border border-black px-2 py-2 text-blue-700">
+                      {reportData?.signoff?.reviewerSignature ? "Signed" : ""}
                     </td>
                   </tr>
                   <tr className="bg-white">
-                    <td className="border  border-slate-200 px-4 py-1  font-semibold">
-                      Equipment Description:
+                    <td colSpan={2} className="border border-black bg-blue-900 text-white px-2 py-2 font-semibold uppercase">
+                      EQUIPMENT DESCRIPTION
                     </td>
-                    <td className="border border-slate-200 px-4 py-1  text-blue-700">
-                      {reportData?.general?.equipment || "Storage Tank (T)"}
+                    <td colSpan={2} className="border border-black px-2 py-2 text-blue-700">
+                      {reportData?.general?.equipment || ""}
                     </td>
-                    <td className="border border-slate-200 px-4 py-1  font-semibold">
-                      Operating Procedures:
+                    <td className="border border-black bg-blue-900 text-white px-2 py-2 font-semibold uppercase">
+                      APPROVED BY
                     </td>
-                    <td className="border border-slate-200 px-4 py-1  text-blue-700">
-                      {pageTwoProcedure || "XXXX"}
+                    <td className="border border-black px-2 py-2 text-blue-700">
+                      {reportData?.signoff?.manager || ""}
                     </td>
-                  </tr>
-                  <tr className="bg-slate-50">
-                    <td className="w-[21%] border border-slate-200 px-4 py-1  font-semibold">
-                      Report Number
-                    </td>
-                    <td className="w-[19%] border border-slate-200 px-4 py-1  text-blue-700">
-                      {reportData?.general?.reportNum || "XXXXXX"}
-                    </td>
-                    <td className="border border-slate-200 px-4 py-1 font-semibold align-top whitespace-normal break-words">
-                      Acceptance Criteria:
-                    </td>
-                    <td className="border border-slate-200 px-4 py-1 text-blue-700 whitespace-normal break-words">
-                      {pageTwoAcceptanceCriteria || "XXXXXXX"}
+                    <td className="border border-black  px-2 py-2 text-blue-700">
+                      {reportData?.signoff?.managerSignature ? "Signed" : ""}
                     </td>
                   </tr>
                 </tbody>
@@ -3811,36 +3948,87 @@ export const PecWebView = ({
               <h2 className="text-center text-[18px] font-black uppercase underline text-blue-900">
                 Table of Contents
               </h2>
-                <table className="pdf-avoid-break mt-6 w-full text-[14px] border-collapse">
-                <thead className="border-b border-slate-200 bg-blue-900 text-white">
-                  <tr className="border-b border-slate-200 bg-blue-900 text-white">
-                    <th className="border-r border-slate-200 bg-blue-900 p-2 w-12 text-[12px] text-white">
+                <table className="pdf-avoid-break mt-6 w-full border-collapse text-[12px] text-black">
+                <thead className="bg-slate-300">
+                  <tr className="bg-slate-300">
+                    <th className="w-[7%] border border-black p-2 text-center">
                       S/N
                     </th>
-                    <th className="border-r border-slate-200 bg-blue-900 p-2 w-12 text-[12px] text-white">  Description
+                    <th className="w-[53%] border border-black p-2 text-center">Description
                     </th>
-                    <th className="border-r border-slate-200 bg-blue-900 p-2 w-12 text-[12px] text-white">  Page No.
+                    <th className="w-[22%] border border-black p-2 text-center">Required Yes/No
+                    </th>
+                    <th className="w-[18%] border border-black p-2 text-center">Page No
                     </th>
                   </tr>
                 </thead>
-                <tbody className="text-slate-800">
-                  {pageTwoTocRows.map((row, idx) => (
-                    <tr
-                      key={row.sn}
-                      className={idx % 2 === 0 ? "bg-white" : "bg-slate-50"}
-                    >
-                      <td className="border-r border-slate-200 p-2 text-center font-bold">
+                <tbody>
+                  {PEC_TOC_ROWS.map((row) => (
+                    <tr key={row.sn} className="bg-white">
+                      <td className="border border-black p-2 text-center">
                         {row.sn}
                       </td>
-                      <td className="border-r border-slate-200 p-2 text-center font-bold"> {row.description}
+                      <td className="border border-black p-2">{row.description}
                       </td>
-                      <td className="border-r border-slate-200 p-2 text-center font-bold">
+                      <td className="border border-black p-2 text-center">
+                        {row.required}
+                      </td>
+                      <td className="border border-black p-2 text-center">
                         {row.page}
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
+              <div className="mt-4 space-y-4 text-[10px] text-black">
+                <table className="w-full table-fixed border-collapse">
+                  <colgroup>
+                    <col className="w-[4%]" />
+                    <col className="w-[25%]" />
+                    <col className="w-[71%]" />
+                  </colgroup>
+                  <thead>
+                    <tr>
+                      <th colSpan={3} className="border border-black bg-slate-300 px-2 py-1 text-left text-[12px] font-bold">
+                        Reference Documents\Work Instruction
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(reportData?.referenceDocuments || PEC_REFERENCE_DOCUMENT_ROWS).map((row, index) => (
+                      <tr key={row.description}>
+                        <td className="border border-black px-2 py-1 text-center">{index + 1}</td>
+                        <td className="border border-black px-2 py-1">{row.description}</td>
+                        <td className="border border-black px-2 py-1">{row.reference}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+
+                <table className="w-full table-fixed border-collapse">
+                  <colgroup>
+                    <col className="w-[4%]" />
+                    <col className="w-[50%]" />
+                    <col className="w-[46%]" />
+                  </colgroup>
+                  <thead>
+                    <tr>
+                      <th colSpan={3} className="border border-black bg-slate-300 px-2 py-1 text-left text-[12px] font-bold">
+                        Inspection Standard/Criteria
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(reportData?.inspectionCriteria || PEC_INSPECTION_CRITERIA_ROWS).map((row, index) => (
+                      <tr key={row.standard}>
+                        <td className="border border-black px-2 py-1 text-center">{index + 1}</td>
+                        <td className="border border-black px-2 py-1">{row.standard}</td>
+                        <td className="border border-black px-2 py-1">{row.description}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
 
@@ -3857,10 +4045,8 @@ export const PecWebView = ({
         </div>
 
         {narrativePages.map((pageBlocks, pageIdx) => (
-          <div
-            key={`narrative-page-${pageIdx}`}
-            className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden"
-          >
+          <React.Fragment key={`narrative-page-${pageIdx}`}>
+          <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
             {reportHeader}
 
             <div className="relative flex-1 px-10 pt-14 pb-10">
@@ -3966,10 +4152,91 @@ export const PecWebView = ({
                 </p>
               </div>
               <div className="pt-4 text-[10px] font-bold uppercase tracking-widest text-black text-right">
-                Page {pageIdx + 3} of {totalPages}
+                Page {pageIdx === 0 ? 3 : pageIdx + 5} of {totalPages}
               </div>
             </div>
           </div>
+          {pageIdx === 0 ? (
+            <>
+            <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
+              {reportHeader}
+              <div className="relative flex-1 px-8 pt-8 pb-8">
+                <div className="mx-auto flex h-full max-w-[190mm] flex-col">
+                  <h2 className="text-center text-[18px] font-bold uppercase underline text-blue-900">
+                    {reportData?.inspection?.pidTitle || "P&ID Drawing"}
+                  </h2>
+                  <div className="mt-6 flex-1 rounded-sm border border-slate-300 bg-white p-5">
+                    {reportData?.general?.pidImage ? (
+                      <div className="flex h-full flex-col">
+                        <img
+                          src={reportData.general.pidImage}
+                          alt="P&ID drawing"
+                          className="h-full max-h-[190mm] w-full object-contain"
+                        />
+                        {String(reportData?.general?.pidImageNote || "").trim() ? (
+                          <div className="mt-4 border border-slate-300 px-4 py-3 text-[11px] leading-5 text-black">
+                            {reportData.general.pidImageNote}
+                          </div>
+                        ) : null}
+                      </div>
+                    ) : (
+                      <div className="pdf-placeholder flex h-full min-h-[180mm] items-center justify-center rounded-sm border border-dashed border-slate-400 bg-slate-50 px-8 text-center text-[12px] font-semibold uppercase tracking-[0.25em] text-slate-400">
+                        Upload P&amp;ID drawing in the form view
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+              <div className="relative mt-auto px-12 pb-8">
+                <div className="pt-6 border-t-2 border-slate-900/80 text-center">
+                  <p className="text-[10px] font-black text-red-600 tracking-[0.4em]">ORIGINAL</p>
+                </div>
+                <div className="pt-4 text-[10px] font-bold uppercase tracking-widest text-black text-right">
+                  Page {pidPage} of {totalPages}
+                </div>
+              </div>
+            </div>
+            <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
+              {reportHeader}
+              <div className="relative flex-1 px-8 pt-8 pb-8">
+                <div className="mx-auto flex h-full max-w-[190mm] flex-col">
+                  <h2 className="text-center text-[18px] font-bold uppercase underline text-blue-900">
+                    ISO Drawings
+                  </h2>
+                  <div className="mt-6 flex-1 rounded-sm border border-slate-300 bg-white p-5">
+                    {reportData?.general?.isoImage ? (
+                      <div className="flex h-full flex-col">
+                        <img
+                          src={reportData.general.isoImage}
+                          alt="ISO drawing"
+                          className="h-full max-h-[190mm] w-full object-contain"
+                        />
+                        {String(reportData?.general?.isoImageNote || "").trim() ? (
+                          <div className="mt-4 border border-slate-300 px-4 py-3 text-[11px] leading-5 text-black">
+                            {reportData.general.isoImageNote}
+                          </div>
+                        ) : null}
+                      </div>
+                    ) : (
+                      <div className="pdf-placeholder flex h-full min-h-[180mm] items-center justify-center rounded-sm border border-dashed border-slate-400 bg-slate-50 px-8 text-center text-[12px] font-semibold uppercase tracking-[0.25em] text-slate-400">
+                        Upload ISO drawing in the form view
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+              <div className="relative mt-auto px-12 pb-8">
+                <div className="pt-6 border-t-2 border-slate-900/80 text-center">
+                  <p className="text-[10px] font-black text-red-600 tracking-[0.4em]">ORIGINAL</p>
+                </div>
+                <div className="pt-4 text-[10px] font-bold uppercase tracking-widest text-black text-right">
+                  Page {isoPage} of {totalPages}
+                </div>
+              </div>
+            </div>
+            </>
+          ) : null}
+          </React.Fragment>
         ))}
 
         {checklistPages.map((pageItems, pageIdx) => (
@@ -4063,7 +4330,7 @@ export const PecWebView = ({
                 </p>
               </div>
               <div className="pt-4 text-[10px] font-bold uppercase tracking-widest text-black text-right">
-                Page {narrativePageCount + 3 + pageIdx} of {totalPages}
+                Page {narrativePageCount + 5 + pageIdx} of {totalPages}
               </div>
             </div>
           </div>
@@ -4216,7 +4483,7 @@ export const PecWebView = ({
                 </p>
               </div>
               <div className="pt-4 text-[10px] font-bold uppercase tracking-widest text-black text-right">
-                Page {narrativePageCount + checklistPageCount + 3 + pageIdx} of {totalPages}
+                Page {narrativePageCount + checklistPageCount + 5 + pageIdx} of {totalPages}
               </div>
             </div>
           </div>
@@ -4339,50 +4606,6 @@ export const PecWebView = ({
             </div>
           </div>
           ))}
-
-        <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
-          {reportHeader}
-
-            <div className="relative flex-1 px-8 pt-8 pb-8">
-              <div className="mx-auto flex h-full max-w-[190mm] flex-col">
-                <h2 className="text-center text-[18px] font-bold text-blue-900 uppercase underline text-black">
-                  {reportData?.inspection?.pidTitle || "6.0 P & ID of Anomaly"}
-                </h2>
-
-              <div className="mt-6 flex-1 rounded-sm border border-slate-300 bg-white p-5">
-                {reportData?.general?.pidImage ? (
-                  <div className="flex h-full flex-col">
-                    <img
-                      src={reportData.general.pidImage}
-                      alt="P&ID of anomaly"
-                      className="h-full max-h-[135mm] w-full object-contain"
-                    />
-                    {String(reportData?.general?.pidImageNote || "").trim() ? (
-                      <div className="mt-4 border border-slate-300 px-4 py-3 text-[11px] leading-5 text-black">
-                        {reportData.general.pidImageNote}
-                      </div>
-                    ) : null}
-                  </div>
-                ) : (
-                  <div className="pdf-placeholder flex h-full min-h-[150mm] items-center justify-center rounded-sm border border-dashed border-slate-400 bg-slate-50 px-8 text-center text-[12px] font-semibold uppercase tracking-[0.25em] text-slate-400">
-                    Upload P&amp; ID anomaly photo in the form view
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <div className="relative mt-auto px-12 pb-8">
-            <div className="pt-6 border-t-2 border-slate-900/80 text-center">
-              <p className="text-[10px] font-black text-red-600 tracking-[0.4em]">
-                ORIGINAL
-              </p>
-            </div>
-            <div className="pt-4 text-[10px] font-bold uppercase tracking-widest text-black text-right">
-              Page {pidPage} of {totalPages}
-            </div>
-          </div>
-        </div>
 
         <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
           {reportHeader}
@@ -4559,7 +4782,7 @@ export const PecWebView = ({
               <table className="w-full border-collapse table-fixed">
                 <thead>
                   <tr className="border-b border-slate-200 bg-blue-900 text-[13px] font-bold leading-tight uppercase text-white">
-                    <th className="w-1/3 border-r border-slate-200 bg-blue-900 p-2 text-left text-white">
+                    <th className="w-1/3 border-r border-slate-200 bg-blue-900 text-white p-2 text-left ">
                       Prepared By
                       <div className="mt-1 text-[13px] font-semibold normal-case text-white">
                         Inspector

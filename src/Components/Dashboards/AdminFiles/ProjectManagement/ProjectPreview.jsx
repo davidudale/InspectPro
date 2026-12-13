@@ -280,6 +280,8 @@ const ReportDownloadView = ({
           base.pidImage ||
           project?.report?.general?.pidImage ||
           "",
+        isoImage: baseGeneral.isoImage || base.isoImage || "",
+        isoImageNote: baseGeneral.isoImageNote || base.isoImageNote || "",
         inspectedEquipmentImage:
           baseGeneral.inspectedEquipmentImage ||
           base.inspectedEquipmentImage ||
@@ -323,6 +325,12 @@ const ReportDownloadView = ({
         projectName: baseGeneral.projectName || project?.projectName || "",
       },
       inspection: base.inspection || {},
+      referenceDocuments: Array.isArray(base.referenceDocuments)
+        ? base.referenceDocuments
+        : [],
+      inspectionCriteria: Array.isArray(base.inspectionCriteria)
+        ? base.inspectionCriteria
+        : [],
       observations,
       checklist: Array.isArray(base.checklist) ? base.checklist : [],
       pipeSupports: Array.isArray(base.pipeSupports) ? base.pipeSupports : [],
