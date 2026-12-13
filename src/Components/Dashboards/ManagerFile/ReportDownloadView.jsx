@@ -226,6 +226,19 @@ const ReportDownloadView = ({
         reportNum: baseGeneral.reportNum || project?.reportNum || "",
         date: baseGeneral.date || project?.startDate || "",
         equipment: baseGeneral.equipment || project?.equipmentCategory || "",
+        equipmentDetails: baseGeneral.equipmentDetails || {},
+        systemSettings: baseGeneral.systemSettings || {},
+        componentDetails: baseGeneral.componentDetails || {},
+        inspectionResult: baseGeneral.inspectionResult || {},
+        note: baseGeneral.note || "",
+        anomalyGuide: baseGeneral.anomalyGuide || {},
+        wallThicknessSummary: baseGeneral.wallThicknessSummary || [],
+        scanSummary: baseGeneral.scanSummary || {},
+        pipingChecklist: baseGeneral.pipingChecklist || [],
+        anomalyReport: baseGeneral.anomalyReport || [],
+        scanPlans: baseGeneral.scanPlans || [],
+        scanData: baseGeneral.scanData || {},
+        scanDataPhoto: baseGeneral.scanDataPhoto || "",
         diagramImage:
           baseGeneral.diagramImage ||
           base.diagramImage ||
@@ -238,6 +251,12 @@ const ReportDownloadView = ({
           "",
         isoImage: baseGeneral.isoImage || base.isoImage || "",
         isoImageNote: baseGeneral.isoImageNote || base.isoImageNote || "",
+        equipmentCalibrationCertificate:
+          baseGeneral.equipmentCalibrationCertificate || base.equipmentCalibrationCertificate || "",
+        equipmentCalibrationCertificateNote:
+          baseGeneral.equipmentCalibrationCertificateNote || base.equipmentCalibrationCertificateNote || "",
+        inspectorCertificate: baseGeneral.inspectorCertificate || base.inspectorCertificate || "",
+        inspectorCertificateNote: baseGeneral.inspectorCertificateNote || base.inspectorCertificateNote || "",
         inspectedEquipmentImage:
           baseGeneral.inspectedEquipmentImage ||
           base.inspectedEquipmentImage ||

@@ -70,19 +70,192 @@ const PEC_TOC_ROWS = [
   { sn: "1", description: "Cover Sheet", required: "Yes", page: "2" },
   { sn: "2", description: "Executive Summary", required: "Yes", page: "3" },
   { sn: "3", description: "P&ID Drawing", required: "Yes", page: "4" },
-  { sn: "4", description: "ISO Drawings", required: "Yes", page: "5 - 15" },
-  { sn: "5", description: "General Information", required: "Yes", page: "16" },
-  { sn: "6", description: "Equipment Calibration Certificate", required: "Yes", page: "17" },
-  { sn: "7", description: "Inspector Certificate", required: "Yes", page: "18" },
-  { sn: "8", description: "Damage Class Guide", required: "Yes", page: "19" },
-  { sn: "9", description: "Summary", required: "Yes", page: "20" },
-  { sn: "10", description: "Scan Summary", required: "Yes", page: "21" },
-  { sn: "11", description: "Piping Checklist", required: "Yes", page: "22" },
-  { sn: "12", description: "Anomaly Report", required: "Yes", page: "23 - 26" },
-  { sn: "13", description: "Scan Plan", required: "Yes", page: "27 - 44" },
-  { sn: "14", description: "Scan Data", required: "Yes", page: "45 - 63" },
-  { sn: "15", description: "Photographic Report", required: "Yes", page: "64 - 70" },
+  { sn: "4", description: "ISO Drawings", required: "Yes", page: "5" },
+  { sn: "5", description: "General Information", required: "Yes", page: "6" },
+  { sn: "6", description: "Equipment Calibration Certificate", required: "Yes", page: "7" },
+  { sn: "7", description: "Inspector Certificate", required: "Yes", page: "8" },
+  { sn: "8", description: "Anomaly Guide Summary", required: "Yes", page: "9" },
+  { sn: "9", description: "Summary", required: "Yes", page: "10" },
+  { sn: "10", description: "Scan Summary", required: "Yes", page: "11" },
+  { sn: "11", description: "Piping Checklist", required: "Yes", page: "12" },
+  { sn: "12", description: "Anomaly Report", required: "Yes", page: "13" },
+  { sn: "13", description: "Scan Plan", required: "Yes", page: "14" },
+  { sn: "14", description: "Scan Data", required: "Yes", page: "15" },
+  { sn: "15", description: "Photographic Report", required: "Yes", page: "16 - 22" },
 ];
+const PEC_ANOMALY_GUIDE_DEFAULTS = {
+  rows: [
+    { damageClass: "Class 0", classification: "" },
+  ],
+  note: "If a certified inspector indicates ‘severe’ corrosion, the finding should never be less than class 4 without FFS or reassessment.\nThe classification of damage to fasteners on four-bolt flanges is automatically increased by 1 class.\nEvidence of leakage, even if not active when inspected, automatically creates a class 5 finding at best.",
+};
+const PEC_WALL_THICKNESS_SUMMARY_DEFAULTS = [{
+  anomalyNumber: "",
+  component: "",
+  size: "",
+  minMeasuredThickness: "",
+  acceptableWallThickness: "",
+  nominalWallThickness: "",
+  remarks: "",
+}];
+const normalizeWallThicknessSummaryRows = (rows) => {
+  if (!Array.isArray(rows) || !rows.length) return PEC_WALL_THICKNESS_SUMMARY_DEFAULTS;
+  const populatedRows = rows.filter((row) =>
+    Object.values(row || {}).some((value) => String(value || "").trim()),
+  );
+  return populatedRows.length ? populatedRows : [rows[0]];
+};
+const PEC_SCAN_MEASUREMENT_DEFAULTS = [{
+  zoneNo: "",
+  component: "",
+  componentSize: "",
+  scanMeasurements: "",
+  anomalyNo: "",
+}];
+const PEC_SCAN_DETAIL_DEFAULTS = [{
+  zoneNumber: "",
+  axialSize: "",
+  circumferentialSize: "",
+  axialLocation: "",
+  circumferentialLocation: "",
+  nominalThickness: "",
+  corrosionAllowance: "",
+  minWallThickness: "",
+  maxWallThickness: "",
+  averageThickness: "",
+  diminution: "",
+  percentDiminution: "",
+  result: "Reject",
+}];
+const normalizeScanSummaryRows = (rows, defaults, ignoreDefaultResult = false) => {
+  if (!Array.isArray(rows) || !rows.length) return defaults;
+  const populatedRows = rows.filter((row) =>
+    Object.entries(row || {}).some(([field, value]) =>
+      field !== "id" &&
+      !(ignoreDefaultResult && field === "result" && value === "Reject") &&
+      String(value || "").trim(),
+    ),
+  );
+  return populatedRows.length ? populatedRows : [rows[0]];
+};
+const PEC_PIPING_CHECKLIST_DEFAULTS = [
+  ["GENERAL", "Straight pipe body, Reducer, Tee, connection pipes and reinforcement pads", "OK"],
+  ["GENERAL", "Elbow, Flanges and associated Hardware", "ANOMALY"],
+  ["GENERAL", "Support, Support legs and dummy legs", "ANOMALY"],
+  ["GENERAL", "Temporary repair clamps and wrapping", "OK"],
+  ["GENERAL", "Pressure and Temperature gauges", "OK"],
+  ["GENERAL", "Safety Valves", "ANOMALY"],
+  ["GENERAL", "Coating Condition", "NA"],
+  ["GENERAL", "Uncoated surface, if any", "NA"],
+  ["GENERAL", "Vibration, If any", "OK"],
+  ["GENERAL", "Leak, If any", "OK"],
+  ["INSULATION", "Gross openings in insulation jacketing", "ANOMALY"],
+  ["INSULATION", "Other mechanical damage", "OK"],
+  ["INSULATION", "Loose insulation jacketing", "OK"],
+  ["INSULATION", "Missing insulation jacketing", "OK"],
+  ["INSULATION", "Deterioration of jacketing material", "OK"],
+  ["INSULATION", "Lack of insulation jacketing sealant", "OK"],
+  ["INSULATION", "Poor sealing at insulation ends and edges particularly at protrusions e.g., small bore attachments", "OK"],
+  ["INSULATION", "Incorrectly installed insulation jacketing", "OK"],
+  ["INSULATION", "Loose screws not giving proper sealing", "OK"],
+  ["INSULATION", "In-adequate overlaps in insulation jacket", "OK"],
+  ["INSULATION", "Bulges in insulation jackets", "OK"],
+  ["INSULATION", "Wet insulation", "OK"],
+  ["INSULATION", "Structures in place to shield item from direct rain", "OK"],
+  ["INSULATION", "Has the insulation thickness been provided as per drawing", "OK"],
+  ["INSULATION", "Surface Temperature", "OK"],
+].map(([section, description, status], index) => ({
+  id: `piping-check-${index + 1}`,
+  number: index + 1,
+  section,
+  description,
+  status,
+  remarks: "",
+}));
+const PEC_ANOMALY_REPORT_DEFAULTS = [
+  {
+    id: "anomaly-report-1",
+    anomalyNumber: "1.1",
+    damageClass: "",
+    component: "",
+    comment: "",
+    recommendation: "",
+    generalViewImage: "",
+    closeViewImage: "",
+  },
+];
+const PEC_SCAN_PLAN_DEFAULTS = [
+  {
+    id: "scan-plan-1",
+    name: "",
+    geometry: "",
+    material: "",
+    dimensions: "",
+    nominalWallThickness: "",
+    coatingInsulation: "",
+    jacketMaterial: "",
+    jacketThickness: "",
+    wiremeshReinforcementBar: "",
+    photo: "",
+  },
+];
+const PEC_SCAN_DATA_DEFAULTS = {
+  probe: "",
+  probeFootprint: "",
+  circumferentialFootprint: "",
+  pulseDuration: "",
+  maxPower: "",
+  aScanStartTime: "",
+  aScanDuration: "",
+  characteristicDecayTime: "",
+  jacketDelay: "",
+  pecAutosetMainChannel: "",
+  acquisitionRate: "",
+  lineFilterFrequency: "",
+  sizingAlgorithm: "",
+  resolution: "",
+  result: "",
+  limitation: "",
+  sizing: "",
+  indication: "",
+  measurements: [
+    {
+      id: "scan-data-row-1",
+      zone: "",
+      scanAreaLength: "",
+      scanAreaCircumference: "",
+      nominalThickness: "",
+      corrosionAllowance: "",
+      minThickness: "",
+      averageMinThickness: "",
+      circumferentialLocation: "",
+      axialLocation: "",
+      maxThickness: "",
+      averageThickness: "",
+    },
+  ],
+};
+const buildPecTocRows = (anomalyCount = 1, scanPlanCount = 1) => {
+  const anomalyStart = 13;
+  const anomalyEnd = anomalyStart + anomalyCount - 1;
+  const scanPlanStart = anomalyEnd + 1;
+  const scanPlanEnd = scanPlanStart + scanPlanCount - 1;
+  const scanDataStart = scanPlanEnd + 1;
+  const scanDataEnd = scanDataStart;
+  const photoStart = scanDataEnd + 1;
+  const photoEnd = photoStart + 6;
+  return PEC_TOC_ROWS.map((row) => {
+    if (row.description === "Anomaly Report") {
+      return { ...row, page: anomalyStart === anomalyEnd ? `${anomalyStart}` : `${anomalyStart} - ${anomalyEnd}` };
+    }
+    if (row.description === "Scan Plan") {
+      return { ...row, page: scanPlanStart === scanPlanEnd ? `${scanPlanStart}` : `${scanPlanStart} - ${scanPlanEnd}` };
+    }
+    if (row.description === "Scan Data") return { ...row, page: `${scanDataStart}` };
+    if (row.description === "Photographic Report") return { ...row, page: `${photoStart} - ${photoEnd}` };
+    return row;
+  });
+};
 const PEC_REFERENCE_DOCUMENT_ROWS = [
   { description: "Scope Of Work", reference: "" },
   { description: "Drawing number (P&ID)", reference: "" },
@@ -97,6 +270,113 @@ const PEC_INSPECTION_CRITERIA_ROWS = [
   { standard: "ASME B31.3", description: "Process Piping Design" },
   { standard: "API 574", description: "Inspection of Piping System Component" },
   { standard: "API 571", description: "Damage Mechanisms affecting Fixed Equipment in the Refining Industry" },
+];
+const PEC_GENERAL_INFORMATION_DEFAULTS = {
+  equipmentDetails: {
+    manufacturer: "",
+    model: "",
+    serialNumber: "",
+    probeType: "",
+    probeSerialNumber: "",
+    cableLength: "",
+    calibrationDate: "",
+    calibrationDueDate: "",
+  },
+  systemSettings: {
+    channel: "",
+    averagingSample: "",
+    scanMode: "",
+    pulseWidth: "",
+    gain: "",
+    probeAngle: "",
+    dataAcquisitionMode: "",
+    digitizationRate: "",
+    lowPassFilter: "",
+    highPassFilter: "",
+    adDelay: "",
+    adWidth: "",
+  },
+  componentDetails: {
+    manufacturer: "",
+    manufacturedDate: "",
+    material: "",
+    operatingFluid: "",
+    outerDiameter: '',
+    operatingPressure: "",
+    scheduleNominal: "",
+    operationTemperature: "",
+  },
+  inspectionResult: {
+    startDate: "",
+    endDate: "",
+    sizingAlgorithm: "",
+    acceptanceCode: "",
+    results: "",
+    comments: "",
+    recommendations: "",
+  },
+  note: "It should be noted that PEC is primarily a screening technique. The PEC percentage is not, by itself, a substitute for a direct UT thickness measurement, and the actual remaining wall thickness, depth, length, and morphology of the suspected metal loss should be established using an appropriate follow-up examination. The indications provided should be considered reportable and requires confirmatory UT examination before the component can be assessed as acceptable. PEC alone should not be used to determine the final fitness for service or remaining life of the component inspected.",
+};
+const PEC_GENERAL_INFORMATION_GROUPS = [
+  {
+    title: "Equipment Details",
+    key: "equipmentDetails",
+    fields: [
+      ["manufacturer", "Manufacturer"],
+      ["model", "Model"],
+      ["serialNumber", "Equipment Serial No."],
+      ["probeType", "Probe Type"],
+      ["probeSerialNumber", "Probe S/N"],
+      ["cableLength", "Cable Length"],
+      ["calibrationDate", "Equipment Cal Date"],
+      ["calibrationDueDate", "Cal Due Date"],
+    ],
+  },
+  {
+    title: "System Settings",
+    key: "systemSettings",
+    fields: [
+      ["channel", "Channel"],
+      ["averagingSample", "Averaging Sample"],
+      ["scanMode", "Scan Mode"],
+      ["pulseWidth", "Pulse Width (ns)"],
+      ["gain", "Gain"],
+      ["probeAngle", "Probe Angle"],
+      ["dataAcquisitionMode", "Data Acquisition Mode"],
+      ["digitizationRate", "Digitization Rate (MHz)"],
+      ["lowPassFilter", "Low Pass Filter (MHz)"],
+      ["highPassFilter", "High Pass Filter (MHz)"],
+      ["adDelay", "A/D Delay (...)"],
+      ["adWidth", "A/D Width (...)"],
+    ],
+  },
+  {
+    title: "Component Details",
+    key: "componentDetails",
+    fields: [
+      ["manufacturer", "Manufacturer"],
+      ["manufacturedDate", "Manufactured Date"],
+      ["material", "Material"],
+      ["operatingFluid", "Operating Fluid"],
+      ["outerDiameter", "Outer Diameter"],
+      ["operatingPressure", "Operating Pressure (Bars)"],
+      ["scheduleNominal", "Schedule / Nominal"],
+      ["operationTemperature", "Operation Temperature (C)"],
+    ],
+  },
+  {
+    title: "Inspection Result",
+    key: "inspectionResult",
+    fields: [
+      ["startDate", "Inspection Start Date"],
+      ["endDate", "Inspection End Date"],
+      ["sizingAlgorithm", "Sizing Algorithm"],
+      ["acceptanceCode", "Acceptance Code"],
+      ["results", "Results", true],
+      ["comments", "Comments", true],
+      ["recommendations", "Recommendations", true],
+    ],
+  },
 ];
 const UT_OFFLINE_UPLOAD_SCOPE = "ut-report";
 const normalizePhotoEntries = (item) => {
@@ -193,6 +473,7 @@ const PecReport = ({
       reportNum: createReportNumber(),
       date: "",
       equipment: "",
+      ...PEC_GENERAL_INFORMATION_DEFAULTS,
       customPipeComponents: [],
       customPipeSupports: [],
       customSpecialConsiderations: [],
@@ -202,6 +483,21 @@ const PecReport = ({
       pidImageNote: "",
       isoImage: "",
       isoImageNote: "",
+      equipmentCalibrationCertificate: "",
+      equipmentCalibrationCertificateNote: "",
+      inspectorCertificate: "",
+      inspectorCertificateNote: "",
+      anomalyGuide: PEC_ANOMALY_GUIDE_DEFAULTS,
+      wallThicknessSummary: PEC_WALL_THICKNESS_SUMMARY_DEFAULTS,
+      scanSummary: {
+        measurementDetails: PEC_SCAN_MEASUREMENT_DEFAULTS,
+        scanDetails: PEC_SCAN_DETAIL_DEFAULTS,
+      },
+      pipingChecklist: PEC_PIPING_CHECKLIST_DEFAULTS,
+      anomalyReport: PEC_ANOMALY_REPORT_DEFAULTS,
+      scanPlans: PEC_SCAN_PLAN_DEFAULTS,
+      scanData: PEC_SCAN_DATA_DEFAULTS,
+      scanDataPhoto: "",
       inspectedEquipmentImage: "",
       inspectedEquipmentImageNote: "",
       projectId: "",
@@ -311,7 +607,72 @@ const PecReport = ({
       inspectionCriteria: Array.isArray(reportDataProp.inspectionCriteria)
         ? reportDataProp.inspectionCriteria
         : prev.inspectionCriteria || PEC_INSPECTION_CRITERIA_ROWS,
-      general: { ...prev.general, ...(reportDataProp.general || {}) },
+      general: {
+        ...prev.general,
+        ...(reportDataProp.general || {}),
+        anomalyGuide: {
+          ...PEC_ANOMALY_GUIDE_DEFAULTS,
+          ...(reportDataProp.general?.anomalyGuide || {}),
+          rows: Array.isArray(reportDataProp.general?.anomalyGuide?.rows)
+            ? reportDataProp.general.anomalyGuide.rows
+            : PEC_ANOMALY_GUIDE_DEFAULTS.rows,
+        },
+        wallThicknessSummary: normalizeWallThicknessSummaryRows(
+          reportDataProp.general?.wallThicknessSummary || prev.general?.wallThicknessSummary,
+        ),
+        scanSummary: {
+          measurementDetails: normalizeScanSummaryRows(
+            reportDataProp.general?.scanSummary?.measurementDetails || prev.general?.scanSummary?.measurementDetails,
+            PEC_SCAN_MEASUREMENT_DEFAULTS,
+          ),
+          scanDetails: normalizeScanSummaryRows(
+            reportDataProp.general?.scanSummary?.scanDetails || prev.general?.scanSummary?.scanDetails,
+            PEC_SCAN_DETAIL_DEFAULTS,
+            true,
+          ),
+        },
+        pipingChecklist: Array.isArray(reportDataProp.general?.pipingChecklist)
+          ? reportDataProp.general.pipingChecklist
+          : prev.general?.pipingChecklist || PEC_PIPING_CHECKLIST_DEFAULTS,
+        anomalyReport: Array.isArray(reportDataProp.general?.anomalyReport)
+          ? reportDataProp.general.anomalyReport
+          : prev.general?.anomalyReport || PEC_ANOMALY_REPORT_DEFAULTS,
+        scanPlans: Array.isArray(reportDataProp.general?.scanPlans)
+          ? reportDataProp.general.scanPlans
+          : prev.general?.scanPlans || PEC_SCAN_PLAN_DEFAULTS,
+        scanData: {
+          ...PEC_SCAN_DATA_DEFAULTS,
+          ...(prev.general?.scanData || {}),
+          ...(reportDataProp.general?.scanData || {}),
+          measurements: Array.isArray(reportDataProp.general?.scanData?.measurements)
+            ? reportDataProp.general.scanData.measurements
+            : prev.general?.scanData?.measurements || PEC_SCAN_DATA_DEFAULTS.measurements,
+        },
+        equipmentDetails: {
+          ...PEC_GENERAL_INFORMATION_DEFAULTS.equipmentDetails,
+          ...(prev.general?.equipmentDetails || {}),
+          ...(reportDataProp.general?.equipmentDetails || {}),
+        },
+        systemSettings: {
+          ...PEC_GENERAL_INFORMATION_DEFAULTS.systemSettings,
+          ...(prev.general?.systemSettings || {}),
+          ...(reportDataProp.general?.systemSettings || {}),
+        },
+        componentDetails: {
+          ...PEC_GENERAL_INFORMATION_DEFAULTS.componentDetails,
+          ...(prev.general?.componentDetails || {}),
+          ...(reportDataProp.general?.componentDetails || {}),
+        },
+        inspectionResult: {
+          ...PEC_GENERAL_INFORMATION_DEFAULTS.inspectionResult,
+          ...(prev.general?.inspectionResult || {}),
+          ...(reportDataProp.general?.inspectionResult || {}),
+        },
+        note:
+          reportDataProp.general?.note ||
+          prev.general?.note ||
+          PEC_GENERAL_INFORMATION_DEFAULTS.note,
+      },
       inspection: { ...prev.inspection, ...(reportDataProp.inspection || {}) },
       observations:
         reportDataProp.observations && reportDataProp.observations.length
@@ -508,6 +869,24 @@ const PecReport = ({
               (user?.role === "Inspector" ? "New" : "Draft"),
             general: {
               ...existingData.general,
+              equipmentDetails: {
+                ...PEC_GENERAL_INFORMATION_DEFAULTS.equipmentDetails,
+                ...(existingData.general?.equipmentDetails || {}),
+              },
+              systemSettings: {
+                ...PEC_GENERAL_INFORMATION_DEFAULTS.systemSettings,
+                ...(existingData.general?.systemSettings || {}),
+              },
+              componentDetails: {
+                ...PEC_GENERAL_INFORMATION_DEFAULTS.componentDetails,
+                ...(existingData.general?.componentDetails || {}),
+              },
+              inspectionResult: {
+                ...PEC_GENERAL_INFORMATION_DEFAULTS.inspectionResult,
+                ...(existingData.general?.inspectionResult || {}),
+              },
+              note:
+                existingData.general?.note || PEC_GENERAL_INFORMATION_DEFAULTS.note,
               clientLogo:
                 existingData?.general?.clientLogo ||
                 projectData?.clientLogo ||
@@ -685,6 +1064,377 @@ const PecReport = ({
     }));
   };
 
+  const handleGeneralGroupChange = (group, field, value) => {
+    setReportData((prev) => ({
+      ...prev,
+      general: {
+        ...prev.general,
+        [group]: {
+          ...PEC_GENERAL_INFORMATION_DEFAULTS[group],
+          ...(prev.general?.[group] || {}),
+          [field]: value,
+        },
+      },
+    }));
+  };
+
+  const updateAnomalyGuide = (field, value, rowIndex = null) => {
+    setReportData((prev) => {
+      const currentGuide = prev.general?.anomalyGuide || PEC_ANOMALY_GUIDE_DEFAULTS;
+      const rows = Array.isArray(currentGuide.rows)
+        ? currentGuide.rows
+        : PEC_ANOMALY_GUIDE_DEFAULTS.rows;
+      return {
+        ...prev,
+        general: {
+          ...prev.general,
+          anomalyGuide: {
+            ...PEC_ANOMALY_GUIDE_DEFAULTS,
+            ...currentGuide,
+            rows:
+              rowIndex === null
+                ? rows
+                : rows.map((row, index) =>
+                    index === rowIndex ? { ...row, [field]: value } : row,
+                  ),
+            ...(rowIndex === null ? { [field]: value } : {}),
+          },
+        },
+      };
+    });
+  };
+
+  const addAnomalyGuideRow = () => {
+    setReportData((prev) => {
+      const guide = prev.general?.anomalyGuide || PEC_ANOMALY_GUIDE_DEFAULTS;
+      const rows = Array.isArray(guide.rows) && guide.rows.length
+        ? guide.rows
+        : PEC_ANOMALY_GUIDE_DEFAULTS.rows;
+      return {
+        ...prev,
+        general: {
+          ...prev.general,
+          anomalyGuide: {
+            ...PEC_ANOMALY_GUIDE_DEFAULTS,
+            ...guide,
+            rows: [
+              ...rows,
+              {
+                damageClass: `Class ${rows.length}`,
+                classification: "",
+                generalDescription: "",
+                action: "",
+                color: "",
+              },
+            ],
+          },
+        },
+      };
+    });
+  };
+
+  const removeAnomalyGuideRow = (rowIndex) => {
+    setReportData((prev) => {
+      const guide = prev.general?.anomalyGuide || PEC_ANOMALY_GUIDE_DEFAULTS;
+      const rows = Array.isArray(guide.rows) ? guide.rows : PEC_ANOMALY_GUIDE_DEFAULTS.rows;
+      if (rows.length <= 1) return prev;
+      return {
+        ...prev,
+        general: {
+          ...prev.general,
+          anomalyGuide: { ...guide, rows: rows.filter((_, index) => index !== rowIndex) },
+        },
+      };
+    });
+  };
+
+  const updateWallThicknessSummary = (rowIndex, field, value) => {
+    setReportData((prev) => {
+      const rows = Array.isArray(prev.general?.wallThicknessSummary)
+        ? prev.general.wallThicknessSummary
+        : PEC_WALL_THICKNESS_SUMMARY_DEFAULTS;
+      return {
+        ...prev,
+        general: {
+          ...prev.general,
+          wallThicknessSummary: rows.map((row, index) =>
+            index === rowIndex ? { ...row, [field]: value } : row,
+          ),
+        },
+      };
+    });
+  };
+
+  const addWallThicknessSummaryRow = () => {
+    setReportData((prev) => ({
+      ...prev,
+      general: {
+        ...prev.general,
+        wallThicknessSummary: [
+          ...(prev.general?.wallThicknessSummary || PEC_WALL_THICKNESS_SUMMARY_DEFAULTS),
+          { ...PEC_WALL_THICKNESS_SUMMARY_DEFAULTS[0] },
+        ],
+      },
+    }));
+  };
+
+  const removeWallThicknessSummaryRow = (rowIndex) => {
+    setReportData((prev) => {
+      const rows = prev.general?.wallThicknessSummary || PEC_WALL_THICKNESS_SUMMARY_DEFAULTS;
+      if (rows.length <= 1) return prev;
+      return {
+        ...prev,
+        general: {
+          ...prev.general,
+          wallThicknessSummary: rows.filter((_, index) => index !== rowIndex),
+        },
+      };
+    });
+  };
+
+  const updateScanSummaryRow = (tableKey, rowIndex, field, value) => {
+    setReportData((prev) => {
+      const defaults =
+        tableKey === "measurementDetails"
+          ? PEC_SCAN_MEASUREMENT_DEFAULTS
+          : PEC_SCAN_DETAIL_DEFAULTS;
+      const scanSummary = prev.general?.scanSummary || {};
+      const rows = Array.isArray(scanSummary[tableKey])
+        ? scanSummary[tableKey]
+        : defaults;
+      return {
+        ...prev,
+        general: {
+          ...prev.general,
+          scanSummary: {
+            ...scanSummary,
+            [tableKey]: rows.map((row, index) =>
+              index === rowIndex ? { ...row, [field]: value } : row,
+            ),
+          },
+        },
+      };
+    });
+  };
+
+  const addScanSummaryRow = (tableKey) => {
+    const defaults = tableKey === "measurementDetails"
+      ? PEC_SCAN_MEASUREMENT_DEFAULTS
+      : PEC_SCAN_DETAIL_DEFAULTS;
+    setReportData((prev) => {
+      const scanSummary = prev.general?.scanSummary || {};
+      const rows = scanSummary[tableKey] || defaults;
+      return {
+        ...prev,
+        general: {
+          ...prev.general,
+          scanSummary: {
+            ...scanSummary,
+            [tableKey]: [...rows, { ...defaults[0] }],
+          },
+        },
+      };
+    });
+  };
+
+  const removeScanSummaryRow = (tableKey, rowIndex) => {
+    setReportData((prev) => {
+      const defaults = tableKey === "measurementDetails"
+        ? PEC_SCAN_MEASUREMENT_DEFAULTS
+        : PEC_SCAN_DETAIL_DEFAULTS;
+      const scanSummary = prev.general?.scanSummary || {};
+      const rows = scanSummary[tableKey] || defaults;
+      if (rows.length <= 1) return prev;
+      return {
+        ...prev,
+        general: {
+          ...prev.general,
+          scanSummary: {
+            ...scanSummary,
+            [tableKey]: rows.filter((_, index) => index !== rowIndex),
+          },
+        },
+      };
+    });
+  };
+
+  const updatePipingChecklistRow = (rowIndex, field, value) => {
+    setReportData((prev) => {
+      const rows = Array.isArray(prev.general?.pipingChecklist)
+        ? prev.general.pipingChecklist
+        : PEC_PIPING_CHECKLIST_DEFAULTS;
+      return {
+        ...prev,
+        general: {
+          ...prev.general,
+          pipingChecklist: rows.map((row, index) =>
+            index === rowIndex ? { ...row, [field]: value } : row,
+          ),
+        },
+      };
+    });
+  };
+
+  const updateAnomalyReportRow = (rowIndex, field, value) => {
+    setReportData((prev) => {
+      const rows = Array.isArray(prev.general?.anomalyReport)
+        ? prev.general.anomalyReport
+        : PEC_ANOMALY_REPORT_DEFAULTS;
+      return {
+        ...prev,
+        general: {
+          ...prev.general,
+          anomalyReport: rows.map((row, index) =>
+            index === rowIndex ? { ...row, [field]: value } : row,
+          ),
+        },
+      };
+    });
+  };
+
+  const addAnomalyReportRow = () => {
+    setReportData((prev) => {
+      const rows = Array.isArray(prev.general?.anomalyReport)
+        ? prev.general.anomalyReport
+        : PEC_ANOMALY_REPORT_DEFAULTS;
+      return {
+        ...prev,
+        general: {
+          ...prev.general,
+          anomalyReport: [
+            ...rows,
+            {
+              id: `anomaly-report-${Date.now()}`,
+              anomalyNumber: `1.${rows.length + 1}`,
+              damageClass: "",
+              component: "",
+              comment: "",
+              recommendation: "",
+              generalViewImage: "",
+              closeViewImage: "",
+            },
+          ],
+        },
+      };
+    });
+  };
+
+  const removeAnomalyReportRow = (rowId) => {
+    setReportData((prev) => ({
+      ...prev,
+      general: {
+        ...prev.general,
+        anomalyReport: (prev.general?.anomalyReport || PEC_ANOMALY_REPORT_DEFAULTS)
+          .filter((row) => row.id !== rowId),
+      },
+    }));
+  };
+
+  const updateScanPlan = (rowId, field, value) => {
+    setReportData((prev) => ({
+      ...prev,
+      general: {
+        ...prev.general,
+        scanPlans: (prev.general?.scanPlans || PEC_SCAN_PLAN_DEFAULTS).map((plan) =>
+          plan.id === rowId ? { ...plan, [field]: value } : plan,
+        ),
+      },
+    }));
+  };
+
+  const addScanPlan = () => {
+    setReportData((prev) => ({
+      ...prev,
+      general: {
+        ...prev.general,
+        scanPlans: [
+          ...(prev.general?.scanPlans || PEC_SCAN_PLAN_DEFAULTS),
+          {
+            id: `scan-plan-${Date.now()}`,
+            name: "",
+            geometry: "",
+            material: "",
+            dimensions: "",
+            nominalWallThickness: "",
+            coatingInsulation: "",
+            jacketMaterial: "",
+            jacketThickness: "",
+            wiremeshReinforcementBar: "",
+            photo: "",
+          },
+        ],
+      },
+    }));
+  };
+
+  const removeScanPlan = (rowId) => {
+    setReportData((prev) => ({
+      ...prev,
+      general: {
+        ...prev.general,
+        scanPlans: (prev.general?.scanPlans || PEC_SCAN_PLAN_DEFAULTS).filter((plan) => plan.id !== rowId),
+      },
+    }));
+  };
+
+  const updateScanDataField = (field, value) => {
+    setReportData((prev) => ({
+      ...prev,
+      general: {
+        ...prev.general,
+        scanData: { ...PEC_SCAN_DATA_DEFAULTS, ...(prev.general?.scanData || {}), [field]: value },
+      },
+    }));
+  };
+
+  const updateScanDataMeasurement = (rowIndex, field, value) => {
+    setReportData((prev) => {
+      const rows = prev.general?.scanData?.measurements || PEC_SCAN_DATA_DEFAULTS.measurements;
+      return {
+        ...prev,
+        general: {
+          ...prev.general,
+          scanData: {
+            ...PEC_SCAN_DATA_DEFAULTS,
+            ...(prev.general?.scanData || {}),
+            measurements: rows.map((row, index) => index === rowIndex ? { ...row, [field]: value } : row),
+          },
+        },
+      };
+    });
+  };
+
+  const addScanDataMeasurement = () => {
+    setReportData((prev) => ({
+      ...prev,
+      general: {
+        ...prev.general,
+        scanData: {
+          ...PEC_SCAN_DATA_DEFAULTS,
+          ...(prev.general?.scanData || {}),
+          measurements: [
+            ...(prev.general?.scanData?.measurements || PEC_SCAN_DATA_DEFAULTS.measurements),
+            { ...PEC_SCAN_DATA_DEFAULTS.measurements[0], id: `scan-data-row-${Date.now()}` },
+          ],
+        },
+      },
+    }));
+  };
+
+  const removeScanDataMeasurement = (rowId) => {
+    setReportData((prev) => ({
+      ...prev,
+      general: {
+        ...prev.general,
+        scanData: {
+          ...PEC_SCAN_DATA_DEFAULTS,
+          ...(prev.general?.scanData || {}),
+          measurements: (prev.general?.scanData?.measurements || PEC_SCAN_DATA_DEFAULTS.measurements).filter((row) => row.id !== rowId),
+        },
+      },
+    }));
+  };
+
   const updateReferenceTableRow = (tableKey, index, field, value) => {
     setReportData((prev) => {
       const defaults =
@@ -757,6 +1507,30 @@ const PecReport = ({
       }
       if (target.kind === "observation-photo") {
         updateObservation(target.obsId, "photo", uploadedUrl);
+        return;
+      }
+      if (target.kind === "anomaly-report-image") {
+        setReportData((prev) => ({
+          ...prev,
+          general: {
+            ...prev.general,
+            anomalyReport: (prev.general?.anomalyReport || PEC_ANOMALY_REPORT_DEFAULTS).map((row) =>
+              row.id === target.rowId ? { ...row, [target.field]: uploadedUrl } : row,
+            ),
+          },
+        }));
+        return;
+      }
+      if (target.kind === "scan-plan-image") {
+        setReportData((prev) => ({
+          ...prev,
+          general: {
+            ...prev.general,
+            scanPlans: (prev.general?.scanPlans || PEC_SCAN_PLAN_DEFAULTS).map((plan) =>
+              plan.id === target.rowId ? { ...plan, photo: uploadedUrl } : plan,
+            ),
+          },
+        }));
         return;
       }
       if (target.kind === "checklist-photo") {
@@ -857,6 +1631,47 @@ const PecReport = ({
       toast.success("Observation photo uploaded.");
     } catch (error) {
       toast.error(getToastErrorMessage(error, "Unable to upload the observation photo."));
+    }
+  };
+
+  const handleAnomalyReportImageUpload = async (rowId, field, file) => {
+    const label = field === "generalViewImage" ? "general anomaly view" : "close anomaly view";
+    try {
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        await queueOfflineUpload({
+          file,
+          label,
+          target: { kind: "anomaly-report-image", rowId, field },
+        });
+        return;
+      }
+      const url = await uploadImageToCloudinary(file, label);
+      updateAnomalyReportRow(
+        (reportData.general?.anomalyReport || PEC_ANOMALY_REPORT_DEFAULTS).findIndex((row) => row.id === rowId),
+        field,
+        url,
+      );
+      toast.success(`${label} uploaded.`);
+    } catch (error) {
+      toast.error(getToastErrorMessage(error, `Unable to upload ${label}.`));
+    }
+  };
+
+  const handleScanPlanPhotoUpload = async (rowId, file) => {
+    try {
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        await queueOfflineUpload({
+          file,
+          label: "scan plan photo",
+          target: { kind: "scan-plan-image", rowId },
+        });
+        return;
+      }
+      const url = await uploadImageToCloudinary(file, "scan plan photo");
+      updateScanPlan(rowId, "photo", url);
+      toast.success("Scan plan photo uploaded.");
+    } catch (error) {
+      toast.error(getToastErrorMessage(error, "Unable to upload the scan plan photo."));
     }
   };
 
@@ -1655,6 +2470,145 @@ const PecReport = ({
         reportNum: asText(g.reportNum),
         date: asText(g.date),
         equipment: asText(g.equipment),
+        equipmentDetails: Object.fromEntries(
+          Object.keys(PEC_GENERAL_INFORMATION_DEFAULTS.equipmentDetails).map(
+            (field) => [field, asText(g.equipmentDetails?.[field])],
+          ),
+        ),
+        systemSettings: Object.fromEntries(
+          Object.keys(PEC_GENERAL_INFORMATION_DEFAULTS.systemSettings).map(
+            (field) => [field, asText(g.systemSettings?.[field])],
+          ),
+        ),
+        componentDetails: Object.fromEntries(
+          Object.keys(PEC_GENERAL_INFORMATION_DEFAULTS.componentDetails).map(
+            (field) => [field, asText(g.componentDetails?.[field])],
+          ),
+        ),
+        inspectionResult: Object.fromEntries(
+          Object.keys(PEC_GENERAL_INFORMATION_DEFAULTS.inspectionResult).map(
+            (field) => [field, asText(g.inspectionResult?.[field])],
+          ),
+        ),
+        note: asText(g.note || PEC_GENERAL_INFORMATION_DEFAULTS.note),
+        anomalyGuide: {
+          rows: (Array.isArray(g.anomalyGuide?.rows)
+            ? g.anomalyGuide.rows
+            : PEC_ANOMALY_GUIDE_DEFAULTS.rows
+          ).map((row) => ({
+            damageClass: asText(row.damageClass),
+            classification: asText(row.classification),
+            generalDescription: asText(row.generalDescription),
+            action: asText(row.action),
+            color: asText(row.color),
+          })),
+          note: asText(g.anomalyGuide?.note || PEC_ANOMALY_GUIDE_DEFAULTS.note),
+        },
+        wallThicknessSummary: (Array.isArray(g.wallThicknessSummary)
+          ? g.wallThicknessSummary
+          : PEC_WALL_THICKNESS_SUMMARY_DEFAULTS
+        ).map((row) => ({
+          anomalyNumber: asText(row.anomalyNumber),
+          component: asText(row.component),
+          size: asText(row.size),
+          minMeasuredThickness: asText(row.minMeasuredThickness),
+          acceptableWallThickness: asText(row.acceptableWallThickness),
+          nominalWallThickness: asText(row.nominalWallThickness),
+          remarks: asText(row.remarks),
+        })),
+        scanSummary: {
+          measurementDetails: (Array.isArray(g.scanSummary?.measurementDetails)
+            ? g.scanSummary.measurementDetails
+            : PEC_SCAN_MEASUREMENT_DEFAULTS
+          ).map((row) => ({
+            zoneNo: asText(row.zoneNo),
+            component: asText(row.component),
+            componentSize: asText(row.componentSize),
+            scanMeasurements: asText(row.scanMeasurements),
+            anomalyNo: asText(row.anomalyNo),
+          })),
+          scanDetails: (Array.isArray(g.scanSummary?.scanDetails)
+            ? g.scanSummary.scanDetails
+            : PEC_SCAN_DETAIL_DEFAULTS
+          ).map((row) => ({
+            zoneNumber: asText(row.zoneNumber),
+            axialSize: asText(row.axialSize),
+            circumferentialSize: asText(row.circumferentialSize),
+            axialLocation: asText(row.axialLocation),
+            circumferentialLocation: asText(row.circumferentialLocation),
+            nominalThickness: asText(row.nominalThickness),
+            corrosionAllowance: asText(row.corrosionAllowance),
+            minWallThickness: asText(row.minWallThickness),
+            maxWallThickness: asText(row.maxWallThickness),
+            averageThickness: asText(row.averageThickness),
+            diminution: asText(row.diminution),
+            percentDiminution: asText(row.percentDiminution),
+            result: asText(row.result),
+          })),
+        },
+        pipingChecklist: (Array.isArray(g.pipingChecklist)
+          ? g.pipingChecklist
+          : PEC_PIPING_CHECKLIST_DEFAULTS
+        ).map((row, index) => ({
+          id: asText(row.id || `piping-check-${index + 1}`),
+          number: index + 1,
+          section: asText(row.section),
+          description: asText(row.description),
+          status: asText(row.status),
+          remarks: asText(row.remarks),
+        })),
+        anomalyReport: (Array.isArray(g.anomalyReport)
+          ? g.anomalyReport
+          : PEC_ANOMALY_REPORT_DEFAULTS
+        ).map((row, index) => ({
+          id: asText(row.id || `anomaly-report-${index + 1}`),
+          anomalyNumber: asText(row.anomalyNumber),
+          damageClass: asText(row.damageClass),
+          component: asText(row.component),
+          comment: asText(row.comment),
+          recommendation: asText(row.recommendation),
+          generalViewImage: asText(row.generalViewImage),
+          closeViewImage: asText(row.closeViewImage),
+        })),
+        scanPlans: (Array.isArray(g.scanPlans)
+          ? g.scanPlans
+          : PEC_SCAN_PLAN_DEFAULTS
+        ).map((plan, index) => ({
+          id: asText(plan.id || `scan-plan-${index + 1}`),
+          name: asText(plan.name),
+          geometry: asText(plan.geometry),
+          material: asText(plan.material),
+          dimensions: asText(plan.dimensions),
+          nominalWallThickness: asText(plan.nominalWallThickness),
+          coatingInsulation: asText(plan.coatingInsulation),
+          jacketMaterial: asText(plan.jacketMaterial),
+          jacketThickness: asText(plan.jacketThickness),
+          wiremeshReinforcementBar: asText(plan.wiremeshReinforcementBar),
+          photo: asText(plan.photo),
+        })),
+        scanDataPhoto: asText(g.scanDataPhoto),
+        scanData: {
+          ...Object.fromEntries(
+            Object.keys(PEC_SCAN_DATA_DEFAULTS).filter((field) => field !== "measurements").map((field) => [field, asText(g.scanData?.[field] ?? PEC_SCAN_DATA_DEFAULTS[field])]),
+          ),
+          measurements: (Array.isArray(g.scanData?.measurements)
+            ? g.scanData.measurements
+            : PEC_SCAN_DATA_DEFAULTS.measurements
+          ).map((row, index) => ({
+            id: asText(row.id || `scan-data-row-${index + 1}`),
+            zone: asText(row.zone),
+            scanAreaLength: asText(row.scanAreaLength),
+            scanAreaCircumference: asText(row.scanAreaCircumference),
+            nominalThickness: asText(row.nominalThickness),
+            corrosionAllowance: asText(row.corrosionAllowance),
+            minThickness: asText(row.minThickness),
+            averageMinThickness: asText(row.averageMinThickness),
+            circumferentialLocation: asText(row.circumferentialLocation),
+            axialLocation: asText(row.axialLocation),
+            maxThickness: asText(row.maxThickness),
+            averageThickness: asText(row.averageThickness),
+          })),
+        },
         customPipeComponents: Array.isArray(g.customPipeComponents)
           ? g.customPipeComponents
               .map((item) => asText(item))
@@ -1678,6 +2632,10 @@ const PecReport = ({
         pidImageNote: asText(g.pidImageNote),
         isoImage: asText(g.isoImage),
         isoImageNote: asText(g.isoImageNote),
+        equipmentCalibrationCertificate: asText(g.equipmentCalibrationCertificate),
+        equipmentCalibrationCertificateNote: asText(g.equipmentCalibrationCertificateNote),
+        inspectorCertificate: asText(g.inspectorCertificate),
+        inspectorCertificateNote: asText(g.inspectorCertificateNote),
         inspectedEquipmentImage: asText(g.inspectedEquipmentImage),
         inspectedEquipmentImageNote: asText(g.inspectedEquipmentImageNote),
         projectId: asText(projectDocId || g.projectId || ""),
@@ -1982,7 +2940,7 @@ const PecReport = ({
                       </tr>
                     </thead>
                     <tbody>
-                      {PEC_TOC_ROWS.map((row) => (
+                      {buildPecTocRows(reportData.general?.anomalyReport?.length || 1, reportData.general?.scanPlans?.length || 1).map((row) => (
                         <tr key={row.sn}>
                           <td className="border border-slate-700 p-2 text-center">{row.sn}</td>
                           <td className="border border-slate-700 p-2">{row.description}</td>
@@ -2080,6 +3038,39 @@ const PecReport = ({
                     required
                   />
                 </div>
+                <div className="space-y-6">
+                  {PEC_GENERAL_INFORMATION_GROUPS.map((group) => (
+                    <section key={group.key} className="space-y-3 rounded-xl border border-slate-800 bg-slate-950/40 p-4">
+                      <h3 className="text-[10px] font-bold uppercase tracking-[0.25em] text-orange-400">
+                        {group.title}
+                      </h3>
+                      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                        {group.fields.map(([field, label, multiline]) =>
+                          multiline ? (
+                            <TextArea
+                              key={`${group.key}-${field}`}
+                              label={label}
+                              value={reportData.general[group.key]?.[field] || ""}
+                              onChange={(value) => handleGeneralGroupChange(group.key, field, value)}
+                            />
+                          ) : (
+                            <InputField
+                              key={`${group.key}-${field}`}
+                              label={label}
+                              value={reportData.general[group.key]?.[field] || ""}
+                              onChange={(value) => handleGeneralGroupChange(group.key, field, value)}
+                            />
+                          ),
+                        )}
+                      </div>
+                    </section>
+                  ))}
+                  <TextArea
+                    label="PEC Inspection Note"
+                    value={reportData.general.note || ""}
+                    onChange={(value) => handleChange("general", "note", value)}
+                  />
+                </div>
               </section>
 <section className="space-y-4">
                 <h2 className="text-xs font-bold uppercase tracking-[0.3em] text-slate-300">
@@ -2127,7 +3118,7 @@ const PecReport = ({
                 </div>
               </section>
 
-              <section className="space-y-4" id="toc-checklist">
+              <section className="hidden space-y-4" id="toc-checklist">
                 <div className="flex items-center justify-between gap-4">
                   <h2 className="text-xs font-bold uppercase tracking-[0.3em] bg-slate-900">
                     3.0 Inspection Findings
@@ -2278,7 +3269,7 @@ const PecReport = ({
                 </div>
               </section>
 
-              <section className="space-y-4" id="toc-pipe-supports">
+              <section className="hidden space-y-4" id="toc-pipe-supports">
                 <div className="flex items-center justify-between gap-4">
                   <h2 className="text-xs font-bold uppercase tracking-[0.3em] bg-slate-900">
                     4.0 UTM Readings
@@ -2492,7 +3483,7 @@ const PecReport = ({
                 </div>
               </section>
 
-              <section className="space-y-4" id="toc-schematics">
+              <section className="hidden space-y-4" id="toc-schematics">
                 <h2 className="text-xs font-bold uppercase tracking-[0.3em] bg-slate-900">
                   5.0 Schematics of Anomaly
                 </h2>
@@ -2697,7 +3688,382 @@ const PecReport = ({
                 </div>
               </section>
 
-              <section className="space-y-4" id="toc-inspected-equipment">
+              <section className="space-y-4" id="toc-equipment-calibration-certificate">
+                <h2 className="text-xs font-bold uppercase tracking-[0.3em] bg-slate-900">
+                  Equipment Calibration Certificate
+                </h2>
+                <div className="space-y-3 rounded-2xl border border-slate-800 bg-slate-950/60 p-4">
+                  <label className="text-[10px] font-bold uppercase tracking-widest text-slate-500">
+                    Equipment Calibration Certificate
+                  </label>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-sm border border-slate-800 bg-slate-900 px-4 py-2 text-xs font-bold uppercase tracking-widest text-slate-300 transition-colors hover:border-orange-500 hover:text-white">
+                      <Camera size={14} /> Upload Certificate
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(event) => {
+                          const file = event.target.files?.[0];
+                          if (!file) return;
+                          handleGeneralImageUpload(
+                            "equipmentCalibrationCertificate",
+                            file,
+                            "equipment calibration certificate",
+                          );
+                          event.target.value = "";
+                        }}
+                      />
+                    </label>
+                    {reportData.general.equipmentCalibrationCertificate ? (
+                      <>
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-400">Certificate attached</span>
+                        <button
+                          type="button"
+                          onClick={() => handleChange("general", "equipmentCalibrationCertificate", "")}
+                          className="text-[10px] font-bold uppercase tracking-widest text-red-400 hover:text-red-300"
+                        >
+                          Remove
+                        </button>
+                      </>
+                    ) : (
+                      <span className="text-[10px] uppercase tracking-widest text-slate-500">No certificate uploaded</span>
+                    )}
+                  </div>
+                  {reportData.general.equipmentCalibrationCertificate ? (
+                    <>
+                      <img
+                        src={reportData.general.equipmentCalibrationCertificate}
+                        alt="Equipment calibration certificate preview"
+                        className="max-h-96 w-full rounded-xl border border-slate-800 bg-white p-3 object-contain"
+                      />
+                      <TextArea
+                        label="Certificate Note"
+                        value={reportData.general.equipmentCalibrationCertificateNote || ""}
+                        onChange={(value) => handleChange("general", "equipmentCalibrationCertificateNote", value)}
+                        placeholder="Add a note for the equipment calibration certificate"
+                      />
+                    </>
+                  ) : null}
+                </div>
+              </section>
+
+              <section className="space-y-4" id="toc-inspector-certificate">
+                <h2 className="text-xs font-bold uppercase tracking-[0.3em] bg-slate-900">
+                  Inspector Certificate
+                </h2>
+                <div className="space-y-3 rounded-2xl border border-slate-800 bg-slate-950/60 p-4">
+                  <label className="text-[10px] font-bold uppercase tracking-widest text-slate-500">
+                    Inspector Certificate
+                  </label>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-sm border border-slate-800 bg-slate-900 px-4 py-2 text-xs font-bold uppercase tracking-widest text-slate-300 transition-colors hover:border-orange-500 hover:text-white">
+                      <Camera size={14} /> Upload Certificate
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(event) => {
+                          const file = event.target.files?.[0];
+                          if (!file) return;
+                          handleGeneralImageUpload("inspectorCertificate", file, "inspector certificate");
+                          event.target.value = "";
+                        }}
+                      />
+                    </label>
+                    {reportData.general.inspectorCertificate ? (
+                      <>
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-400">Certificate attached</span>
+                        <button type="button" onClick={() => handleChange("general", "inspectorCertificate", "")} className="text-[10px] font-bold uppercase tracking-widest text-red-400 hover:text-red-300">
+                          Remove
+                        </button>
+                      </>
+                    ) : (
+                      <span className="text-[10px] uppercase tracking-widest text-slate-500">No certificate uploaded</span>
+                    )}
+                  </div>
+                  {reportData.general.inspectorCertificate ? (
+                    <>
+                      <img src={reportData.general.inspectorCertificate} alt="Inspector certificate preview" className="max-h-96 w-full rounded-xl border border-slate-800 bg-white p-3 object-contain" />
+                      <TextArea label="Certificate Note" value={reportData.general.inspectorCertificateNote || ""} onChange={(value) => handleChange("general", "inspectorCertificateNote", value)} placeholder="Add a note for the inspector certificate" />
+                    </>
+                  ) : null}
+                </div>
+              </section>
+
+              <section className="space-y-4" id="toc-anomaly-guide-summary">
+                <div className="flex items-center justify-between gap-4">
+                  <h2 className="text-xs font-bold uppercase tracking-[0.3em] bg-slate-900">Anomaly Guide Summary</h2>
+                  <button type="button" onClick={addAnomalyGuideRow} className="rounded-sm border border-orange-500 bg-orange-600 px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-white hover:bg-orange-700">Add More</button>
+                </div>
+                <div className="space-y-4 rounded-2xl border border-slate-800 bg-slate-950/60 p-4">
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[900px] table-fixed border-collapse text-xs text-slate-100">
+                      <thead className="bg-slate-700 text-white">
+                        <tr>
+                          <th className="w-[12%] border border-slate-500 p-2">Damage Class</th>
+                          <th className="w-[37%] border border-slate-500 p-2">Classification</th>
+                          <th className="w-[24%] border border-slate-500 p-2">General Description</th>
+                          <th className="w-[21%] border border-slate-500 p-2">Action to Take</th>
+                          <th className="w-[6%] border border-slate-500 p-2">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {(reportData.general?.anomalyGuide?.rows || PEC_ANOMALY_GUIDE_DEFAULTS.rows).map((row, index) => (
+                          <tr key={`anomaly-guide-${index}`}>
+                            <td className="border border-slate-700 p-2">
+                              <input value={row.damageClass || ""} onChange={(event) => updateAnomalyGuide("damageClass", event.target.value, index)} aria-label={`Damage class ${index + 1}`} className="w-full rounded border border-slate-700 bg-slate-950 px-2 py-2 text-slate-100 outline-none focus:border-orange-500" />
+                            </td>
+                            <td className="border border-slate-700 p-2">
+                              <TextArea label={`Class ${index} classification`} value={row.classification || ""} onChange={(value) => updateAnomalyGuide("classification", value, index)} />
+                            </td>
+                            <td className="border border-slate-700 p-2">
+                              <TextArea label={`Class ${index} description`} value={row.generalDescription || ""} onChange={(value) => updateAnomalyGuide("generalDescription", value, index)} />
+                            </td>
+                            <td className="border border-slate-700 p-2">
+                              <TextArea label={`Class ${index} action`} value={row.action || ""} onChange={(value) => updateAnomalyGuide("action", value, index)} />
+                            </td>
+                            <td className="border border-slate-700 p-2 text-center">
+                              {index > 0 ? <button type="button" onClick={() => removeAnomalyGuideRow(index)} aria-label={`Remove damage class ${index + 1}`} className="text-[10px] font-bold uppercase text-red-400 hover:text-red-300">Remove</button> : <span className="text-slate-500">—</span>}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <TextArea label="Anomaly Guide Note" value={reportData.general?.anomalyGuide?.note || ""} onChange={(value) => updateAnomalyGuide("note", value)} />
+                </div>
+              </section>
+
+              <section className="space-y-4" id="toc-wall-thickness-summary">
+                <div className="flex items-center justify-between gap-4">
+                  <h2 className="text-xs font-bold uppercase tracking-[0.3em] bg-slate-900">Summary</h2>
+                  <button type="button" onClick={addWallThicknessSummaryRow} className="rounded-sm border border-orange-500 bg-orange-600 px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-white hover:bg-orange-700">Add More</button>
+                </div>
+                <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+                  <table className="w-full min-w-[1000px] table-fixed border-collapse text-xs text-slate-100">
+                    <thead className="bg-slate-700 text-white">
+                      <tr>
+                        <th className="w-[14%] border border-slate-500 p-2">Anomaly Number</th>
+                        <th className="w-[14%] border border-slate-500 p-2">Component</th>
+                        <th className="w-[9%] border border-slate-500 p-2">Size</th>
+                        <th className="w-[13%] border border-slate-500 p-2">Min measured thickness (mm)</th>
+                        <th className="w-[14%] border border-slate-500 p-2">Acceptable wall thickness (mm)</th>
+                        <th className="w-[13%] border border-slate-500 p-2">Nominal wall thickness (mm)</th>
+                        <th className="w-[17%] border border-slate-500 p-2">Remarks</th>
+                        <th className="w-[6%] border border-slate-500 p-2">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(reportData.general?.wallThicknessSummary || PEC_WALL_THICKNESS_SUMMARY_DEFAULTS).map((row, index) => (
+                        <tr key={`wall-thickness-summary-${index}`}>
+                          {[
+                            ["anomalyNumber", "Anomaly number"],
+                            ["component", "Component"],
+                            ["size", "Size"],
+                            ["minMeasuredThickness", "Minimum measured thickness"],
+                            ["acceptableWallThickness", "Acceptable wall thickness"],
+                            ["nominalWallThickness", "Nominal wall thickness"],
+                            ["remarks", "Remarks"],
+                          ].map(([field, label]) => (
+                            <td key={field} className="border border-slate-700 p-1">
+                              <input value={row[field] || ""} onChange={(event) => updateWallThicknessSummary(index, field, event.target.value)} aria-label={`${label}, row ${index + 1}`} className="w-full rounded border border-slate-700 bg-slate-950 px-2 py-2 text-slate-100 outline-none focus:border-orange-500" />
+                            </td>
+                          ))}
+                          <td className="border border-slate-700 p-1 text-center">
+                            {index > 0 ? <button type="button" onClick={() => removeWallThicknessSummaryRow(index)} aria-label={`Remove summary row ${index + 1}`} className="text-[10px] font-bold uppercase text-red-400 hover:text-red-300">Remove</button> : <span className="text-slate-500">—</span>}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+
+              <section className="space-y-4" id="toc-scan-summary">
+                <h2 className="text-xs font-bold uppercase tracking-[0.3em] bg-slate-900">Scan Summary</h2>
+                <div className="space-y-6 rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between"><h3 className="text-[10px] font-bold uppercase tracking-widest text-orange-400">Measurement Details</h3><button type="button" onClick={() => addScanSummaryRow("measurementDetails")} className="rounded-sm border border-orange-500 px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-orange-300">Add More</button></div>
+                    <div className="overflow-x-auto">
+                    <table className="w-full min-w-[900px] table-fixed border-collapse text-xs text-slate-100">
+                      <thead className="bg-slate-700 text-white">
+                        <tr>
+                          <th className="w-[7%] border border-slate-500 p-2">SN</th>
+                          <th className="w-[14%] border border-slate-500 p-2">Zone No.</th>
+                          <th className="w-[27%] border border-slate-500 p-2">Component</th>
+                          <th className="w-[14%] border border-slate-500 p-2">Component Size (dia)</th>
+                          <th className="w-[18%] border border-slate-500 p-2">Number of Scan Measurements</th>
+                          <th className="w-[12%] border border-slate-500 p-2">Anomaly No.</th>
+                          <th className="w-[8%] border border-slate-500 p-2">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {(reportData.general?.scanSummary?.measurementDetails || PEC_SCAN_MEASUREMENT_DEFAULTS).map((row, index) => (
+                          <tr key={`scan-measurement-${index}`}>
+                            <td className="border border-slate-700 p-2 text-center">{index + 1}</td>
+                            {[["zoneNo", "Zone number"], ["component", "Component"], ["componentSize", "Component size"], ["scanMeasurements", "Number of scan measurements"], ["anomalyNo", "Anomaly number"]].map(([field, label]) => (
+                              <td key={field} className="border border-slate-700 p-1"><input value={row[field] || ""} onChange={(event) => updateScanSummaryRow("measurementDetails", index, field, event.target.value)} aria-label={`${label}, row ${index + 1}`} className="w-full rounded border border-slate-700 bg-slate-950 px-2 py-2 text-slate-100 outline-none focus:border-orange-500" /></td>
+                            ))}
+                            <td className="border border-slate-700 p-1 text-center">{index > 0 ? <button type="button" onClick={() => removeScanSummaryRow("measurementDetails", index)} className="text-[10px] font-bold uppercase text-red-400">Remove</button> : <span className="text-slate-500">-</span>}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  </div>
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between"><h3 className="text-[10px] font-bold uppercase tracking-widest text-orange-400">Scan Details</h3><button type="button" onClick={() => addScanSummaryRow("scanDetails")} className="rounded-sm border border-orange-500 px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-orange-300">Add More</button></div>
+                    <div className="overflow-x-auto">
+                    <table className="w-full min-w-[1500px] table-fixed border-collapse text-[10px] text-slate-100">
+                      <thead className="bg-slate-700 text-white">
+                        <tr>
+                          <th rowSpan={2} className="border border-slate-500 p-2">Zone Number</th>
+                          <th colSpan={2} className="border border-slate-500 p-2">Scan Area</th>
+                          <th colSpan={2} className="border border-slate-500 p-2">Min. Wall Thickness Location</th>
+                          {["Nominal THK", "Corrosion Allowance (mm)", "Min. Wall THK (mm)", "Max. Wall THK (mm)", "Avg. THK (mm)", "Diminution", "% Diminution", "Result"].map((label) => <th key={label} rowSpan={2} className="border border-slate-500 p-2">{label}</th>)}
+                          <th rowSpan={2} className="border border-slate-500 p-2">Action</th>
+                        </tr>
+                        <tr>
+                          {["Axial Size (mm)", "Circ. Size (mm)", "Axial Location (mm)", "Circ. Location (mm)"].map((label) => <th key={label} className="border border-slate-500 p-2">{label}</th>)}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {(reportData.general?.scanSummary?.scanDetails || PEC_SCAN_DETAIL_DEFAULTS).map((row, index) => (
+                          <tr key={`scan-detail-${index}`}>
+                            {[["zoneNumber", "Zone number"], ["axialSize", "Axial size"], ["circumferentialSize", "Circumferential size"], ["axialLocation", "Axial location"], ["circumferentialLocation", "Circumferential location"], ["nominalThickness", "Nominal thickness"], ["corrosionAllowance", "Corrosion allowance"], ["minWallThickness", "Minimum wall thickness"], ["maxWallThickness", "Maximum wall thickness"], ["averageThickness", "Average thickness"], ["diminution", "Diminution"], ["percentDiminution", "Percent diminution"]].map(([field, label]) => (
+                              <td key={field} className={`border border-slate-700 p-1 ${["minWallThickness", "maxWallThickness", "averageThickness"].includes(field) ? "bg-emerald-900/40" : ""}`}><input value={row[field] || ""} onChange={(event) => updateScanSummaryRow("scanDetails", index, field, event.target.value)} aria-label={`${label}, row ${index + 1}`} className="w-full min-w-16 rounded border border-slate-700 bg-slate-950 px-1 py-2 text-slate-100 outline-none focus:border-orange-500" /></td>
+                            ))}
+                            <td className="border border-slate-700 p-1"><select value={row.result || "Reject"} onChange={(event) => updateScanSummaryRow("scanDetails", index, "result", event.target.value)} aria-label={`Result, row ${index + 1}`} className="w-full rounded border border-slate-700 bg-slate-950 px-1 py-2 text-slate-100"><option>Reject</option><option>Accept</option></select></td>
+                            <td className="border border-slate-700 p-1 text-center">{index > 0 ? <button type="button" onClick={() => removeScanSummaryRow("scanDetails", index)} className="text-[10px] font-bold uppercase text-red-400">Remove</button> : <span className="text-slate-500">-</span>}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  </div>
+                </div>
+              </section>
+
+              <section className="space-y-4" id="toc-piping-checklist">
+                <h2 className="text-xs font-bold uppercase tracking-[0.3em] bg-slate-900">Piping Checklist</h2>
+                <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+                  <table className="w-full min-w-[1000px] table-fixed border-collapse text-xs text-slate-100">
+                    <thead className="bg-slate-700 text-white">
+                      <tr>
+                        <th className="w-[7%] border border-slate-500 p-2">SN</th>
+                        <th className="w-[47%] border border-slate-500 p-2 text-left">Inspection Item</th>
+                        <th className="w-[8%] border border-slate-500 p-2">OK</th>
+                        <th className="w-[12%] border border-slate-500 p-2">Anomaly</th>
+                        <th className="w-[8%] border border-slate-500 p-2">NA</th>
+                        <th className="w-[18%] border border-slate-500 p-2">Remarks</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(reportData.general?.pipingChecklist || PEC_PIPING_CHECKLIST_DEFAULTS).map((row, index, rows) => (
+                        <React.Fragment key={row.id || `piping-form-${index}`}>
+                          {index === 0 || rows[index - 1]?.section !== row.section ? (
+                            <tr><th colSpan={6} className="border border-slate-500 bg-slate-600 p-2 text-left uppercase">{row.section}</th></tr>
+                          ) : null}
+                          <tr>
+                            <td className="border border-slate-700 p-2 text-center">{index + 1}</td>
+                            <td className="border border-slate-700 p-1"><input value={row.description || ""} onChange={(event) => updatePipingChecklistRow(index, "description", event.target.value)} aria-label={`Piping checklist item ${index + 1}`} className="w-full rounded border border-slate-700 bg-slate-950 px-2 py-2 text-slate-100 outline-none focus:border-orange-500" /></td>
+                            {["OK", "ANOMALY", "NA"].map((status) => <td key={status} className="border border-slate-700 p-2 text-center"><input type="radio" name={`piping-status-${row.id || index}`} checked={row.status === status} onChange={() => updatePipingChecklistRow(index, "status", status)} aria-label={`${status} for checklist item ${index + 1}`} /></td>)}
+                            <td className="border border-slate-700 p-1"><input value={row.remarks || ""} onChange={(event) => updatePipingChecklistRow(index, "remarks", event.target.value)} aria-label={`Remarks for checklist item ${index + 1}`} className="w-full rounded border border-slate-700 bg-slate-950 px-2 py-2 text-slate-100 outline-none focus:border-orange-500" /></td>
+                          </tr>
+                        </React.Fragment>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+
+              <section className="space-y-4" id="toc-anomaly-report">
+                <div className="flex items-center justify-between gap-4">
+                  <h2 className="text-xs font-bold uppercase tracking-[0.3em] bg-slate-900">Anomaly Report</h2>
+                  <button type="button" onClick={addAnomalyReportRow} className="rounded-sm border border-orange-500 bg-orange-600 px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-white hover:bg-orange-700">Add Anomaly</button>
+                </div>
+                <div className="space-y-5">
+                  {(reportData.general?.anomalyReport || PEC_ANOMALY_REPORT_DEFAULTS).map((row, index) => (
+                    <div key={row.id} className="space-y-4 rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-xs font-bold uppercase tracking-widest text-orange-400">Anomaly {row.anomalyNumber || index + 1}</h3>
+                        {(reportData.general?.anomalyReport || PEC_ANOMALY_REPORT_DEFAULTS).length > 1 ? <button type="button" onClick={() => removeAnomalyReportRow(row.id)} className="text-[10px] font-bold uppercase tracking-widest text-red-400">Remove</button> : null}
+                      </div>
+                      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                        {[["anomalyNumber", "Anomaly Number"], ["damageClass", "Damage Class"], ["component", "Component"]].map(([field, label]) => <InputField key={field} label={label} value={row[field] || ""} onChange={(value) => updateAnomalyReportRow(index, field, value)} />)}
+                      </div>
+                      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        <TextArea label="Comment" value={row.comment || ""} onChange={(value) => updateAnomalyReportRow(index, "comment", value)} />
+                        <TextArea label="Recommendation" value={row.recommendation || ""} onChange={(value) => updateAnomalyReportRow(index, "recommendation", value)} />
+                      </div>
+                      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                        {[["generalViewImage", "General View"], ["closeViewImage", "Close View"]].map(([field, label]) => (
+                          <div key={field} className="space-y-3 rounded-lg border border-slate-800 p-3">
+                            <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{label} of Anomaly {row.anomalyNumber}</p>
+                            <label className="inline-flex cursor-pointer items-center gap-2 rounded-sm border border-slate-700 bg-slate-900 px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-slate-200 hover:border-orange-500">
+                              <Camera size={14} /> Upload Image
+                              <input type="file" accept="image/*" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file) handleAnomalyReportImageUpload(row.id, field, file); event.target.value = ""; }} />
+                            </label>
+                            {row[field] ? <div className="space-y-2"><img src={row[field]} alt={`${label} of anomaly ${row.anomalyNumber}`} className="max-h-64 w-full rounded border border-slate-700 bg-white object-contain" /><button type="button" onClick={() => updateAnomalyReportRow(index, field, "")} className="text-[10px] font-bold uppercase text-red-400">Remove image</button></div> : <p className="text-xs text-slate-500">No image uploaded</p>}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              <section className="space-y-4" id="toc-scan-plan">
+                <div className="flex items-center justify-between gap-4">
+                  <h2 className="text-xs font-bold uppercase tracking-[0.3em] bg-slate-900">Scan Plan</h2>
+                  <button type="button" onClick={addScanPlan} className="rounded-sm border border-orange-500 bg-orange-600 px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-white hover:bg-orange-700">Add More Scan Plan</button>
+                </div>
+                <div className="space-y-5">
+                  {(reportData.general?.scanPlans || PEC_SCAN_PLAN_DEFAULTS).map((plan, index) => (
+                    <div key={plan.id} className="grid grid-cols-1 gap-4 rounded-xl border border-slate-800 bg-slate-950/60 p-4 xl:grid-cols-2">
+                      <div className="space-y-4">
+                        <div className="flex items-center justify-between"><h3 className="text-xs font-bold uppercase tracking-widest text-orange-400">Scan Plan {index + 1}</h3>{(reportData.general?.scanPlans || PEC_SCAN_PLAN_DEFAULTS).length > 1 ? <button type="button" onClick={() => removeScanPlan(plan.id)} className="text-[10px] font-bold uppercase tracking-widest text-red-400">Remove</button> : null}</div>
+                        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                          {[["name", "Name"], ["geometry", "Geometry"], ["material", "Material"], ["dimensions", "Dimensions"], ["nominalWallThickness", "Nominal Wall Thickness"], ["coatingInsulation", "Coating / Insulation"], ["jacketMaterial", "Jacket Material"], ["jacketThickness", "Jacket Thickness"], ["wiremeshReinforcementBar", "Wiremesh / Reinforcement Bar"]].map(([field, label]) => <InputField key={field} label={label} value={plan[field] || ""} onChange={(value) => updateScanPlan(plan.id, field, value)} />)}
+                        </div>
+                      </div>
+                      <div className="space-y-3 rounded-lg border border-slate-800 p-3">
+                        <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Scan Plan Photo</p>
+                        <label className="inline-flex cursor-pointer items-center gap-2 rounded-sm border border-slate-700 bg-slate-900 px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-slate-200 hover:border-orange-500"><Camera size={14} /> Upload Photo<input type="file" accept="image/*" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file) handleScanPlanPhotoUpload(plan.id, file); event.target.value = ""; }} /></label>
+                        {plan.photo ? <div className="space-y-2"><img src={plan.photo} alt={`Scan plan ${index + 1}`} className="max-h-96 w-full rounded border border-slate-700 bg-white object-contain" /><button type="button" onClick={() => updateScanPlan(plan.id, "photo", "")} className="text-[10px] font-bold uppercase text-red-400">Remove photo</button></div> : <p className="text-xs text-slate-500">No scan plan photo uploaded</p>}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              <section className="space-y-4" id="toc-scan-data">
+                <h2 className="text-xs font-bold uppercase tracking-[0.3em] bg-slate-900">Scan Data</h2>
+                <div className="space-y-5 rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-3 xl:grid-cols-4">
+                    {[["probe", "Probe"], ["probeFootprint", "Probe Footprint"], ["circumferentialFootprint", "Circumferential Footprint"], ["pulseDuration", "Pulse Duration"], ["maxPower", "Max. Power"], ["aScanStartTime", "A-scan Start Time"], ["aScanDuration", "A-scan Duration"], ["characteristicDecayTime", "Characteristic Decay Time"], ["jacketDelay", "Jacket Delay"], ["pecAutosetMainChannel", "PEC Autoset Main Channel"], ["acquisitionRate", "Acquisition Rate"], ["lineFilterFrequency", "Line Filter Frequency"], ["sizingAlgorithm", "Sizing Algorithm"], ["resolution", "Resolution"]].map(([field, label]) => <InputField key={field} label={label} value={reportData.general.scanData?.[field] ?? PEC_SCAN_DATA_DEFAULTS[field]} onChange={(value) => updateScanDataField(field, value)} />)}
+                  </div>
+                  <div className="space-y-3 rounded-lg border border-slate-800 p-3">
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Scan Data Image</p>
+                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-sm border border-slate-700 bg-slate-900 px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-slate-200 hover:border-orange-500"><Camera size={14} /> Upload Scan Data Image<input type="file" accept="image/*" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file) handleGeneralImageUpload("scanDataPhoto", file, "scan data image"); event.target.value = ""; }} /></label>
+                    {reportData.general.scanDataPhoto ? <div className="space-y-2"><img src={reportData.general.scanDataPhoto} alt="PEC scan data" className="max-h-72 w-full rounded border border-slate-700 bg-white object-contain" /><button type="button" onClick={() => handleChange("general", "scanDataPhoto", "")} className="text-[10px] font-bold uppercase text-red-400">Remove image</button></div> : <p className="text-xs text-slate-500">No scan data image uploaded</p>}
+                  </div>
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between"><h3 className="text-[10px] font-bold uppercase tracking-widest text-orange-400">Wall Thickness Values (mm)</h3><button type="button" onClick={addScanDataMeasurement} className="rounded-sm border border-orange-500 px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-orange-300">Add Row</button></div>
+                    <div className="overflow-x-auto">
+                      <table className="w-full min-w-[1400px] table-fixed border-collapse text-[10px] text-slate-100">
+                        <thead className="bg-slate-700 text-white"><tr>{[["zone", "Scan Zone"], ["scanAreaLength", "Scan Area Length"], ["scanAreaCircumference", "Scan Area H/Circ"], ["nominalThickness", "Nominal Thickness"], ["corrosionAllowance", "C.A"], ["minThickness", "Min THK"], ["averageMinThickness", "Avg. THK"], ["circumferentialLocation", "Circ. Location THK"], ["axialLocation", "Axial Location THK"], ["maxThickness", "Max. Thickness"], ["averageThickness", "Average Thickness"]].map(([, label]) => <th key={label} className="border border-slate-500 p-2">{label}</th>)}<th className="border border-slate-500 p-2">Action</th></tr></thead>
+                        <tbody>{(reportData.general.scanData?.measurements || PEC_SCAN_DATA_DEFAULTS.measurements).map((row, index) => <tr key={row.id}><td className="border border-slate-700 p-1"><input value={row.zone || ""} onChange={(event) => updateScanDataMeasurement(index, "zone", event.target.value)} aria-label={`Scan zone row ${index + 1}`} className="w-full bg-slate-950 p-2" /></td>{[["scanAreaLength", "Scan area length"], ["scanAreaCircumference", "Scan area circumference"], ["nominalThickness", "Nominal thickness"], ["corrosionAllowance", "Corrosion allowance"], ["minThickness", "Minimum thickness"], ["averageMinThickness", "Average thickness"], ["circumferentialLocation", "Circumferential location"], ["axialLocation", "Axial location"], ["maxThickness", "Maximum thickness"], ["averageThickness", "Average thickness"]].map(([field, label]) => <td key={field} className="border border-slate-700 p-1"><input value={row[field] || ""} onChange={(event) => updateScanDataMeasurement(index, field, event.target.value)} aria-label={`${label}, row ${index + 1}`} className="w-full bg-slate-950 p-2" /></td>)}<td className="border border-slate-700 p-1 text-center"><button type="button" onClick={() => removeScanDataMeasurement(row.id)} className="text-red-400">Remove</button></td></tr>)}</tbody>
+                      </table>
+                    </div>
+                  </div>
+                  <InputField label="Result" value={reportData.general.scanData?.result || ""} onChange={(value) => updateScanDataField("result", value)} />
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-3"><TextArea label="Limitation" value={reportData.general.scanData?.limitation || ""} onChange={(value) => updateScanDataField("limitation", value)} /><TextArea label="Sizing" value={reportData.general.scanData?.sizing || ""} onChange={(value) => updateScanDataField("sizing", value)} /><TextArea label="Indication" value={reportData.general.scanData?.indication || ""} onChange={(value) => updateScanDataField("indication", value)} /></div>
+                </div>
+              </section>
+
+              <section className="hidden space-y-4" id="toc-inspected-equipment">
                 <h2 className="text-xs font-bold uppercase tracking-[0.3em] bg-slate-900">
                   7.0 Schematic of Inspected Equipment/Piping/Structure
                 </h2>
@@ -3067,6 +4433,16 @@ const TextArea = ({ label, value, onChange, required = false }) => (
   </div>
 );
 
+const InfoLabel = ({ children, className = "" }) => (
+  <td className={`border border-black bg-sky-100 px-1 py-1 text-center uppercase ${className}`}>
+    {children}
+  </td>
+);
+
+const InfoValue = ({ children }) => (
+  <td className="border border-black px-1 py-1 text-center">{children}</td>
+);
+
 export const PecWebView = ({
   reportData,
   companyLogo = "",
@@ -3074,6 +4450,25 @@ export const PecWebView = ({
   hideControls = false,
 }) => {
   const reportRootRef = useRef(null);
+  const generalInformation = {
+    equipmentDetails: {
+      ...PEC_GENERAL_INFORMATION_DEFAULTS.equipmentDetails,
+      ...(reportData?.general?.equipmentDetails || {}),
+    },
+    systemSettings: {
+      ...PEC_GENERAL_INFORMATION_DEFAULTS.systemSettings,
+      ...(reportData?.general?.systemSettings || {}),
+    },
+    componentDetails: {
+      ...PEC_GENERAL_INFORMATION_DEFAULTS.componentDetails,
+      ...(reportData?.general?.componentDetails || {}),
+    },
+    inspectionResult: {
+      ...PEC_GENERAL_INFORMATION_DEFAULTS.inspectionResult,
+      ...(reportData?.general?.inspectionResult || {}),
+    },
+    note: reportData?.general?.note || PEC_GENERAL_INFORMATION_DEFAULTS.note,
+  };
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
   const [isPdfExportMode, setIsPdfExportMode] = useState(false);
   const [fallbackLocationLogo, setFallbackLocationLogo] = useState("");
@@ -3619,12 +5014,22 @@ export const PecWebView = ({
     if (currentPage.length) pages.push(currentPage);
     return pages.length ? pages : [[]];
   };
+  const anomalyReportRows = reportData?.general?.anomalyReport?.length
+    ? reportData.general.anomalyReport
+    : PEC_ANOMALY_REPORT_DEFAULTS;
+  const anomalyReportPageCount = anomalyReportRows.length;
+  const scanPlanRows = reportData?.general?.scanPlans?.length
+    ? reportData.general.scanPlans
+    : PEC_SCAN_PLAN_DEFAULTS;
+  const scanPlanPageCount = scanPlanRows.length;
+  const scanDataPageCount = 1;
+  const scanDataPage = 13 + anomalyReportPageCount + scanPlanPageCount;
   const narrativePages = buildNarrativePages(narrativeBlocks);
   const narrativePageCount = Math.max(1, narrativePages.length);
   const narrativeExtraPages = narrativePageCount - 1;
   const sectionStartPages = narrativePages.reduce((acc, pageBlocks, pageIdx) => {
     pageBlocks.forEach((block) => {
-      if (!acc[block.key]) acc[block.key] = pageIdx === 0 ? 3 : pageIdx + 5;
+      if (!acc[block.key]) acc[block.key] = pageIdx === 0 ? 3 : pageIdx + 12 + anomalyReportPageCount + scanPlanPageCount + scanDataPageCount;
     });
     return acc;
   }, {});
@@ -3654,9 +5059,9 @@ export const PecWebView = ({
   );
   const firstPhotoChunk = photoChunks[0] || [];
   const remainingPhotoChunks = photoChunks.slice(1);
-  const summaryPage = 5 + narrativeExtraPages;
+  const summaryPage = 10;
   const summaryPageCount = Math.max(1, summaryChunks.length);
-  const checklistPage = 5 + narrativePageCount;
+  const checklistPage = 12 + narrativePageCount + anomalyReportPageCount + scanPlanPageCount + scanDataPageCount;
   const checklistPageCount = Math.max(1, checklistPages.length);
   const pipeSupportPage = checklistPage + checklistPageCount;
   const pipeSupportPageCount = Math.max(1, pipeSupportPages.length);
@@ -3664,8 +5069,19 @@ export const PecWebView = ({
   const schematicPageCount = 1;
   const pidPage = 4;
   const isoPage = 5;
+  const generalInformationPage = 6;
+  const calibrationCertificatePage = 7;
+  const inspectorCertificatePage = 8;
+  const anomalyGuidePage = 9;
+  const wallThicknessSummaryPage = 10;
+  const scanSummaryPage = 11;
   const inspectedEquipmentPage = schematicPage + 1;
-  const customStartPage = inspectedEquipmentPage + 1;
+  const customStartPage =
+    12 +
+    narrativePageCount +
+    anomalyReportPageCount +
+    scanPlanPageCount +
+    scanDataPageCount;
   const customSections = reportData.customSections || [];
   const customPageCount = Math.max(0, customSectionPages.length);
   const basePagesBeforePhotos =
@@ -3677,10 +5093,6 @@ export const PecWebView = ({
   const totalPages = signaturePage;
   const tocRows = [
     { desc: "Summary Of Findings", page: `${summaryPage}` },
-    {
-        desc: "Inspection Findings",
-        page: `${checklistPage}`,
-    },
     ...customSections.map((section, idx) => {
       const sectionPages = customSectionPages.filter(
         (page) => page.sourceIndex === idx,
@@ -3963,7 +5375,7 @@ export const PecWebView = ({
                   </tr>
                 </thead>
                 <tbody>
-                  {PEC_TOC_ROWS.map((row) => (
+                  {buildPecTocRows(reportData?.general?.anomalyReport?.length || 1, reportData?.general?.scanPlans?.length || 1).map((row) => (
                     <tr key={row.sn} className="bg-white">
                       <td className="border border-black p-2 text-center">
                         {row.sn}
@@ -4152,7 +5564,7 @@ export const PecWebView = ({
                 </p>
               </div>
               <div className="pt-4 text-[10px] font-bold uppercase tracking-widest text-black text-right">
-                Page {pageIdx === 0 ? 3 : pageIdx + 5} of {totalPages}
+                Page {pageIdx === 0 ? 3 : pageIdx + 12 + anomalyReportPageCount + scanPlanPageCount + scanDataPageCount} of {totalPages}
               </div>
             </div>
           </div>
@@ -4234,12 +5646,421 @@ export const PecWebView = ({
                 </div>
               </div>
             </div>
+            <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
+              {reportHeader}
+              <div className="relative flex-1 px-2 pt-2 pb-2">
+                <div className="mx-auto w-full max-w-[200mm]">
+                  <table className="w-full table-fixed border-collapse text-[9px] leading-tight text-black">
+                    <colgroup>
+                      <col className="w-[24%]" /><col className="w-[26%]" />
+                      <col className="w-[25%]" /><col className="w-[25%]" />
+                    </colgroup>
+                    <tbody>
+                      <tr><th colSpan={4} className="border border-black bg-cyan-500 px-2 py-2 text-center text-[13px] uppercase">General Information</th></tr>
+                      <tr><th colSpan={4} className="border border-black bg-orange-500 px-2 py-1 text-center uppercase">Equipment Details</th></tr>
+                      <tr><InfoLabel>Manufacturer</InfoLabel><InfoValue>{generalInformation.equipmentDetails.manufacturer}</InfoValue><InfoLabel>Model</InfoLabel><InfoValue>{generalInformation.equipmentDetails.model}</InfoValue></tr>
+                      <tr><InfoLabel>Equipment Serial No.</InfoLabel><InfoValue>{generalInformation.equipmentDetails.serialNumber}</InfoValue><InfoLabel>Probe Type</InfoLabel><InfoValue>{generalInformation.equipmentDetails.probeType}</InfoValue></tr>
+                      <tr><InfoLabel>Probe S/N</InfoLabel><InfoValue>{generalInformation.equipmentDetails.probeSerialNumber}</InfoValue><InfoLabel>Cable Length</InfoLabel><InfoValue>{generalInformation.equipmentDetails.cableLength}</InfoValue></tr>
+                      <tr><InfoLabel>Equipment Cal Date</InfoLabel><InfoValue>{generalInformation.equipmentDetails.calibrationDate}</InfoValue><InfoLabel>Cal Due Date</InfoLabel><InfoValue>{generalInformation.equipmentDetails.calibrationDueDate}</InfoValue></tr>
+
+                      <tr><th colSpan={4} className="border border-black bg-orange-500 px-2 py-1 text-center uppercase">System Settings</th></tr>
+                      <tr><InfoLabel>Channel</InfoLabel><InfoValue>{generalInformation.systemSettings.channel}</InfoValue><InfoLabel>Averaging Sample</InfoLabel><InfoValue>{generalInformation.systemSettings.averagingSample}</InfoValue></tr>
+                      <tr><InfoLabel>Scan Mode</InfoLabel><InfoValue>{generalInformation.systemSettings.scanMode}</InfoValue><InfoLabel>Pulse Width (ns)</InfoLabel><InfoValue>{generalInformation.systemSettings.pulseWidth}</InfoValue></tr>
+                      <tr><InfoLabel>Gain</InfoLabel><InfoValue>{generalInformation.systemSettings.gain}</InfoValue><InfoLabel>Probe Angle</InfoLabel><InfoValue>{generalInformation.systemSettings.probeAngle}</InfoValue></tr>
+                      <tr><InfoLabel>Data Acquisition Mode</InfoLabel><InfoValue>{generalInformation.systemSettings.dataAcquisitionMode}</InfoValue><InfoLabel>Digitization Rate (MHz)</InfoLabel><InfoValue>{generalInformation.systemSettings.digitizationRate}</InfoValue></tr>
+                      <tr><InfoLabel>Low Pass Filter (MHz)</InfoLabel><InfoValue>{generalInformation.systemSettings.lowPassFilter}</InfoValue><InfoLabel>High Pass Filter (MHz)</InfoLabel><InfoValue>{generalInformation.systemSettings.highPassFilter}</InfoValue></tr>
+                      <tr><InfoLabel>A/D Delay (...)</InfoLabel><InfoValue>{generalInformation.systemSettings.adDelay}</InfoValue><InfoLabel>A/D Width (...)</InfoLabel><InfoValue>{generalInformation.systemSettings.adWidth}</InfoValue></tr>
+
+                      <tr><th colSpan={4} className="border border-black bg-orange-500 px-2 py-1 text-center uppercase">Component Details</th></tr>
+                      <tr><InfoLabel>Manufacturer</InfoLabel><InfoValue>{generalInformation.componentDetails.manufacturer}</InfoValue><InfoLabel>Manufactured Date</InfoLabel><InfoValue>{generalInformation.componentDetails.manufacturedDate}</InfoValue></tr>
+                      <tr><InfoLabel>Material</InfoLabel><InfoValue>{generalInformation.componentDetails.material}</InfoValue><InfoLabel>Operating Fluid</InfoLabel><InfoValue>{generalInformation.componentDetails.operatingFluid}</InfoValue></tr>
+                      <tr><InfoLabel>Outer Diameter</InfoLabel><InfoValue>{generalInformation.componentDetails.outerDiameter}</InfoValue><InfoLabel>Operating Pressure (Bars)</InfoLabel><InfoValue>{generalInformation.componentDetails.operatingPressure}</InfoValue></tr>
+                      <tr><InfoLabel>Schedule / Nominal</InfoLabel><InfoValue>{generalInformation.componentDetails.scheduleNominal}</InfoValue><InfoLabel>Operation Temperature (C)</InfoLabel><InfoValue>{generalInformation.componentDetails.operationTemperature}</InfoValue></tr>
+
+                      <tr><th colSpan={4} className="border border-black bg-orange-500 px-2 py-1 text-center uppercase">Inspection Result</th></tr>
+                      <tr><InfoLabel>Inspection Start Date</InfoLabel><InfoValue>{generalInformation.inspectionResult.startDate}</InfoValue><InfoLabel>Inspection End Date</InfoLabel><InfoValue>{generalInformation.inspectionResult.endDate}</InfoValue></tr>
+                      <tr><InfoLabel>Sizing Algorithm</InfoLabel><InfoValue>{generalInformation.inspectionResult.sizingAlgorithm}</InfoValue><InfoLabel>Acceptance Code</InfoLabel><InfoValue>{generalInformation.inspectionResult.acceptanceCode}</InfoValue></tr>
+                      {[["Results", "results"], ["Comments", "comments"], ["Recommendations", "recommendations"]].map(([label, key]) => (
+                        <tr key={key}><InfoLabel className="font-bold">{label}:</InfoLabel><td colSpan={3} className="h-8 border border-black px-2 py-1 align-top whitespace-pre-wrap">{generalInformation.inspectionResult[key]}</td></tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <p className="mt-1 border border-black px-1 py-1 text-[8px] leading-tight">
+                    <strong>Note:</strong> {generalInformation.note}
+                  </p>
+                </div>
+              </div>
+              <div className="relative mt-auto px-12 pb-5">
+                <div className="pt-3 border-t-2 border-slate-900/80 text-center"><p className="text-[10px] font-black text-red-600 tracking-[0.4em]">ORIGINAL</p></div>
+                <div className="pt-2 text-[10px] font-bold uppercase tracking-widest text-black text-right">Page {generalInformationPage} of {totalPages}</div>
+              </div>
+            </div>
+            <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
+              {reportHeader}
+              <div className="relative flex-1 px-8 pt-8 pb-8">
+                <div className="mx-auto flex h-full max-w-[190mm] flex-col">
+                  <h2 className="text-center text-[18px] font-bold uppercase underline text-blue-900">
+                    Equipment Calibration Certificate
+                  </h2>
+                  <div className="mt-6 flex-1 rounded-sm border border-slate-300 bg-white p-5">
+                    {reportData?.general?.equipmentCalibrationCertificate ? (
+                      <div className="flex h-full flex-col">
+                        <img
+                          src={reportData.general.equipmentCalibrationCertificate}
+                          alt="Equipment calibration certificate"
+                          className="h-full max-h-[190mm] w-full object-contain"
+                        />
+                        {String(reportData?.general?.equipmentCalibrationCertificateNote || "").trim() ? (
+                          <div className="mt-4 border border-slate-300 px-4 py-3 text-[11px] leading-5 text-black">
+                            {reportData.general.equipmentCalibrationCertificateNote}
+                          </div>
+                        ) : null}
+                      </div>
+                    ) : (
+                      <div className="pdf-placeholder flex h-full min-h-[180mm] items-center justify-center rounded-sm border border-dashed border-slate-400 bg-slate-50 px-8 text-center text-[12px] font-semibold uppercase tracking-[0.25em] text-slate-400">
+                        Upload equipment calibration certificate in the form view
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+              <div className="relative mt-auto px-12 pb-8">
+                <div className="pt-6 border-t-2 border-slate-900/80 text-center"><p className="text-[10px] font-black text-red-600 tracking-[0.4em]">ORIGINAL</p></div>
+                <div className="pt-4 text-[10px] font-bold uppercase tracking-widest text-black text-right">Page {calibrationCertificatePage} of {totalPages}</div>
+              </div>
+            </div>
+            <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
+              {reportHeader}
+              <div className="relative flex-1 px-8 pt-8 pb-8">
+                <div className="mx-auto flex h-full max-w-[190mm] flex-col">
+                  <h2 className="text-center text-[18px] font-bold uppercase underline text-blue-900">
+                    Inspector Certificate
+                  </h2>
+                  <div className="mt-6 flex-1 rounded-sm border border-slate-300 bg-white p-5">
+                    {reportData?.general?.inspectorCertificate ? (
+                      <div className="flex h-full flex-col">
+                        <img
+                          src={reportData.general.inspectorCertificate}
+                          alt="Inspector certificate"
+                          className="h-full max-h-[190mm] w-full object-contain"
+                        />
+                        {String(reportData?.general?.inspectorCertificateNote || "").trim() ? (
+                          <div className="mt-4 border border-slate-300 px-4 py-3 text-[11px] leading-5 text-black">
+                            {reportData.general.inspectorCertificateNote}
+                          </div>
+                        ) : null}
+                      </div>
+                    ) : (
+                      <div className="pdf-placeholder flex h-full min-h-[180mm] items-center justify-center rounded-sm border border-dashed border-slate-400 bg-slate-50 px-8 text-center text-[12px] font-semibold uppercase tracking-[0.25em] text-slate-400">
+                        Upload inspector certificate in the form view
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+              <div className="relative mt-auto px-12 pb-8">
+                <div className="pt-6 border-t-2 border-slate-900/80 text-center"><p className="text-[10px] font-black text-red-600 tracking-[0.4em]">ORIGINAL</p></div>
+                <div className="pt-4 text-[10px] font-bold uppercase tracking-widest text-black text-right">Page {inspectorCertificatePage} of {totalPages}</div>
+              </div>
+            </div>
+            <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
+              {reportHeader}
+              <div className="relative flex-1 px-2 pt-2 pb-2">
+                <div className="mx-auto w-full max-w-[205mm]">
+                  <table className="w-full table-fixed border-collapse text-[8px] leading-tight text-black">
+                    <colgroup>
+                      <col className="w-[10%]" />
+                      <col className="w-[56%]" />
+                      <col className="w-[23%]" />
+                      <col className="w-[11%]" />
+                    </colgroup>
+                    <thead>
+                      <tr>
+                        <th colSpan={4} className="border border-black bg-gray-300 px-2 py-2 text-center text-[12px] font-bold uppercase">Anomaly Guide Summary</th>
+                      </tr>
+                      <tr className="bg-gray-200 text-[9px] uppercase">
+                        <th className="border border-black px-1 py-2">Damage Class</th>
+                        <th className="border border-black px-1 py-2">Classification</th>
+                        <th className="border border-black px-1 py-2">General Description</th>
+                        <th className="border border-black px-1 py-2">Action to Take</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(reportData?.general?.anomalyGuide?.rows || PEC_ANOMALY_GUIDE_DEFAULTS.rows).map((row, index) => (
+                        <tr key={`report-anomaly-guide-${index}`}>
+                          <td className="border border-black px-1 py-2 text-center font-semibold" style={{ backgroundColor: row.color || PEC_ANOMALY_GUIDE_DEFAULTS.rows[index]?.color }}>{row.damageClass}</td>
+                          <td className="border border-black px-1 py-2 align-middle whitespace-pre-wrap">{row.classification}</td>
+                          <td className="border border-black px-2 py-2 text-center font-semibold" style={{ backgroundColor: row.color || PEC_ANOMALY_GUIDE_DEFAULTS.rows[index]?.color }}>{row.generalDescription}</td>
+                          <td className="border border-black bg-[#78923b] px-1 py-2 text-center font-bold uppercase">{row.action}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <p className="mt-2 whitespace-pre-wrap text-[8px] leading-tight text-black">
+                    <strong>Note:</strong> {reportData?.general?.anomalyGuide?.note || PEC_ANOMALY_GUIDE_DEFAULTS.note}
+                  </p>
+                </div>
+              </div>
+              <div className="relative mt-auto px-12 pb-6">
+                <div className="pt-4 border-t-2 border-slate-900/80 text-center"><p className="text-[10px] font-black text-red-600 tracking-[0.4em]">ORIGINAL</p></div>
+                <div className="pt-3 text-[10px] font-bold uppercase tracking-widest text-black text-right">Page {anomalyGuidePage} of {totalPages}</div>
+              </div>
+            </div>
+            <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
+              {reportHeader}
+              <div className="relative flex-1 px-2 pt-2 pb-2">
+                <div className="mx-auto w-full max-w-[205mm]">
+                  <table className="w-full table-fixed border-collapse text-[10px] leading-tight text-black">
+                    <colgroup>
+                      <col className="w-[14%]" />
+                      <col className="w-[14%]" />
+                      <col className="w-[9%]" />
+                      <col className="w-[12%]" />
+                      <col className="w-[13%]" />
+                      <col className="w-[11%]" />
+                      <col className="w-[27%]" />
+                    </colgroup>
+                    <thead>
+                      <tr>
+                        <th colSpan={7} className="border-y-2 border-green-800 px-2 py-2 text-center font-serif text-[18px] font-bold uppercase">Summary</th>
+                      </tr>
+                      <tr className="bg-gray-100 font-serif text-[11px]">
+                        <th className="border border-black px-2 py-2">Anomaly Number</th>
+                        <th className="border border-black px-2 py-2">Component</th>
+                        <th className="border border-black px-2 py-2">Size</th>
+                        <th className="border border-black px-2 py-2">Min measured thickness (mm)</th>
+                        <th className="border border-black px-2 py-2">Acceptable wall thickness (mm)</th>
+                        <th className="border border-black px-2 py-2">Nominal wall thickness (mm)</th>
+                        <th className="border border-black px-2 py-2">Remarks</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(reportData?.general?.wallThicknessSummary || PEC_WALL_THICKNESS_SUMMARY_DEFAULTS).map((row, index) => (
+                        <tr key={`report-wall-summary-${index}`} className="h-[16mm]">
+                          <td className="border border-black px-2 py-2 text-center">{row.anomalyNumber}</td>
+                          <td className="border border-black px-2 py-2">{row.component}</td>
+                          <td className="border border-black px-2 py-2 text-center">{row.size}</td>
+                          <td className="border border-black px-2 py-2 text-center">{row.minMeasuredThickness}</td>
+                          <td className="border border-black px-2 py-2 text-center">{row.acceptableWallThickness}</td>
+                          <td className="border border-black px-2 py-2 text-center">{row.nominalWallThickness}</td>
+                          <td className="border border-black px-2 py-2">{row.remarks}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <div className="relative mt-auto px-12 pb-6">
+                <div className="pt-4 border-t-2 border-slate-900/80 text-center"><p className="text-[10px] font-black text-red-600 tracking-[0.4em]">ORIGINAL</p></div>
+                <div className="pt-3 text-[10px] font-bold uppercase tracking-widest text-black text-right">Page {wallThicknessSummaryPage} of {totalPages}</div>
+              </div>
+            </div>
+            <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
+              {reportHeader}
+              <div className="relative flex-1 px-1 pt-2 pb-2">
+                <div className="mx-auto w-full">
+                  <table className="w-full table-fixed border-collapse text-[7px] leading-tight text-black">
+                    <colgroup><col className="w-[7%]" /><col className="w-[17%]" /><col className="w-[29%]" /><col className="w-[15%]" /><col className="w-[20%]" /><col className="w-[12%]" /></colgroup>
+                    <thead>
+                      <tr><th colSpan={6} className="border border-black bg-gray-300 px-1 py-1 text-center text-[9px] font-bold uppercase">Scan Summary<br />Measurement Details</th></tr>
+                      <tr className="bg-gray-100 text-center font-bold">
+                        {["SN", "ZONE No.", "COMPONENT", "COMPONENT SIZE (dia)", "Number of Scan Measurements", "Anomaly No."].map((label) => <th key={label} className="border border-black px-1 py-2">{label}</th>)}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(reportData?.general?.scanSummary?.measurementDetails || PEC_SCAN_MEASUREMENT_DEFAULTS).map((row, index) => (
+                        <tr key={`report-scan-measurement-${index}`} className="h-[8mm]">
+                          <td className="border border-black px-1 text-center">{index + 1}</td><td className="border border-black px-1">{row.zoneNo}</td><td className="border border-black px-1">{row.component}</td><td className="border border-black px-1 text-center">{row.componentSize}</td><td className="border border-black px-1 text-center">{row.scanMeasurements}</td><td className="border border-black px-1 text-center">{row.anomalyNo}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <table className="mt-1 w-full table-fixed border-collapse text-[5.5px] leading-tight text-black">
+                    <colgroup>{Array.from({ length: 13 }, (_, index) => <col key={`scan-col-${index}`} className="w-[7.69%]" />)}</colgroup>
+                    <thead>
+                      <tr><th colSpan={13} className="border border-black bg-gray-300 px-1 py-1 text-center text-[8px] font-bold uppercase">Scan Details</th></tr>
+                      <tr className="bg-gray-100 text-center font-bold">
+                        <th rowSpan={2} className="border border-black px-0.5 py-1">ZONE NUMBER</th>
+                        <th colSpan={2} className="border border-black px-0.5 py-1">Scan Area</th>
+                        <th colSpan={2} className="border border-black px-0.5 py-1">MIN. WALL THK LOCATION</th>
+                        {["NOMINAL THK", "CORROSION ALLOWANCE (mm)", "MIN. WALL THK. (mm)", "MAX. WALL THK. (mm)", "AVG. THK. (mm)", "DIMINUTION", "% DIMINUTION", "RESULT"].map((label) => <th key={label} rowSpan={2} className="border border-black px-0.5 py-1">{label}</th>)}
+                      </tr>
+                      <tr className="bg-gray-100 text-center font-bold"><th className="border border-black px-0.5 py-1">AXIAL SIZE (mm)</th><th className="border border-black px-0.5 py-1">CIRC. SIZE (mm)</th><th className="border border-black px-0.5 py-1">AXIAL LOCATION (mm)</th><th className="border border-black px-0.5 py-1">CIRC. LOCATION (mm)</th></tr>
+                    </thead>
+                    <tbody>
+                      {(reportData?.general?.scanSummary?.scanDetails || PEC_SCAN_DETAIL_DEFAULTS).map((row, index) => (
+                        <tr key={`report-scan-detail-${index}`} className="h-[12mm] text-center">
+                          <td className="border border-black px-0.5">{row.zoneNumber}</td><td className="border border-black px-0.5">{row.axialSize}</td><td className="border border-black px-0.5">{row.circumferentialSize}</td><td className="border border-black px-0.5">{row.axialLocation}</td><td className="border border-black px-0.5">{row.circumferentialLocation}</td><td className="border border-black px-0.5">{row.nominalThickness}</td><td className="border border-black px-0.5">{row.corrosionAllowance}</td><td className="border border-black bg-[#c7d9a4] px-0.5">{row.minWallThickness}</td><td className="border border-black bg-[#c7d9a4] px-0.5">{row.maxWallThickness}</td><td className="border border-black bg-[#c7d9a4] px-0.5">{row.averageThickness}</td><td className="border border-black px-0.5">{row.diminution}</td><td className="border border-black px-0.5">{row.percentDiminution}</td><td className={`border border-black px-0.5 text-[7px] font-bold ${row.result === "Accept" ? "bg-green-600" : "bg-red-600"}`}>{row.result}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <table className="mt-1 ml-auto w-[44%] table-fixed border-collapse text-[7px] leading-tight text-black">
+                    <thead><tr><th colSpan={2} className="border border-black px-1 py-0.5 text-center">LEGEND</th></tr></thead>
+                    <tbody>
+                      <tr><td className="w-[18%] border border-black bg-[#c7d9a4] px-1 py-1"></td><td className="border border-black px-1 py-1 text-center">Reading ≥ (Nominal Thickness - CA)</td></tr>
+                      <tr><td className="border border-black bg-[#fff2b2] px-1 py-1"></td><td className="border border-black px-1 py-1 text-center">Reading &lt; Nominal Thickness but ≥ (Nominal - CA)</td></tr>
+                      <tr><td className="border border-black bg-[#d99696] px-1 py-1"></td><td className="border border-black px-1 py-1 text-center">Reading &lt; (Nominal Thickness - CA)</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <div className="relative mt-auto px-12 pb-5">
+                <div className="pt-3 border-t-2 border-slate-900/80 text-center"><p className="text-[10px] font-black text-red-600 tracking-[0.4em]">ORIGINAL</p></div>
+                <div className="pt-2 text-[10px] font-bold uppercase tracking-widest text-black text-right">Page {scanSummaryPage} of {totalPages}</div>
+              </div>
+            </div>
+            <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
+              {reportHeader}
+              <div className="relative flex-1 px-1 pt-2 pb-2">
+                <div className="mx-auto w-full max-w-[205mm]">
+                  <table className="w-full table-fixed border-collapse text-[8px] leading-tight text-black">
+                    <colgroup><col className="w-[9%]" /><col className="w-[58%]" /><col className="w-[8%]" /><col className="w-[10%]" /><col className="w-[7%]" /><col className="w-[8%]" /></colgroup>
+                    <thead><tr><th colSpan={6} className="border-y-2 border-green-800 px-2 py-1 text-center text-[11px] font-bold uppercase">Piping Checklist<br />General</th></tr></thead>
+                    <tbody>
+                      {(reportData?.general?.pipingChecklist || PEC_PIPING_CHECKLIST_DEFAULTS).map((row, index, rows) => (
+                        <React.Fragment key={row.id || `piping-report-${index}`}>
+                          {index === 0 || rows[index - 1]?.section !== row.section ? <tr><th colSpan={6} className="border border-black bg-gray-300 px-2 py-1 text-center text-[9px] font-bold uppercase">{row.section}</th></tr> : null}
+                          <tr className="h-[7.5mm]">
+                            <td className="border border-black px-1 text-center">{index + 1}</td>
+                            <td className="border border-black px-1">{row.description}</td>
+                            {["OK", "ANOMALY", "NA"].map((status) => <td key={status} className="border border-black px-1 text-center">{row.status === status ? status : ""}</td>)}
+                            <td className="border border-black px-1">{row.remarks}</td>
+                          </tr>
+                        </React.Fragment>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <div className="relative mt-auto px-12 pb-5">
+                <div className="pt-3 border-t-2 border-slate-900/80 text-center"><p className="text-[10px] font-black text-red-600 tracking-[0.4em]">ORIGINAL</p></div>
+                <div className="pt-2 text-[10px] font-bold uppercase tracking-widest text-black text-right">Page 12 of {totalPages}</div>
+              </div>
+            </div>
+            {anomalyReportRows.map((row, index) => (
+              <div key={row.id || `anomaly-report-page-${index}`} className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
+                {reportHeader}
+                <div className="relative flex-1 px-2 pt-2 pb-2">
+                  <div className="mx-auto w-full max-w-[205mm]">
+                    <table className="w-full table-fixed border-collapse text-[10px] leading-tight text-black">
+                      <colgroup><col className="w-[14%]" /><col className="w-[14%]" /><col className="w-[18%]" /><col className="w-[27%]" /><col className="w-[27%]" /></colgroup>
+                      <thead>
+                        <tr><th colSpan={5} className="border-y-2 border-green-800 bg-[#d9edf2] px-2 py-2 text-center text-[12px] font-bold uppercase">Anomaly Report</th></tr>
+                        <tr className="bg-gray-200 text-center text-[10px] font-bold uppercase">
+                          <th className="border border-black px-1 py-2">Anomaly No.</th>
+                          <th className="border border-black px-1 py-2">Damage Class</th>
+                          <th className="border border-black px-1 py-2">Component</th>
+                          <th className="border border-black px-1 py-2">Comment</th>
+                          <th className="border border-black px-1 py-2">Recommendation</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr className="h-[25mm] align-middle text-center">
+                          <td className="border border-black px-1">{row.anomalyNumber}</td>
+                          <td className="border border-black px-1">{row.damageClass}</td>
+                          <td className="border border-black px-1">{row.component}</td>
+                          <td className="border border-black px-2 py-2 text-left whitespace-pre-wrap">{row.comment}</td>
+                          <td className="border border-black px-2 py-2 text-left whitespace-pre-wrap">{row.recommendation}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                    <div className="grid grid-cols-2">
+                      {[["generalViewImage", "General View"], ["closeViewImage", "Close View"]].map(([field, label]) => (
+                        <div key={field} className="flex min-h-[105mm] flex-col border-x border-b border-black">
+                          <div className="flex flex-1 items-center justify-center p-2">
+                            {row[field] ? <img src={row[field]} alt={`${label} of anomaly ${row.anomalyNumber}`} className="max-h-[100mm] w-full object-contain" /> : null}
+                          </div>
+                          <p className="border-t border-black px-2 py-2 text-center text-[10px] uppercase">{label} of Anomaly {row.anomalyNumber}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+                <div className="relative mt-auto px-12 pb-5">
+                  <div className="pt-3 border-t-2 border-slate-900/80 text-center"><p className="text-[10px] font-black text-red-600 tracking-[0.4em]">ORIGINAL</p></div>
+                  <div className="pt-2 text-[10px] font-bold uppercase tracking-widest text-black text-right">Page {13 + index} of {totalPages}</div>
+                </div>
+              </div>
+            ))}
+            {scanPlanRows.map((plan, index) => (
+              <div key={plan.id || `scan-plan-page-${index}`} className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
+                {reportHeader}
+                <div className="relative flex-1 px-1 pt-2 pb-2">
+                  <div className="mx-auto w-full max-w-[205mm]">
+                    <table className="w-full table-fixed border-collapse text-[11px] leading-tight text-black">
+                      <colgroup><col className="w-[36%]" /><col className="w-[30%]" /><col className="w-[34%]" /></colgroup>
+                      <thead><tr><th colSpan={3} className="border-y-2 border-blue-900 px-2 py-1 text-center font-serif text-[14px] font-bold uppercase">Scan Plan</th></tr></thead>
+                      <tbody>
+                        {[["name", "Name"], ["geometry", "Geometry"], ["material", "Material"], ["dimensions", "Dimensions"], ["nominalWallThickness", "Nominal Wall Thickness"], ["coatingInsulation", "Coating/Insulation"], ["jacketMaterial", "Jacket Material"], ["jacketThickness", "Jacket Thickness"], ["wiremeshReinforcementBar", "Has Wiremesh/Reinforcement Bar"]].map(([field, label], rowIndex, fields) => (
+                          <tr key={field} className="h-[8mm]">
+                            <td className="border border-black px-1">{label}:</td>
+                            <td className="border border-black px-1 text-center">{plan[field]}</td>
+                            {rowIndex === 0 ? <td rowSpan={fields.length} className="border border-black p-2 align-top">{plan.photo ? <img src={plan.photo} alt={`Scan plan photo for ${plan.name || `plan ${index + 1}`}`} className="max-h-[150mm] w-full object-contain" /> : null}</td> : null}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+                <div className="relative mt-auto px-12 pb-5">
+                  <div className="pt-3 border-t-2 border-slate-900/80 text-center"><p className="text-[10px] font-black text-red-600 tracking-[0.4em]">ORIGINAL</p></div>
+                  <div className="pt-2 text-[10px] font-bold uppercase tracking-widest text-black text-right">Page {13 + anomalyReportPageCount + index} of {totalPages}</div>
+                </div>
+              </div>
+            ))}
+            <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
+              {reportHeader}
+              <div className="relative flex-1 px-1 pt-2 pb-2">
+                <div className="mx-auto w-full max-w-[205mm]">
+                  <table className="w-full table-fixed border-collapse text-[8px] leading-tight text-black">
+                    <colgroup><col className="w-[15%]" /><col className="w-[9%]" /><col className="w-[76%]" /></colgroup>
+                    <thead><tr><th colSpan={3} className="border-2 border-black px-2 py-2 text-center text-[12px] font-bold uppercase">Scan Data</th></tr></thead>
+                    <tbody>
+                      {[["probe", "Probe"], ["probeFootprint", "Probe Footprint"], ["circumferentialFootprint", "Circumferential Footprint"], ["pulseDuration", "Pulse Duration"], ["maxPower", "Max. Power"], ["aScanStartTime", "A-scan Start Time"], ["aScanDuration", "A-scan Duration"], ["characteristicDecayTime", "Characteristic Decay Time"], ["jacketDelay", "Jacket Delay"], ["pecAutosetMainChannel", "PEC Autoset Main Channel"], ["acquisitionRate", "Acquisition Rate"], ["lineFilterFrequency", "Line Filter Frequency"], ["sizingAlgorithm", "Sizing Algorithm"]].map(([field, label], index, rows) => (
+                        <tr key={field} className="h-[5.5mm]">
+                          <td className="border border-black px-1">{label}:</td>
+                          <td className="border border-black px-1">{reportData?.general?.scanData?.[field] || ""}</td>
+                          {index === 0 ? <td rowSpan={rows.length} className="border border-black p-1 align-top">{reportData?.general?.scanDataPhoto ? <img src={reportData.general.scanDataPhoto} alt="PEC scan data plot" className="max-h-[72mm] w-full object-contain" /> : null}</td> : null}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <div className="flex items-center justify-between border border-black bg-orange-500 px-1 py-1 text-[10px] font-bold"><span>Wall thickness values (mm)</span><span>Resolution: {reportData?.general?.scanData?.resolution || PEC_SCAN_DATA_DEFAULTS.resolution}</span></div>
+                  <table className="w-full table-fixed border-collapse text-[6px] leading-tight text-black">
+                    <colgroup>{Array.from({ length: 11 }, (_, index) => <col key={`scan-data-col-${index}`} className="w-[9.09%]" />)}</colgroup>
+                    <thead>
+                      <tr className="bg-[#dedcc5] text-center font-bold">
+                        <th rowSpan={2} className="border border-black px-0.5 py-1">Scan Zone</th>
+                        <th colSpan={2} className="border border-black px-0.5 py-1">Scan Area</th>
+                        <th rowSpan={2} className="border border-black px-0.5 py-1">Nominal Thickness</th>
+                        <th rowSpan={2} className="border border-black px-0.5 py-1">C.A</th>
+                        <th colSpan={4} className="border border-black px-0.5 py-1">Minimum Thickness and Location</th>
+                        <th rowSpan={2} className="border border-black px-0.5 py-1">Max. Thickness (mm)</th>
+                        <th rowSpan={2} className="border border-black px-0.5 py-1">Average Thickness (mm)</th>
+                      </tr>
+                      <tr className="bg-[#dedcc5] text-center font-bold"><th className="border border-black px-0.5 py-1">Length</th><th className="border border-black px-0.5 py-1">H / Circ.</th><th className="border border-black px-0.5 py-1">Min THK</th><th className="border border-black px-0.5 py-1">Avg. THK</th><th className="border border-black px-0.5 py-1">Circ. Location</th><th className="border border-black px-0.5 py-1">Axial Location</th></tr>
+                    </thead>
+                    <tbody>
+                      {(reportData?.general?.scanData?.measurements || PEC_SCAN_DATA_DEFAULTS.measurements).map((row) => <tr key={row.id} className="h-[9mm] text-center"><td className="border border-black px-0.5">{row.zone}</td><td className="border border-black px-0.5">{row.scanAreaLength}</td><td className="border border-black px-0.5">{row.scanAreaCircumference}</td><td className="border border-black px-0.5">{row.nominalThickness}</td><td className="border border-black px-0.5">{row.corrosionAllowance}</td><td className="border border-black px-0.5">{row.minThickness}</td><td className="border border-black px-0.5">{row.averageMinThickness}</td><td className="border border-black px-0.5">{row.circumferentialLocation}</td><td className="border border-black px-0.5">{row.axialLocation}</td><td className="border border-black px-0.5">{row.maxThickness}</td><td className="border border-black px-0.5">{row.averageThickness}</td></tr>)}
+                      <tr><th colSpan={2} className="border border-black px-1 py-1 text-center">RESULT</th><td colSpan={9} className={`border border-black px-2 py-1 text-left font-bold ${String(reportData?.general?.scanData?.result || "Rejected").toLowerCase().includes("accept") ? "bg-green-600" : "bg-red-600"}`}>{reportData?.general?.scanData?.result || "Rejected"}</td></tr>
+                    </tbody>
+                  </table>
+                  <div className="border border-black bg-orange-500 px-1 py-1 text-[9px] font-bold">Note:</div>
+                  {[["limitation", "Limitation"], ["sizing", "Sizing"], ["indication", "Indication"]].map(([field, label], index) => <div key={field} className="grid grid-cols-[8%_1fr] border-x border-b border-black text-[8px]"><div className="border-r border-black px-2 py-1 text-center">{index + 1}:</div><div className="px-1 py-1"><strong>{label}:</strong> {reportData?.general?.scanData?.[field] || ""}</div></div>)}
+                </div>
+              </div>
+              <div className="relative mt-auto px-12 pb-4">
+                <div className="pt-2 border-t-2 border-slate-900/80 text-center"><p className="text-[10px] font-black text-red-600 tracking-[0.4em]">ORIGINAL</p></div>
+                <div className="pt-1 text-[10px] font-bold uppercase tracking-widest text-black text-right">Page {scanDataPage} of {totalPages}</div>
+              </div>
+            </div>
             </>
           ) : null}
           </React.Fragment>
         ))}
 
-        {checklistPages.map((pageItems, pageIdx) => (
+        {false && checklistPages.map((pageItems, pageIdx) => (
           <div
             key={`checklist-page-${pageIdx}`}
             className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden"
@@ -4330,13 +6151,13 @@ export const PecWebView = ({
                 </p>
               </div>
               <div className="pt-4 text-[10px] font-bold uppercase tracking-widest text-black text-right">
-                Page {narrativePageCount + 5 + pageIdx} of {totalPages}
+                Page {narrativePageCount + 12 + anomalyReportPageCount + scanPlanPageCount + scanDataPageCount + pageIdx} of {totalPages}
               </div>
             </div>
           </div>
         ))}
 
-        {pipeSupportPages.map((pageItems, pageIdx) => (
+        {false && pipeSupportPages.map((pageItems, pageIdx) => (
           <div
             key={`pipe-support-page-${pageIdx}`}
             className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden"
@@ -4483,13 +6304,13 @@ export const PecWebView = ({
                 </p>
               </div>
               <div className="pt-4 text-[10px] font-bold uppercase tracking-widest text-black text-right">
-                Page {narrativePageCount + checklistPageCount + 5 + pageIdx} of {totalPages}
+                Page {narrativePageCount + checklistPageCount + 12 + anomalyReportPageCount + scanPlanPageCount + scanDataPageCount + pageIdx} of {totalPages}
               </div>
             </div>
           </div>
         ))}
 
-        <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
+        {false && <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
           {reportHeader}
 
           <div className="relative flex-1 px-8 pt-8 pb-8">
@@ -4531,9 +6352,9 @@ export const PecWebView = ({
               Page {schematicPage} of {totalPages}
             </div>
           </div>
-        </div>
+        </div>}
 
-        {Boolean(reportData?.general?.showSchematicNotes) &&
+        {false && Boolean(reportData?.general?.showSchematicNotes) &&
           schematicNotePages.map((noteChunk, pageIdx) => (
           <div
             key={`schematic-page-${pageIdx}`}
@@ -4607,7 +6428,7 @@ export const PecWebView = ({
           </div>
           ))}
 
-        <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
+        {false && <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
           {reportHeader}
 
           <div className="relative flex-1 px-8 pt-8 pb-8">
@@ -4651,7 +6472,7 @@ export const PecWebView = ({
               Page {inspectedEquipmentPage} of {totalPages}
             </div>
           </div>
-        </div>
+        </div>}
 
         {customSectionPages.map((sectionPage, idx) => {
           const sectionLines = sectionPage.pageContent
