@@ -40,6 +40,46 @@ import {
 import { useAuth } from "../../../Auth/AuthContext";
 import html2pdf from "html2pdf.js";
 
+const replaceOklchColors = (value) =>
+  value.replace(
+    /oklch\(\s*([\d.]+%?)\s+([\d.]+)\s+([\d.]+)(deg|turn|rad)?(?:\s*\/\s*([\d.]+%?))?\s*\)/gi,
+    (_match, lightnessValue, chromaValue, hueValue, hueUnit = "deg", alphaValue) => {
+      const lightness = lightnessValue.endsWith("%")
+        ? parseFloat(lightnessValue) / 100
+        : parseFloat(lightnessValue);
+      const chroma = parseFloat(chromaValue);
+      const rawHue = parseFloat(hueValue);
+      const hue = ((
+        hueUnit === "turn"
+          ? rawHue * 360
+          : hueUnit === "rad"
+            ? (rawHue * 180) / Math.PI
+            : rawHue
+      ) * Math.PI) / 180;
+      const a = chroma * Math.cos(hue);
+      const b = chroma * Math.sin(hue);
+      const l = (lightness + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+      const m = (lightness - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+      const s = (lightness - 0.0894841775 * a - 1.291485548 * b) ** 3;
+      const toSrgb = (channel) => {
+        const linear = Math.max(0, Math.min(1, channel));
+        const encoded = linear <= 0.0031308
+          ? 12.92 * linear
+          : 1.055 * linear ** (1 / 2.4) - 0.055;
+        return Math.round(encoded * 255);
+      };
+      const red = toSrgb(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s);
+      const green = toSrgb(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s);
+      const blue = toSrgb(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s);
+      const alpha = alphaValue
+        ? parseFloat(alphaValue) / (alphaValue.endsWith("%") ? 100 : 1)
+        : null;
+      return alpha === null
+        ? `rgb(${red}, ${green}, ${blue})`
+        : `rgba(${red}, ${green}, ${blue}, ${alpha})`;
+    }
+  );
+
 const PIPE_COMPONENT_OPTIONS = [
   "Straight Pipe Runs, Expansion Joints, including where Pipe Rests on Supports",
   "Branch Connections, Including Reinforcement Pads",
@@ -235,15 +275,19 @@ const PEC_SCAN_DATA_DEFAULTS = {
     },
   ],
 };
-const buildPecTocRows = (anomalyCount = 1, scanPlanCount = 1) => {
+const buildPecTocRows = (
+  anomalyCount = 1,
+  scanPlanCount = 1,
+  { photoPageStart: explicitPhotoStart, photoPageEnd: explicitPhotoEnd } = {},
+) => {
   const anomalyStart = 13;
   const anomalyEnd = anomalyStart + anomalyCount - 1;
   const scanPlanStart = anomalyEnd + 1;
   const scanPlanEnd = scanPlanStart + scanPlanCount - 1;
   const scanDataStart = scanPlanEnd + 1;
   const scanDataEnd = scanDataStart;
-  const photoStart = scanDataEnd + 1;
-  const photoEnd = photoStart + 6;
+  const photoStart = explicitPhotoStart ?? scanDataEnd + 1;
+  const photoEnd = explicitPhotoEnd ?? photoStart + 6;
   return PEC_TOC_ROWS.map((row) => {
     if (row.description === "Anomaly Report") {
       return { ...row, page: anomalyStart === anomalyEnd ? `${anomalyStart}` : `${anomalyStart} - ${anomalyEnd}` };
@@ -4519,7 +4563,26 @@ export const PecWebView = ({
     try {
       setIsPdfExportMode(true);
       await new Promise((resolve) => requestAnimationFrame(resolve));
-      await new Promise((resolve) => setTimeout(resolve, 80));
+      await document.fonts?.ready;
+
+      const reportImages = Array.from(
+        reportRootRef.current.querySelectorAll("img")
+      );
+      await Promise.all(
+        reportImages.map(async (image) => {
+          if (image.complete) {
+            if (typeof image.decode === "function") {
+              await image.decode().catch(() => {});
+            }
+            return;
+          }
+          await new Promise((resolve) => {
+            image.addEventListener("load", resolve, { once: true });
+            image.addEventListener("error", resolve, { once: true });
+            window.setTimeout(resolve, 5000);
+          });
+        })
+      );
 
       const fileBase =
         reportData?.general?.projectId ||
@@ -4535,22 +4598,50 @@ export const PecWebView = ({
         .set({
           margin: 0,
           filename: `${safeFileBase || "inspection-report"}.pdf`,
-          image: { type: "jpeg", quality: 0.98 },
+          image: { type: "jpeg", quality: 0.9 },
           html2canvas: {
-            scale: 2,
+            // A full report captured at 2x can exceed browser canvas memory limits.
+            scale: 1,
             useCORS: true,
             backgroundColor: "#ffffff",
             scrollX: 0,
             scrollY: 0,
+            onclone: (clonedDocument) => {
+              const sanitizeStyle = (style) => {
+                Array.from(style).forEach((property) => {
+                  const currentValue = style.getPropertyValue(property);
+                  if (currentValue.includes("oklch(")) {
+                    style.setProperty(
+                      property,
+                      replaceOklchColors(currentValue),
+                      style.getPropertyPriority(property)
+                    );
+                  }
+                });
+              };
+              const sanitizeRules = (rules) => {
+                Array.from(rules).forEach((rule) => {
+                  if (rule.style) sanitizeStyle(rule.style);
+                  if (rule.cssRules) sanitizeRules(rule.cssRules);
+                });
+              };
+
+              Array.from(clonedDocument.styleSheets).forEach((styleSheet) => {
+                try {
+                  sanitizeRules(styleSheet.cssRules);
+                } catch {
+                  // Cross-origin stylesheets cannot be inspected from the cloned page.
+                }
+              });
+              clonedDocument
+                .querySelectorAll("[style]")
+                .forEach((element) => sanitizeStyle(element.style));
+            },
           },
           jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
           pagebreak: {
             mode: ["css", "legacy"],
-            avoid: [
-              ".report-page",
-              ".split-block",
-              ".pdf-avoid-break",
-            ],
+            avoid: [".split-block", ".pdf-avoid-break"],
           },
         })
         .from(reportRootRef.current)
@@ -5091,39 +5182,50 @@ export const PecWebView = ({
   const photoPageEnd = photoPageStart + photoPageCount - 1;
   const signaturePage = photoPageEnd + 1;
   const totalPages = signaturePage;
+  const standardTocRows = buildPecTocRows(
+    anomalyReportPageCount,
+    scanPlanPageCount,
+    { photoPageStart, photoPageEnd },
+  );
+  const photographicTocRow = standardTocRows.find(
+    (row) => row.description === "Photographic Report",
+  );
+  const standardTocRowsBeforePhotos = standardTocRows.filter(
+    (row) => row.description !== "Photographic Report",
+  );
+  let customTocIndex = 0;
+  const customTocRows = customSections.flatMap((section, idx) => {
+    const sectionPages = customSectionPages.filter(
+      (page) => page.sourceIndex === idx,
+    );
+    if (!sectionPages.length) return [];
+    customTocIndex += 1;
+    const firstSectionPageIndex = customSectionPages.findIndex(
+      (page) => page.sourceIndex === idx,
+    );
+    const sectionStart = firstSectionPageIndex < 0
+      ? customStartPage
+      : customStartPage + firstSectionPageIndex;
+    const sectionEnd = sectionStart + Math.max(0, sectionPages.length - 1);
+    return [{
+      sn: String(standardTocRowsBeforePhotos.length + customTocIndex),
+      description: section.title || `Additional Section ${idx + 1}`,
+      required: "Yes",
+      page: sectionPages.length > 1 ? `${sectionStart}-${sectionEnd}` : `${sectionStart}`,
+    }];
+  });
   const tocRows = [
-    { desc: "Summary Of Findings", page: `${summaryPage}` },
-    ...customSections.map((section, idx) => {
-      const sectionPages = customSectionPages.filter(
-        (page) => page.sourceIndex === idx,
-      );
-      const firstSectionPageIndex = customSectionPages.findIndex(
-        (page) => page.sourceIndex === idx,
-      );
-      if (!sectionPages.length || firstSectionPageIndex === -1) {
-        return {
-          desc: section.title || `Additional Section ${idx + 1}`,
-          page: `${customStartPage}`,
-        };
-      }
-      const sectionStart = customStartPage + firstSectionPageIndex;
-      const sectionEnd = sectionStart + sectionPages.length - 1;
-      return {
-        desc: section.title || `Additional Section ${idx + 1}`,
-        page:
-          sectionPages.length > 1
-            ? `${sectionStart}-${sectionEnd}`
-            : `${sectionStart}`,
-      };
-    }),
+    ...standardTocRowsBeforePhotos,
+    ...customTocRows,
+    ...(photographicTocRow
+      ? [{ ...photographicTocRow, sn: String(standardTocRowsBeforePhotos.length + customTocRows.length + 1) }]
+      : []),
     {
-      desc: "Photographic Details",
-      page:
-        photoPageCount > 1
-          ? `${photoPageStart}-${photoPageEnd}`
-          : `${photoPageStart}`,
+      sn: String(standardTocRowsBeforePhotos.length + customTocRows.length + 2),
+      description: "Signature",
+      required: "Yes",
+      page: `${signaturePage}`,
     },
-    { desc: "Signature", page: `${signaturePage}` },
   ];
   return (
     <div
@@ -5158,9 +5260,6 @@ export const PecWebView = ({
             right: 20mm;
             bottom: 12mm;
           }
-          .pdf-placeholder {
-            display: none !important;
-          }
         }
         .repeat-footer {
           display: none;
@@ -5170,6 +5269,45 @@ export const PecWebView = ({
           outline: 1px solid #cbd5f5;
           outline-offset: -6px;
           background-color: #ffffff;
+          color: #111827;
+          font-family: Arial, Helvetica, sans-serif;
+        }
+        .report-page h2 {
+          color: #173f62 !important;
+          font-family: Arial, Helvetica, sans-serif;
+          font-size: 16px !important;
+          font-weight: 700;
+          letter-spacing: 0.015em;
+          padding-bottom: 4px;
+          text-decoration: none !important;
+          border-bottom: 1px solid #cbd5e1;
+        }
+        .report-page table {
+          border-collapse: collapse;
+          font-family: Arial, Helvetica, sans-serif;
+        }
+        .report-page table thead th {
+          background-color: #e8eef4 !important;
+          border-color: #64748b !important;
+          color: #1f3448 !important;
+          font-size: inherit !important;
+          line-height: 1.25;
+          padding: 4px;
+          vertical-align: middle;
+        }
+        .report-page table td {
+          border-color: #64748b;
+          vertical-align: middle;
+        }
+        .report-page .pdf-placeholder {
+          display: flex !important;
+          border-color: #94a3b8 !important;
+          background-color: #f8fafc !important;
+          color: #64748b !important;
+          font-family: Arial, Helvetica, sans-serif;
+          font-size: 10px !important;
+          letter-spacing: 0.12em !important;
+          line-height: 1.5;
         }
         .pdf-export .report-page {
           border: none !important;
@@ -5179,9 +5317,6 @@ export const PecWebView = ({
         .pdf-export .pdf-keep-with-next {
           break-after: avoid !important;
           page-break-after: avoid !important;
-        }
-        .pdf-export .pdf-placeholder {
-          display: none !important;
         }
         .pdf-export table,
         .pdf-export .split-block,
@@ -5258,8 +5393,23 @@ export const PecWebView = ({
 <div className="space-y-4 ">
           <div className="relative flex-1 flex flex-col mt-12 mb-12 text-center px-10">
             <div className="mx-auto flex h-full max-w-[190mm] flex-col items-center text-center">
-              <div className="mt-2 text-[10px] font-semibold uppercase tracking-[0.45em] text-slate-500">
+              <div className="mt-2  text-[10px] font-semibold uppercase tracking-[0.45em] text-slate-500">
                 Asset Integrity Inspection
+              </div>
+              <div className="flex mt-20 items-center justify-end">
+                {resolvedLocationLogo ? (
+                  <img
+                    src={resolvedLocationLogo}
+                    alt={
+                      reportData?.general?.platform
+                        ? `${reportData.general.platform} location`
+                        : "Location"
+                    }
+                    className="h-12 w-auto max-w-[140px] object-contain"
+                  />
+                ) : (
+                  <div className="h-10 w-24 rounded-lg border border-slate-300" />
+                )}
               </div>
               <div className="mt-16 text-[35px] font-extrabold leading-[1.08] tracking-tight text-blue-700">
                 Pulsed Eddy Current (PEC) Inspection 
@@ -5286,19 +5436,19 @@ export const PecWebView = ({
                 </colgroup>
                 <tbody>
                   <tr className="bg-white">
-                    <td rowSpan={2} className="border border-black bg-blue-900 text-white px-2 py-2 font-semibold uppercase">
+                    <td rowSpan={2} className="border border-black bg-slate-300 text-black px-2 py-2 font-semibold uppercase">
                       REVISION
                     </td>
                     <td rowSpan={2} className="border border-black px-2 py-2 text-blue-700">
                       {pageTwoRevision}
                     </td>
-                    <td className="border border-black bg-blue-900 text-white px-2 py-2 font-semibold uppercase">
+                    <td className="border border-black bg-slate-300 text-black px-2 py-2 font-semibold uppercase">
                       INSPECTION START DATE
                     </td>
                     <td className="border border-black px-2 py-2 text-blue-700">
                       {inspectionStartDate}
                     </td>
-                    <td className="border border-black bg-blue-900 text-white px-2 py-2 font-semibold uppercase">
+                    <td className="border border-black bg-slate-300 text-black px-2 py-2 font-semibold uppercase">
                       REPORT PREPARED BY
                     </td>
                     <td className="border border-black px-2 py-2 text-blue-700">
@@ -5309,13 +5459,13 @@ export const PecWebView = ({
                     </td>
                   </tr>
                   <tr className="bg-slate-50">
-                    <td className="border border-black bg-blue-900 text-white px-2 py-2 font-semibold uppercase">
+                    <td className="border border-black bg-slate-300 text-black px-2 py-2 font-semibold uppercase">
                       INSPECTION COMPLETION DATE
                     </td>
                     <td className="border border-black px-2 py-2 text-blue-700">
                       {inspectionCompletionDate}
                     </td>
-                    <td className="border border-black bg-blue-900 text-white px-2 py-2 font-semibold uppercase">
+                    <td className="border border-black bg-slate-300 text-black px-2 py-2 font-semibold uppercase">
                       REVIEWED BY
                     </td>
                     <td className="border border-black px-2 py-2 text-blue-700">
@@ -5326,13 +5476,13 @@ export const PecWebView = ({
                     </td>
                   </tr>
                   <tr className="bg-white">
-                    <td colSpan={2} className="border border-black bg-blue-900 text-white px-2 py-2 font-semibold uppercase">
+                    <td colSpan={2} className="border border-black bg-slate-300 text-black px-2 py-2 font-semibold uppercase">
                       EQUIPMENT DESCRIPTION
                     </td>
                     <td colSpan={2} className="border border-black px-2 py-2 text-blue-700">
                       {reportData?.general?.equipment || ""}
                     </td>
-                    <td className="border border-black bg-blue-900 text-white px-2 py-2 font-semibold uppercase">
+                    <td className="border border-black bg-slate-300 text-black px-2 py-2 font-semibold uppercase">
                       APPROVED BY
                     </td>
                     <td className="border border-black px-2 py-2 text-blue-700">
@@ -5375,7 +5525,7 @@ export const PecWebView = ({
                   </tr>
                 </thead>
                 <tbody>
-                  {buildPecTocRows(reportData?.general?.anomalyReport?.length || 1, reportData?.general?.scanPlans?.length || 1).map((row) => (
+                  {tocRows.map((row) => (
                     <tr key={row.sn} className="bg-white">
                       <td className="border border-black p-2 text-center">
                         {row.sn}
@@ -6603,7 +6753,7 @@ export const PecWebView = ({
               <table className="w-full border-collapse table-fixed">
                 <thead>
                   <tr className="border-b border-slate-200 bg-blue-900 text-[13px] font-bold leading-tight uppercase text-white">
-                    <th className="w-1/3 border-r border-slate-200 bg-blue-900 text-white p-2 text-left ">
+                    <th className="w-1/3 border-r border-slate-200 bg-slate-300 text-black p-2 text-left ">
                       Prepared By
                       <div className="mt-1 text-[13px] font-semibold normal-case text-white">
                         Inspector
