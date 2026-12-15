@@ -901,6 +901,8 @@ export const generatePecPdf = onRequest(
       "http://127.0.0.1:5173",
       "https://inspectpro-715dc.web.app",
       "https://inspectpro-715dc.firebaseapp.com",
+      "https://www.inspectproedge.com",
+      "https://inspectproedge.com",
     ],
     timeoutSeconds: 120,
     memory: "2GiB",
