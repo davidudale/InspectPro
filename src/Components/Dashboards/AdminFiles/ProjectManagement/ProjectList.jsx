@@ -4,9 +4,8 @@ import { db } from "../../../Auth/firebase";
 import { useAuth } from "../../../Auth/AuthContext";
 import { collection, doc, onSnapshot, query, updateDoc } from "firebase/firestore";
 import { 
-  Briefcase, Search, ArrowUpRight, 
-  MapPin, Users, Edit3, ShieldAlert, MoreVertical,
-  ChevronLeft, ChevronRight
+  Briefcase, ArrowUpRight, Users, Edit3, ShieldAlert,
+  ChevronLeft, ChevronRight, Eye, X
 } from "lucide-react";
 import AdminNavbar from "../../AdminNavbar";
 import AdminSidebar from "../../AdminSidebar";
@@ -16,6 +15,34 @@ import ControlCenterTableShell from "../../../Common/ControlCenterTableShell";
 import TableQueryControls from "../../../Common/TableQueryControls";
 import { groupRowsByOption, TABLE_GROUP_NONE } from "../../../../utils/tableGrouping";
 import { distinctRowsByLatest } from "../../../../utils/distinctRows";
+
+const flattenProjectDetails = (value, path = "Project") => {
+  if (value && typeof value.toDate === "function") {
+    return [{ label: path, value: value.toDate() }];
+  }
+  if (value instanceof Date) {
+    return [{ label: path, value }];
+  }
+  if (Array.isArray(value)) {
+    if (value.length === 0) return [{ label: path, value: "None" }];
+    return value.flatMap((item, index) =>
+      item && typeof item === "object"
+        ? flattenProjectDetails(item, `${path} / Item ${index + 1}`)
+        : [{ label: `${path} / Item ${index + 1}`, value: item }],
+    );
+  }
+  if (value && typeof value === "object") {
+    const entries = Object.entries(value);
+    if (entries.length === 0) return [{ label: path, value: "None" }];
+    return entries.flatMap(([key, nestedValue]) =>
+      flattenProjectDetails(
+        nestedValue,
+        `${path} / ${key.replace(/([A-Z])/g, " $1").replace(/_/g, " ")}`,
+      ),
+    );
+  }
+  return [{ label: path, value }];
+};
 
 const ProjectList = () => {
   const { user } = useAuth();
@@ -29,17 +56,6 @@ const ProjectList = () => {
 
   const { navbar, sidebar } = getNavbarAndSidebar();
 
-  const formatDate = (value) => {
-    if (!value) return "N/A";
-    if (typeof value?.toDate === "function") {
-      return value.toDate().toLocaleDateString();
-    }
-    if (value instanceof Date) {
-      return value.toLocaleDateString();
-    }
-    const parsed = new Date(value);
-    return Number.isNaN(parsed.getTime()) ? "N/A" : parsed.toLocaleDateString();
-  };
   const formatDateTime = (value) => {
     if (!value) return "N/A";
     if (typeof value?.toDate === "function") {
@@ -87,20 +103,15 @@ const ProjectList = () => {
       null
     );
   };
-  const getSubmittedAt = (project) =>
-    project?.submittedAt ||
-    project?.reportSubmittedAt ||
-    project?.report?.submittedAt ||
-    (String(getOperationalStatus(project) || "")
-      .trim()
-      .toLowerCase()
-      .startsWith("pending confirmation")
-      ? project?.report?.updatedAt ||
-        project?.updatedAt ||
-        project?.lastUpdated ||
-        project?.inspectionStartedAt ||
-        null
-      : null);
+  const getInspectionType = (project) =>
+    project?.selectedTechnique ||
+    project?.report?.general?.selectedTechnique ||
+    project?.inspectionTypeName ||
+    project?.report?.general?.inspectionTypeName ||
+    project?.inspectionTypeCode ||
+    project?.report?.general?.inspectionTypeCode ||
+    project?.reportTemplate ||
+    "N/A";
   const getPendingConfirmationSubmittedAt = (project) =>
     project?.report?.updatedAt ||
     project?.updatedAt ||
@@ -236,12 +247,27 @@ const ProjectList = () => {
   const [statusFilter, setStatusFilter] = useState("all");
   const [groupBy, setGroupBy] = useState(TABLE_GROUP_NONE);
   const [currentPage, setCurrentPage] = useState(1);
+  const [selectedProjectDetails, setSelectedProjectDetails] = useState(null);
   const itemsPerPage = 10;
   const persistedSubmissionIdsRef = useRef(new Set());
 
   useEffect(() => {
     setCurrentPage(1);
   }, [searchTerm, statusFilter, groupBy]);
+
+  useEffect(() => {
+    if (!selectedProjectDetails) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") setSelectedProjectDetails(null);
+    };
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [selectedProjectDetails]);
 
   useEffect(() => {
     const q = query(collection(db, "projects"));
@@ -298,6 +324,17 @@ const ProjectList = () => {
     }
 
     return "Planned";
+  };
+
+  const getReportViewCode = (project) => {
+    const reportViewMode = String(project?.reportViewMode || "").trim().toLowerCase();
+    const reportViewStatus = String(
+      project?.status || getOperationalStatus(project) || project?.report?.status || "",
+    ).trim().toLowerCase();
+    return reportViewMode === "external" ||
+      ["client review in progress", "report accepted", "report rejected"].includes(reportViewStatus)
+      ? "External"
+      : "Internal";
   };
 
   useEffect(() => {
@@ -538,6 +575,20 @@ const ProjectList = () => {
       Array.from(new Set(projects.map((project) => getOperationalStatus(project)).filter(Boolean))),
     [projects],
   );
+  const projectDetailRows = selectedProjectDetails
+    ? flattenProjectDetails(selectedProjectDetails)
+    : [];
+  const reportReturnObservation = selectedProjectDetails
+    ? selectedProjectDetails.reportReturnObservation ||
+      selectedProjectDetails.reportReturnNote ||
+      selectedProjectDetails.returnObservation ||
+      selectedProjectDetails.returnNote ||
+      selectedProjectDetails.internalReviewComment ||
+      selectedProjectDetails.externalFeedbackLatestMessage ||
+      selectedProjectDetails.report?.returnNote ||
+      selectedProjectDetails.report?.returnObservation ||
+      "No return observation recorded."
+    : "";
 
   return (
     <>
@@ -594,20 +645,15 @@ const ProjectList = () => {
       >
         
         <div className="table-scroll-region max-h-[calc(100vh-23rem)] min-h-[340px] overflow-auto">
-          <table className="w-full min-w-[1400px] text-left ">
+          <table className="w-full min-w-[1050px] text-left">
             <thead className="sticky top-0 z-20 bg-[#0b1326] shadow-sm shadow-black/50">
               <tr className="border-b border-slate-800/80 bg-[#0b1326]">
                 <th className="bg-[#0b1326] px-3 py-3.5 text-xs font-semibold text-slate-300 uppercase tracking-wider">S/N</th>
                 <th className="bg-[#0b1326] px-3 py-3.5 text-xs font-semibold text-slate-300 uppercase tracking-wider">Project Identity</th>
+                <th className="bg-[#0b1326] px-3 py-3.5 text-xs font-semibold text-slate-300 uppercase tracking-wider">Inspection Type</th>
                 <th className="bg-[#0b1326] px-3 py-3.5 text-xs font-semibold text-slate-300 uppercase tracking-wider">Client & Industry</th>
-                <th className="bg-[#0b1326] px-3 py-3.5 text-xs font-semibold text-slate-300 uppercase tracking-wider">Facility Location</th>
-                <th className="bg-[#0b1326] px-3 py-3.5 text-xs font-semibold text-slate-300 uppercase tracking-wider">Inspection Start Date</th>
-                <th className="bg-[#0b1326] px-3 py-3.5 text-xs font-semibold text-slate-300 uppercase tracking-wider">Inspection End Date</th>
                 <th className="bg-[#0b1326] px-3 py-3.5 text-xs font-semibold text-slate-300 uppercase tracking-wider">Operational Status</th>
                 <th className="bg-[#0b1326] px-3 py-3.5 text-xs font-semibold text-slate-300 uppercase tracking-wider">Inspection By</th>
-                <th className="bg-[#0b1326] px-3 py-3.5 text-xs font-semibold text-slate-300 uppercase tracking-wider">Report Acceptance/Rejection Date</th>
-                <th className="bg-[#0b1326] px-3 py-3.5 text-xs font-semibold text-slate-300 uppercase tracking-wider">Report Acceptance/Rejection By</th>
-                <th className="bg-[#0b1326] px-3 py-3.5 text-xs font-semibold text-slate-300 uppercase tracking-wider">Report View</th>
                 <th className="bg-[#0b1326] px-3 py-3.5 text-right text-xs font-semibold text-slate-300 uppercase tracking-wider">Administrative Actions</th>
               </tr>
             </thead>
@@ -617,7 +663,7 @@ const ProjectList = () => {
                   {groupBy !== TABLE_GROUP_NONE ? (
                     <tr className="bg-[#08101f]">
                       <td
-                        colSpan="12"
+                        colSpan="7"
                         className="px-3 py-3 text-xs font-bold uppercase tracking-wider text-orange-400"
                       >
                         {group.label} ({group.items.length})
@@ -626,12 +672,7 @@ const ProjectList = () => {
                   ) : null}
                           {group.items.map((project) => {
                             const operationalStatus = getOperationalStatus(project);
-                            const projectStartDate = getProjectStartDate(project);
-                            const projectEndDate = getProjectEndDate(project);
-                            const submittedAt = getSubmittedAt(project);
                             const inspectionBy = getInspectionBy(project);
-                            const decisionAt = getDecisionAt(project);
-                            const decisionBy = getDecisionBy(project);
                             const statusBadgeTheme = getOperationalStatusBadgeTheme(
                               operationalStatus,
                             );
@@ -641,21 +682,6 @@ const ProjectList = () => {
                             const isClientReviewInProgress =
                               String(operationalStatus || "").trim().toLowerCase() ===
                               "client review in progress";
-                            const normalizedReportViewMode = String(project?.reportViewMode || "")
-                              .trim()
-                              .toLowerCase();
-                            const normalizedReportViewStatus = String(
-                              project?.status || operationalStatus || project?.report?.status || "",
-                            )
-                              .trim()
-                              .toLowerCase();
-                            const reportViewCode =
-                              normalizedReportViewMode === "external" ||
-                              ["client review in progress", "report accepted", "report rejected"].includes(
-                                normalizedReportViewStatus,
-                              )
-                                ? "External"
-                                : "Internal";
                             return (
                         <tr key={project.id} className="group hover:bg-white/5 transition-colors">
                           <td className="px-3 py-4 text-sm font-semibold text-slate-300">
@@ -675,6 +701,11 @@ const ProjectList = () => {
                             </div>
                           </td>
                           <td className="px-3 py-4">
+                            <span className="inline-flex max-w-[200px] rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-semibold uppercase text-slate-200 whitespace-normal">
+                              {getInspectionType(project)}
+                            </span>
+                          </td>
+                          <td className="px-3 py-4">
                             <div className="flex items-center gap-2">
                               <Users size={14} className="text-slate-600" />
                               <div>
@@ -684,54 +715,28 @@ const ProjectList = () => {
                             </div>
                           </td>
                           <td className="px-3 py-4">
-                            <div className="flex items-center gap-2 text-slate-400">
-                              <MapPin size={14} className="text-orange-500/50" />
-                              <span className="text-xs font-medium">{project.locationName || project.location || "On-Shore Terminal"}</span>
-                            </div>
-                          </td>
-                          <td className="px-3 py-4">
-                            <div className="text-xs font-medium text-slate-300">
-                              {formatDateTime(projectStartDate)}
-                            </div>
-                          </td>
-                          <td className="px-3 py-4">
-                            <div className="text-xs font-medium text-slate-300">
-                              {projectEndDate ? formatDateTime(projectEndDate) : "Pending"}
-                            </div>
-                          </td>
-                          <td className="px-3 py-4">
                             <div className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold uppercase tracking-wide ${statusBadgeTheme.wrapper}`}>
                               <span className={`h-1.5 w-1.5 rounded-full ${statusBadgeTheme.dot}`}></span>
                               {operationalStatus}
                             </div>
                           </td>
-                          {/*<td className="px-3 py-4">
-                            <div className="text-xs font-medium text-slate-300">
-                              {formatDateTime(submittedAt)}
-                            </div>
-                          </td>*/}
                           <td className="px-3 py-4">
                             <div className="text-xs font-medium text-slate-300">
                               {inspectionBy}
                             </div>
                           </td>
-                          <td className="px-3 py-4">
-                            <div className="text-xs font-medium text-slate-300">
-                              {formatDateTime(decisionAt)}
-                            </div>
-                          </td>
-                          <td className="px-3 py-4">
-                            <div className="text-xs font-medium text-slate-300">
-                              {decisionBy}
-                            </div>
-                          </td>
-                          <td className="px-3 py-4">
-                            <div className="inline-flex min-w-10 items-center justify-center rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold uppercase tracking-wider text-white">
-                              {reportViewCode}
-                            </div>
-                          </td>
                           <td className="px-3 py-4 text-right">
-                            <div className="flex items-center justify-end gap-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
+                            <div className="flex items-center justify-end gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setSelectedProjectDetails(project)}
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs font-semibold text-slate-300 transition hover:border-sky-500/50 hover:text-sky-300"
+                                title="View Project Details"
+                                aria-label={`View details for ${project.projectName || project.projectId || "project"}`}
+                              >
+                                <Eye size={14} />
+                                Details
+                              </button>
                               {!isReportAccepted ? (
                                 <button 
                                   onClick={() => {
@@ -766,7 +771,6 @@ const ProjectList = () => {
                                 <ShieldAlert size={14} />
                               </button> 
                             </div>
-                            <MoreVertical size={16} className="text-slate-800 group-hover:hidden inline-block ml-auto" />
                           </td>
                         </tr>
                             );
@@ -857,6 +861,110 @@ const ProjectList = () => {
           )}
         </div>
       </ControlCenterTableShell>
+      {selectedProjectDetails && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setSelectedProjectDetails(null);
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="project-details-title"
+            className="flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl shadow-black/50"
+          >
+            <header className="flex items-start justify-between gap-4 border-b border-slate-800 px-6 py-5">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="rounded-xl border border-orange-500/30 bg-orange-500/10 p-3 text-orange-400">
+                  <Briefcase size={18} />
+                </div>
+                <div className="min-w-0">
+                  <h2 id="project-details-title" className="truncate text-lg font-bold text-white">
+                    {selectedProjectDetails.projectName || "Project Details"}
+                  </h2>
+                  <p className="mt-1 text-xs font-mono uppercase tracking-wide text-slate-400">
+                    {selectedProjectDetails.projectId || selectedProjectDetails.id || "No project ID"}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedProjectDetails(null)}
+                className="rounded-lg border border-slate-700 p-2 text-slate-400 transition hover:border-slate-500 hover:text-white"
+                aria-label="Close project details"
+              >
+                <X size={18} />
+              </button>
+            </header>
+
+            <div className="overflow-y-auto p-6">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {[
+                  { label: "Inspection Type", value: getInspectionType(selectedProjectDetails) },
+                  { label: "Report View", value: getReportViewCode(selectedProjectDetails) },
+                  { label: "Client", value: selectedProjectDetails.clientName || selectedProjectDetails.client || "N/A" },
+                  { label: "Facility Location", value: selectedProjectDetails.locationName || selectedProjectDetails.location || "N/A" },
+                  { label: "Operational Status", value: getOperationalStatus(selectedProjectDetails) },
+                  { label: "Inspection Start", value: formatDateTime(getProjectStartDate(selectedProjectDetails)) },
+                  { label: "Inspection End", value: formatDateTime(getProjectEndDate(selectedProjectDetails)) },
+                  { label: "Inspection By", value: getInspectionBy(selectedProjectDetails) },
+                  { label: "Decision Date", value: formatDateTime(getDecisionAt(selectedProjectDetails)) },
+                  { label: "Decision By", value: getDecisionBy(selectedProjectDetails) },
+                ].map((item) => (
+                  <div key={item.label} className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">{item.label}</p>
+                    <p className="mt-2 break-words text-sm font-medium text-slate-200">{item.value}</p>
+                  </div>
+                ))}
+              </div>
+
+              <section className="mt-5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-5">
+                <h3 className="text-xs font-bold uppercase tracking-[0.18em] text-amber-300">
+                  Report Return Observation
+                </h3>
+                <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-slate-100">
+                  {reportReturnObservation}
+                </p>
+              </section>
+
+              <section className="mt-6">
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <h3 className="text-sm font-bold uppercase tracking-wide text-white">All Project Details</h3>
+                  <span className="text-xs text-slate-500">{projectDetailRows.length} fields</span>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {projectDetailRows.map(({ label, value }, index) => {
+                    const displayValue = value instanceof Date
+                      ? formatDateTime(value)
+                      : typeof value === "boolean"
+                        ? value ? "Yes" : "No"
+                        : value === null || value === undefined || value === ""
+                          ? "N/A"
+                          : String(value);
+                    return (
+                      <div key={`${label}-${index}`} className="min-w-0 rounded-xl border border-slate-800 bg-slate-950/50 p-4">
+                        <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">{label}</p>
+                        <p className="mt-2 max-h-36 overflow-auto whitespace-pre-wrap break-words text-xs leading-5 text-slate-200">{displayValue}</p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            </div>
+
+            <footer className="flex justify-end border-t border-slate-800 px-6 py-4">
+              <button
+                type="button"
+                onClick={() => setSelectedProjectDetails(null)}
+                className="rounded-lg bg-orange-600 px-5 py-2.5 text-xs font-bold uppercase tracking-wide text-white transition hover:bg-orange-700"
+              >
+                Close
+              </button>
+            </footer>
+          </section>
+        </div>
+      )}
     </>
   );
 };

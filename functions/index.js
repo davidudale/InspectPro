@@ -1,14 +1,57 @@
 import { initializeApp } from "firebase-admin/app";
+import { getAuth } from "firebase-admin/auth";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { onRequest } from "firebase-functions/v2/https";
 import { onDocumentCreated, onDocumentUpdated } from "firebase-functions/v2/firestore";
 import logger from "firebase-functions/logger";
 import nodemailer from "nodemailer";
 import sgMail from "@sendgrid/mail";
+import chromium from "@sparticuz/chromium";
+import puppeteer from "puppeteer-core";
 
 initializeApp();
 
 const firestore = getFirestore();
+
+const isProjectReadableByUser = (project, user) => {
+  const role = String(user?.role || "").trim();
+  const globallyReadableRoles = new Set([
+    "Admin",
+    "Super_Admin",
+    "Manager",
+    "Internal_Reviewer",
+    "Lead Inspector",
+    "External_Reviewer",
+    "External Reviewer",
+  ]);
+  if (globallyReadableRoles.has(role) || String(user?.reviewerType || "").trim()) {
+    return true;
+  }
+
+  const assignedProjectFields = [
+    "inspectorId",
+    "supervisorId",
+    "externalReviewerId",
+    "externalReviewerId2",
+    "externalReviewerId3",
+    "externalReviewerId4",
+    "externalReviewerId5",
+    "externalReviewerId6",
+    "externalReviewerId7",
+    "externalReviewerId8",
+    "managerId",
+  ];
+  if (assignedProjectFields.some((field) => project?.[field] === user?.uid)) {
+    return true;
+  }
+
+  const projectClientId = String(project?.clientId || "");
+  const projectClientName = String(project?.clientName || project?.client || "");
+  return Boolean(
+    (user?.clientId && projectClientId && user.clientId === projectClientId) ||
+    (user?.clientName && projectClientName && user.clientName === projectClientName),
+  );
+};
 
 const {
   // Gmail SMTP credentials
@@ -848,5 +891,131 @@ export const notifyOnScheduleUpdatedEmail = onDocumentUpdated(
         equipmentId: after.equipmentId || "",
       },
     });
+  },
+);
+
+export const generatePecPdf = onRequest(
+  {
+    cors: [
+      "http://localhost:5173",
+      "http://127.0.0.1:5173",
+      "https://inspectpro-715dc.web.app",
+      "https://inspectpro-715dc.firebaseapp.com",
+    ],
+    timeoutSeconds: 120,
+    memory: "2GiB",
+    maxInstances: 2,
+  },
+  async (req, res) => {
+    let browser;
+    try {
+      if (req.method !== "POST") {
+        return res.status(405).send("POST required");
+      }
+
+      const authorization = String(req.headers.authorization || "");
+      const idToken = authorization.replace(/^Bearer\s+/i, "").trim();
+      if (!idToken) {
+        return res.status(401).send("Sign in to export this report.");
+      }
+
+      let decodedToken;
+      try {
+        decodedToken = await getAuth().verifyIdToken(idToken);
+      } catch {
+        return res.status(401).send("Your session has expired. Sign in again.");
+      }
+
+      const html = typeof req.body?.html === "string" ? req.body.html : "";
+      const projectId = String(req.body?.projectId || "").trim();
+      const requestedFileName = String(req.body?.fileName || "inspection-report");
+      if (!html || !projectId) {
+        return res.status(400).send("Report content and project ID are required.");
+      }
+      if (Buffer.byteLength(html, "utf8") > 8 * 1024 * 1024) {
+        return res.status(413).send("Report content is too large to export.");
+      }
+
+      let projectSnapshot = await firestore.collection("projects").doc(projectId).get();
+      if (!projectSnapshot.exists) {
+        const projectQuery = await firestore
+          .collection("projects")
+          .where("projectId", "==", projectId)
+          .limit(1)
+          .get();
+        projectSnapshot = projectQuery.docs[0] || null;
+      }
+      if (!projectSnapshot?.exists) {
+        return res.status(404).send("Project not found.");
+      }
+
+      const userSnapshot = await firestore.collection("users").doc(decodedToken.uid).get();
+      const userData = { ...(userSnapshot.data() || {}), uid: decodedToken.uid };
+      if (!isProjectReadableByUser(projectSnapshot.data() || {}, userData)) {
+        return res.status(403).send("You do not have access to this report.");
+      }
+
+      browser = await puppeteer.launch({
+        args: chromium.args,
+        defaultViewport: chromium.defaultViewport,
+        executablePath: await chromium.executablePath(),
+        headless: true,
+      });
+      const page = await browser.newPage();
+      await page.setJavaScriptEnabled(false);
+      await page.setRequestInterception(true);
+      page.on("request", (request) => {
+        let requestUrl;
+        try {
+          requestUrl = new URL(request.url());
+        } catch {
+          return request.abort();
+        }
+        const isInline = ["about:", "blob:", "data:"].includes(requestUrl.protocol);
+        const isFirebaseStorage =
+          requestUrl.protocol === "https:" &&
+          (requestUrl.hostname === "firebasestorage.googleapis.com" ||
+            requestUrl.hostname === "storage.googleapis.com" ||
+            requestUrl.hostname.endsWith(".firebasestorage.app"));
+        return isInline || isFirebaseStorage ? request.continue() : request.abort();
+      });
+      await page.emulateMediaType("print");
+      await page.setContent(html, { waitUntil: "networkidle0", timeout: 60000 });
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+        await Promise.all(
+          Array.from(document.images, (image) =>
+            image.decode().catch(() => undefined),
+          ),
+        );
+      });
+
+      const pdf = await page.pdf({
+        format: "A4",
+        printBackground: true,
+        preferCSSPageSize: true,
+      });
+      const safeFileName = requestedFileName
+        .replace(/\.pdf$/i, "")
+        .replace(/[^\w-]+/g, "_")
+        .replace(/^_+|_+$/g, "") || "inspection-report";
+      res.set({
+        "Content-Type": "application/pdf",
+        "Content-Disposition": `attachment; filename="${safeFileName}.pdf"`,
+        "Cache-Control": "private, no-store",
+      });
+      return res.status(200).send(pdf);
+    } catch (error) {
+      logger.error("PEC PDF generation failed.", error);
+      return res.status(500).send("Unable to generate the PDF. Please try again.");
+    } finally {
+      if (browser) {
+        try {
+          await browser.close();
+        } catch (error) {
+          logger.warn("Failed to close Chromium after PDF generation.", error);
+        }
+      }
+    }
   },
 );

@@ -49,6 +49,9 @@ body {
     rgba(249, 115, 22, 1)
   );
 }
+.writeup{
+  font-family: "Segoe UI", sans-serif;
+}
 
 @media print {
   body {

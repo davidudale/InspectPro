@@ -371,7 +371,13 @@ const Inspection360Summary = () => {
       if (role === "Lead Inspector") return String(project?.supervisorId || "").trim() === uid;
       if (role === "Inspector") return String(project?.inspectorId || "").trim() === uid;
       if (role === "External_Reviewer" || role === "External Reviewer") {
-        return matchesExternalReviewerProject(project, user);
+        const reportViewMode = String(project?.reportViewMode || "")
+          .trim()
+          .toLowerCase();
+        return (
+          reportViewMode === "external" &&
+          matchesExternalReviewerProject(project, user)
+        );
       }
       return false;
     });

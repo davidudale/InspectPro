@@ -203,6 +203,20 @@ const ReportReviewChecklist = () => {
     };
   };
 
+  const getIncompleteChecklistItems = (sourceChecklist, includeDecision = true) =>
+    CHECKLIST_SECTIONS.flatMap((section) => {
+      if (section.key === "approvalDecision") {
+        if (!includeDecision) return [];
+        return sourceChecklist[section.key]?.decision
+          ? []
+          : [`${section.title}: Select Accept report or Reject report with feedback`];
+      }
+      return section.items
+        .filter((item) => !sourceChecklist[section.key]?.itemChecks?.[item])
+        .map((item) => `${section.title}: ${item}`);
+    });
+  const incompleteChecklistItems = getIncompleteChecklistItems(checklist);
+
   const saveChecklistEntries = async (sectionKey = "", checklistState = checklist, summaryState = reviewSummary) => {
     if (!selectedProject || !user?.uid) {
       toast.error("Select a report before saving the checklist.");
@@ -252,10 +266,24 @@ const ReportReviewChecklist = () => {
   };
 
   const handleSaveChecklist = async () => {
+    const incompleteItems = getIncompleteChecklistItems(checklist);
+    if (incompleteItems.length) {
+      toast.error(
+        `Complete all required checklist items before saving. ${incompleteItems.length} item${incompleteItems.length === 1 ? "" : "s"} remaining.`,
+      );
+      return;
+    }
     await saveChecklistEntries();
   };
 
   const handleDecisionSelect = async (sectionKey, decisionLabel) => {
+    const incompleteItems = getIncompleteChecklistItems(checklist, false);
+    if (incompleteItems.length) {
+      toast.error(
+        `Complete all required checklist items before making an approval decision. ${incompleteItems.length} item${incompleteItems.length === 1 ? "" : "s"} remaining.`,
+      );
+      return;
+    }
     const nextChecklist = buildDecisionChecklistState(sectionKey, decisionLabel, checklist);
     setChecklist(nextChecklist);
     const nextSummary =
@@ -413,6 +441,15 @@ const ReportReviewChecklist = () => {
               </div>
             </div>
 
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/20 bg-amber-500/5 px-4 py-3 text-xs">
+              <span className="font-semibold text-amber-200">All checklist items are required before saving or deciding.</span>
+              <span className={incompleteChecklistItems.length ? "font-bold text-amber-300" : "font-bold text-emerald-300"}>
+                {incompleteChecklistItems.length
+                  ? `${incompleteChecklistItems.length} required item${incompleteChecklistItems.length === 1 ? "" : "s"} remaining`
+                  : "Checklist complete"}
+              </span>
+            </div>
+
             <div className="max-h-[calc(100vh-250px)] space-y-5 overflow-y-auto pr-1">
               {loadingChecklist ? (
                 <div className="rounded-2xl border border-slate-800 bg-slate-950/50 p-6 text-sm text-slate-400">
@@ -430,6 +467,7 @@ const ReportReviewChecklist = () => {
                           </div>
                           <div className="min-w-0 flex-1">
                             <h3 className="text-lg font-bold text-white">{section.title}</h3>
+                            <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-amber-300">Required</p>
                           </div>
                         </div>
 
@@ -461,7 +499,7 @@ const ReportReviewChecklist = () => {
                                       ? item.toLowerCase().includes("reject")
                                         ? "Rejecting..."
                                         : "Approving..."
-                                      : item}
+                                      : <>{item} <span className="text-rose-400" aria-label="required">*</span></>}
                                   </button>
                                 );
                               })}
@@ -484,7 +522,7 @@ const ReportReviewChecklist = () => {
                                   }
                                   className="mt-0.5 h-4 w-4 rounded border-slate-600 bg-slate-950 text-orange-500 focus:ring-orange-500"
                                 />
-                                <span>{item}</span>
+                                <span>{item} <span className="text-rose-400" aria-label="required">*</span></span>
                               </label>
                             ))
                           )}

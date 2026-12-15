@@ -1,7 +1,7 @@
 /* eslint-disable no-unused-vars */
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { db } from "../../../Auth/firebase";
+import { auth, db } from "../../../Auth/firebase";
 import {
   collection,
   doc,
@@ -38,47 +38,9 @@ import {
   flushOfflineImageUploads,
 } from "../../../../utils/offlineUploadQueue";
 import { useAuth } from "../../../Auth/AuthContext";
-import html2pdf from "html2pdf.js";
-
-const replaceOklchColors = (value) =>
-  value.replace(
-    /oklch\(\s*([\d.]+%?)\s+([\d.]+)\s+([\d.]+)(deg|turn|rad)?(?:\s*\/\s*([\d.]+%?))?\s*\)/gi,
-    (_match, lightnessValue, chromaValue, hueValue, hueUnit = "deg", alphaValue) => {
-      const lightness = lightnessValue.endsWith("%")
-        ? parseFloat(lightnessValue) / 100
-        : parseFloat(lightnessValue);
-      const chroma = parseFloat(chromaValue);
-      const rawHue = parseFloat(hueValue);
-      const hue = ((
-        hueUnit === "turn"
-          ? rawHue * 360
-          : hueUnit === "rad"
-            ? (rawHue * 180) / Math.PI
-            : rawHue
-      ) * Math.PI) / 180;
-      const a = chroma * Math.cos(hue);
-      const b = chroma * Math.sin(hue);
-      const l = (lightness + 0.3963377774 * a + 0.2158037573 * b) ** 3;
-      const m = (lightness - 0.1055613458 * a - 0.0638541728 * b) ** 3;
-      const s = (lightness - 0.0894841775 * a - 1.291485548 * b) ** 3;
-      const toSrgb = (channel) => {
-        const linear = Math.max(0, Math.min(1, channel));
-        const encoded = linear <= 0.0031308
-          ? 12.92 * linear
-          : 1.055 * linear ** (1 / 2.4) - 0.055;
-        return Math.round(encoded * 255);
-      };
-      const red = toSrgb(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s);
-      const green = toSrgb(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s);
-      const blue = toSrgb(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s);
-      const alpha = alphaValue
-        ? parseFloat(alphaValue) / (alphaValue.endsWith("%") ? 100 : 1)
-        : null;
-      return alpha === null
-        ? `rgb(${red}, ${green}, ${blue})`
-        : `rgba(${red}, ${green}, ${blue}, ${alpha})`;
-    }
-  );
+const PEC_PDF_FUNCTION_URL =
+  import.meta.env.VITE_PEC_PDF_FUNCTION_URL ||
+  "https://us-central1-inspectpro-715dc.cloudfunctions.net/generatePecPdf";
 
 const PIPE_COMPONENT_OPTIONS = [
   "Straight Pipe Runs, Expansion Joints, including where Pipe Rests on Supports",
@@ -475,7 +437,7 @@ const fetchLocationLogoFromDirectory = async ({
           (clientId && d?.clientId === clientId) ||
           (clientName &&
             String(d?.clientName || "").trim().toLowerCase() ===
-              String(clientName || "").trim().toLowerCase()),
+            String(clientName || "").trim().toLowerCase()),
       ) || docs[0];
     return matched?.logo || "";
   } catch {
@@ -732,7 +694,7 @@ const PecReport = ({
           : prev.pipeSupports,
       specialConsiderations:
         reportDataProp.specialConsiderations &&
-        reportDataProp.specialConsiderations.length
+          reportDataProp.specialConsiderations.length
           ? reportDataProp.specialConsiderations
           : prev.specialConsiderations,
       signoff: { ...prev.signoff, ...(reportDataProp.signoff || {}) },
@@ -789,9 +751,9 @@ const PecReport = ({
         ? ManagerNavbar
         : user?.role === "Internal_Reviewer"
           ? InternalReviewerNavbar
-        : isSupervisorRole
-          ? SupervisorNavbar
-          : InspectorNavbar;
+          : isSupervisorRole
+            ? SupervisorNavbar
+            : InspectorNavbar;
   const Sidebar =
     user?.role === "Admin"
       ? AdminSidebar
@@ -799,9 +761,9 @@ const PecReport = ({
         ? ManagerSidebar
         : user?.role === "Internal_Reviewer"
           ? InternalReviewerSidebar
-        : isSupervisorRole
-          ? SupervisorSidebar
-          : InspectorSidebar;
+          : isSupervisorRole
+            ? SupervisorSidebar
+            : InspectorSidebar;
 
   useEffect(() => {
     const initializeFromPrefill = async () => {
@@ -1087,10 +1049,10 @@ const PecReport = ({
           const data = snap.data() || {};
           setCompanyLogo(
             data.logo ||
-              data.companyLogo ||
-              data.companyLogoUrl ||
-              data.image ||
-              "",
+            data.companyLogo ||
+            data.companyLogoUrl ||
+            data.image ||
+            "",
           );
         }
       } catch (error) {
@@ -1139,8 +1101,8 @@ const PecReport = ({
               rowIndex === null
                 ? rows
                 : rows.map((row, index) =>
-                    index === rowIndex ? { ...row, [field]: value } : row,
-                  ),
+                  index === rowIndex ? { ...row, [field]: value } : row,
+                ),
             ...(rowIndex === null ? { [field]: value } : {}),
           },
         },
@@ -2357,19 +2319,19 @@ const PecReport = ({
       utm: prev.utm.map((g) =>
         g.id === groupId
           ? {
-              ...g,
-              points: [
-                ...g.points,
-                {
-                  id: `${Date.now()}-${groupId}-${g.points.length + 1}`,
-                  point: g.points.length + 1,
-                  nominal: "",
-                  add: "",
-                  min: "",
-                  observation: "",
-                },
-              ],
-            }
+            ...g,
+            points: [
+              ...g.points,
+              {
+                id: `${Date.now()}-${groupId}-${g.points.length + 1}`,
+                point: g.points.length + 1,
+                nominal: "",
+                add: "",
+                min: "",
+                observation: "",
+              },
+            ],
+          }
           : g,
       ),
     }));
@@ -2392,11 +2354,11 @@ const PecReport = ({
       utm: prev.utm.map((g) =>
         g.id === groupId
           ? {
-              ...g,
-              points: g.points.map((p) =>
-                p.id === pointId ? { ...p, [field]: value } : p,
-              ),
-            }
+            ...g,
+            points: g.points.map((p) =>
+              p.id === pointId ? { ...p, [field]: value } : p,
+            ),
+          }
           : g,
       ),
     }));
@@ -2413,94 +2375,94 @@ const PecReport = ({
     const s = reportData?.signoff || {};
     const observations = Array.isArray(reportData?.observations)
       ? reportData.observations.map((obs, idx) => ({
-          id: asText(obs?.id || `${Date.now()}-${idx}`),
-          title: asText(obs?.title),
-          refSn: asText(obs?.refSn),
-          equipmentId: asText(obs?.equipmentId),
-          equipmentDescription: asText(obs?.equipmentDescription),
-          pageNo: asText(obs?.pageNo),
-          description: asText(obs?.description),
-          photo: asText(obs?.photo),
-          photoNote: asText(obs?.photoNote),
-        }))
+        id: asText(obs?.id || `${Date.now()}-${idx}`),
+        title: asText(obs?.title),
+        refSn: asText(obs?.refSn),
+        equipmentId: asText(obs?.equipmentId),
+        equipmentDescription: asText(obs?.equipmentDescription),
+        pageNo: asText(obs?.pageNo),
+        description: asText(obs?.description),
+        photo: asText(obs?.photo),
+        photoNote: asText(obs?.photoNote),
+      }))
       : [];
     const checklist = Array.isArray(reportData?.checklist)
       ? reportData.checklist.map((item, idx) => ({
-          id: asText(item?.id || `${Date.now()}-checklist-${idx}`),
-          equipmentId: asText(item?.equipmentId),
-          equipmentDescription: asText(item?.equipmentDescription),
-          anomaly: asText(item?.anomaly || "No"),
-          pageNo: asText(item?.pageNo),
-          photo: asText(item?.photo),
-          photoNote: asText(item?.photoNote),
-          photos: Array.isArray(item?.photos)
-            ? item.photos.map((entry, photoIdx) => ({
-                id: asText(entry?.id || `${Date.now()}-checklist-photo-${photoIdx}`),
-                url: asText(entry?.url || entry?.photo),
-                note: asText(entry?.note),
-              }))
-            : [],
-        }))
+        id: asText(item?.id || `${Date.now()}-checklist-${idx}`),
+        equipmentId: asText(item?.equipmentId),
+        equipmentDescription: asText(item?.equipmentDescription),
+        anomaly: asText(item?.anomaly || "No"),
+        pageNo: asText(item?.pageNo),
+        photo: asText(item?.photo),
+        photoNote: asText(item?.photoNote),
+        photos: Array.isArray(item?.photos)
+          ? item.photos.map((entry, photoIdx) => ({
+            id: asText(entry?.id || `${Date.now()}-checklist-photo-${photoIdx}`),
+            url: asText(entry?.url || entry?.photo),
+            note: asText(entry?.note),
+          }))
+          : [],
+      }))
       : [];
     const pipeSupports = Array.isArray(reportData?.pipeSupports)
       ? reportData.pipeSupports.map((item, idx) => ({
-          id: asText(item?.id || `${Date.now()}-support-${idx}`),
-          equipmentDescription: asText(item?.equipmentDescription),
-          anomaly: asText(item?.anomaly || "N/A."),
-          pageNo: asText(item?.pageNo),
-          photo: asText(item?.photo),
-          photoNote: asText(item?.photoNote),
-          photos: Array.isArray(item?.photos)
-            ? item.photos.map((entry, photoIdx) => ({
-                id: asText(entry?.id || `${Date.now()}-support-photo-${photoIdx}`),
-                url: asText(entry?.url || entry?.photo),
-                note: asText(entry?.note),
-              }))
-            : [],
-        }))
+        id: asText(item?.id || `${Date.now()}-support-${idx}`),
+        equipmentDescription: asText(item?.equipmentDescription),
+        anomaly: asText(item?.anomaly || "N/A."),
+        pageNo: asText(item?.pageNo),
+        photo: asText(item?.photo),
+        photoNote: asText(item?.photoNote),
+        photos: Array.isArray(item?.photos)
+          ? item.photos.map((entry, photoIdx) => ({
+            id: asText(entry?.id || `${Date.now()}-support-photo-${photoIdx}`),
+            url: asText(entry?.url || entry?.photo),
+            note: asText(entry?.note),
+          }))
+          : [],
+      }))
       : [];
     const specialConsiderations = Array.isArray(reportData?.specialConsiderations)
       ? reportData.specialConsiderations.map((item, idx) => ({
-          id: asText(item?.id || `${Date.now()}-special-${idx}`),
-          equipmentDescription: asText(item?.equipmentDescription),
-          anomaly: asText(item?.anomaly || "N/A."),
-          pageNo: asText(item?.pageNo || "NA"),
-          photo: asText(item?.photo),
-          photoNote: asText(item?.photoNote),
-          photos: Array.isArray(item?.photos)
-            ? item.photos.map((entry, photoIdx) => ({
-                id: asText(entry?.id || `${Date.now()}-special-photo-${photoIdx}`),
-                url: asText(entry?.url || entry?.photo),
-                note: asText(entry?.note),
-              }))
-            : [],
-        }))
+        id: asText(item?.id || `${Date.now()}-special-${idx}`),
+        equipmentDescription: asText(item?.equipmentDescription),
+        anomaly: asText(item?.anomaly || "N/A."),
+        pageNo: asText(item?.pageNo || "NA"),
+        photo: asText(item?.photo),
+        photoNote: asText(item?.photoNote),
+        photos: Array.isArray(item?.photos)
+          ? item.photos.map((entry, photoIdx) => ({
+            id: asText(entry?.id || `${Date.now()}-special-photo-${photoIdx}`),
+            url: asText(entry?.url || entry?.photo),
+            note: asText(entry?.note),
+          }))
+          : [],
+      }))
       : [];
     const utm = Array.isArray(reportData?.utm)
       ? reportData.utm.map((group, gIdx) => ({
-          id: asText(group?.id || `G-${gIdx + 1}`),
-          tieIn: asText(group?.tieIn || `G-${gIdx + 1}`),
-          points: Array.isArray(group?.points)
-            ? group.points.map((p, pIdx) => ({
-                id: asText(p?.id || `${Date.now()}-${gIdx}-${pIdx}`),
-                point:
-                  typeof p?.point === "number" && Number.isFinite(p.point)
-                    ? p.point
-                    : pIdx + 1,
-                nominal: asText(p?.nominal),
-                add: asText(p?.add),
-                min: asText(p?.min),
-                observation: asText(p?.observation),
-              }))
-            : [],
-        }))
+        id: asText(group?.id || `G-${gIdx + 1}`),
+        tieIn: asText(group?.tieIn || `G-${gIdx + 1}`),
+        points: Array.isArray(group?.points)
+          ? group.points.map((p, pIdx) => ({
+            id: asText(p?.id || `${Date.now()}-${gIdx}-${pIdx}`),
+            point:
+              typeof p?.point === "number" && Number.isFinite(p.point)
+                ? p.point
+                : pIdx + 1,
+            nominal: asText(p?.nominal),
+            add: asText(p?.add),
+            min: asText(p?.min),
+            observation: asText(p?.observation),
+          }))
+          : [],
+      }))
       : [];
     const customSections = Array.isArray(reportData?.customSections)
       ? reportData.customSections.map((section, idx) => ({
-          id: asText(section?.id || `${Date.now()}-${idx}`),
-          title: asText(section?.title),
-          content: asText(section?.content),
-        }))
+        id: asText(section?.id || `${Date.now()}-${idx}`),
+        title: asText(section?.title),
+        content: asText(section?.content),
+      }))
       : [];
 
     return {
@@ -2655,20 +2617,20 @@ const PecReport = ({
         },
         customPipeComponents: Array.isArray(g.customPipeComponents)
           ? g.customPipeComponents
-              .map((item) => asText(item))
-              .filter(Boolean)
+            .map((item) => asText(item))
+            .filter(Boolean)
           : [],
         customPipeSupports: Array.isArray(g.customPipeSupports)
           ? g.customPipeSupports
-              .map((item) => asText(item))
-              .filter(Boolean)
+            .map((item) => asText(item))
+            .filter(Boolean)
           : [],
         customSpecialConsiderations: Array.isArray(
           g.customSpecialConsiderations,
         )
           ? g.customSpecialConsiderations
-              .map((item) => asText(item))
-              .filter(Boolean)
+            .map((item) => asText(item))
+            .filter(Boolean)
           : [],
         diagramImage: asText(g.diagramImage),
         diagramImageNote: asText(g.diagramImageNote),
@@ -2821,9 +2783,9 @@ const PecReport = ({
       );
 
       setReportData((prev) => ({ ...prev, status: saveStatus }));
-      toast.success("Ultrasonic Thickness report saved.");
+      toast.success("Report saved.");
     } catch (error) {
-      toast.error(getToastErrorMessage(error, "Unable to save the ultrasonic thickness report."));
+      toast.error(getToastErrorMessage(error, "Unable to save the Report report."));
     } finally {
       setIsSaving(false);
     }
@@ -2922,9 +2884,8 @@ const PecReport = ({
       <div className="flex flex-1">
         {!hideControls && <Sidebar />}
         <main
-          className={`flex-1 p-4 sm:p-6 lg:p-8 bg-[radial-gradient(circle_at_top_right,_var(--tw-gradient-stops))] from-slate-900/50 via-slate-950 to-slate-950 ${
-            hideControls ? "" : "ml-16 lg:ml-64"
-          }`}
+          className={`flex-1 p-4 sm:p-6 lg:p-8 bg-[radial-gradient(circle_at_top_right,_var(--tw-gradient-stops))] from-slate-900/50 via-slate-950 to-slate-950 ${hideControls ? "" : "ml-16 lg:ml-64"
+            }`}
         >
           <div className="max-w-5xl mx-auto">
             <header className="flex justify-between items-center mb-8 bg-slate-900/40 p-6 rounded-sm border border-slate-800">
@@ -2999,7 +2960,7 @@ const PecReport = ({
 
 
 
-              {/* <section className="space-y-4">
+               <section className="space-y-4">
                 <h2 className="text-xs font-bold uppercase tracking-[0.3em] text-slate-300">
                   Inspection Standard / Criteria
                 </h2>
@@ -3037,7 +2998,7 @@ const PecReport = ({
                     ),
                   )}
                 </div>
-              </section>*/}
+              </section>
 
               <section className="space-y-4" id="toc-introduction">
                 <h2 className="text-xs font-bold uppercase tracking-[0.3em] bg-slate-900">
@@ -3116,7 +3077,7 @@ const PecReport = ({
                   />
                 </div>
               </section>
-<section className="space-y-4">
+              <section className="space-y-4">
                 <h2 className="text-xs font-bold uppercase tracking-[0.3em] text-slate-300">
                   Reference Documents / Work Instruction
                 </h2>
@@ -3158,7 +3119,7 @@ const PecReport = ({
                     onChange={(v) => handleChange("inspection", "findings", v)}
                     required
                   />
-                  
+
                 </div>
               </section>
 
@@ -3196,9 +3157,9 @@ const PecReport = ({
                             </button>
                           )}
                         </div>
-                         
+
                       </div>
-                      
+
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="flex flex-col gap-2">
                           <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
@@ -3930,61 +3891,61 @@ const PecReport = ({
                   <div className="space-y-2">
                     <div className="flex items-center justify-between"><h3 className="text-[10px] font-bold uppercase tracking-widest text-orange-400">Measurement Details</h3><button type="button" onClick={() => addScanSummaryRow("measurementDetails")} className="rounded-sm border border-orange-500 px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-orange-300">Add More</button></div>
                     <div className="overflow-x-auto">
-                    <table className="w-full min-w-[900px] table-fixed border-collapse text-xs text-slate-100">
-                      <thead className="bg-slate-700 text-white">
-                        <tr>
-                          <th className="w-[7%] border border-slate-500 p-2">SN</th>
-                          <th className="w-[14%] border border-slate-500 p-2">Zone No.</th>
-                          <th className="w-[27%] border border-slate-500 p-2">Component</th>
-                          <th className="w-[14%] border border-slate-500 p-2">Component Size (dia)</th>
-                          <th className="w-[18%] border border-slate-500 p-2">Number of Scan Measurements</th>
-                          <th className="w-[12%] border border-slate-500 p-2">Anomaly No.</th>
-                          <th className="w-[8%] border border-slate-500 p-2">Action</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {(reportData.general?.scanSummary?.measurementDetails || PEC_SCAN_MEASUREMENT_DEFAULTS).map((row, index) => (
-                          <tr key={`scan-measurement-${index}`}>
-                            <td className="border border-slate-700 p-2 text-center">{index + 1}</td>
-                            {[["zoneNo", "Zone number"], ["component", "Component"], ["componentSize", "Component size"], ["scanMeasurements", "Number of scan measurements"], ["anomalyNo", "Anomaly number"]].map(([field, label]) => (
-                              <td key={field} className="border border-slate-700 p-1"><input value={row[field] || ""} onChange={(event) => updateScanSummaryRow("measurementDetails", index, field, event.target.value)} aria-label={`${label}, row ${index + 1}`} className="w-full rounded border border-slate-700 bg-slate-950 px-2 py-2 text-slate-100 outline-none focus:border-orange-500" /></td>
-                            ))}
-                            <td className="border border-slate-700 p-1 text-center">{index > 0 ? <button type="button" onClick={() => removeScanSummaryRow("measurementDetails", index)} className="text-[10px] font-bold uppercase text-red-400">Remove</button> : <span className="text-slate-500">-</span>}</td>
+                      <table className="w-full min-w-[900px] table-fixed border-collapse text-xs text-slate-100">
+                        <thead className="bg-slate-700 text-white">
+                          <tr>
+                            <th className="w-[7%] border border-slate-500 p-2">SN</th>
+                            <th className="w-[14%] border border-slate-500 p-2">Zone No.</th>
+                            <th className="w-[27%] border border-slate-500 p-2">Component</th>
+                            <th className="w-[14%] border border-slate-500 p-2">Component Size (dia)</th>
+                            <th className="w-[18%] border border-slate-500 p-2">Number of Scan Measurements</th>
+                            <th className="w-[12%] border border-slate-500 p-2">Anomaly No.</th>
+                            <th className="w-[8%] border border-slate-500 p-2">Action</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                        </thead>
+                        <tbody>
+                          {(reportData.general?.scanSummary?.measurementDetails || PEC_SCAN_MEASUREMENT_DEFAULTS).map((row, index) => (
+                            <tr key={`scan-measurement-${index}`}>
+                              <td className="border border-slate-700 p-2 text-center">{index + 1}</td>
+                              {[["zoneNo", "Zone number"], ["component", "Component"], ["componentSize", "Component size"], ["scanMeasurements", "Number of scan measurements"], ["anomalyNo", "Anomaly number"]].map(([field, label]) => (
+                                <td key={field} className="border border-slate-700 p-1"><input value={row[field] || ""} onChange={(event) => updateScanSummaryRow("measurementDetails", index, field, event.target.value)} aria-label={`${label}, row ${index + 1}`} className="w-full rounded border border-slate-700 bg-slate-950 px-2 py-2 text-slate-100 outline-none focus:border-orange-500" /></td>
+                              ))}
+                              <td className="border border-slate-700 p-1 text-center">{index > 0 ? <button type="button" onClick={() => removeScanSummaryRow("measurementDetails", index)} className="text-[10px] font-bold uppercase text-red-400">Remove</button> : <span className="text-slate-500">-</span>}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
                   <div className="space-y-2">
                     <div className="flex items-center justify-between"><h3 className="text-[10px] font-bold uppercase tracking-widest text-orange-400">Scan Details</h3><button type="button" onClick={() => addScanSummaryRow("scanDetails")} className="rounded-sm border border-orange-500 px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-orange-300">Add More</button></div>
                     <div className="overflow-x-auto">
-                    <table className="w-full min-w-[1500px] table-fixed border-collapse text-[10px] text-slate-100">
-                      <thead className="bg-slate-700 text-white">
-                        <tr>
-                          <th rowSpan={2} className="border border-slate-500 p-2">Zone Number</th>
-                          <th colSpan={2} className="border border-slate-500 p-2">Scan Area</th>
-                          <th colSpan={2} className="border border-slate-500 p-2">Min. Wall Thickness Location</th>
-                          {["Nominal THK", "Corrosion Allowance (mm)", "Min. Wall THK (mm)", "Max. Wall THK (mm)", "Avg. THK (mm)", "Diminution", "% Diminution", "Result"].map((label) => <th key={label} rowSpan={2} className="border border-slate-500 p-2">{label}</th>)}
-                          <th rowSpan={2} className="border border-slate-500 p-2">Action</th>
-                        </tr>
-                        <tr>
-                          {["Axial Size (mm)", "Circ. Size (mm)", "Axial Location (mm)", "Circ. Location (mm)"].map((label) => <th key={label} className="border border-slate-500 p-2">{label}</th>)}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {(reportData.general?.scanSummary?.scanDetails || PEC_SCAN_DETAIL_DEFAULTS).map((row, index) => (
-                          <tr key={`scan-detail-${index}`}>
-                            {[["zoneNumber", "Zone number"], ["axialSize", "Axial size"], ["circumferentialSize", "Circumferential size"], ["axialLocation", "Axial location"], ["circumferentialLocation", "Circumferential location"], ["nominalThickness", "Nominal thickness"], ["corrosionAllowance", "Corrosion allowance"], ["minWallThickness", "Minimum wall thickness"], ["maxWallThickness", "Maximum wall thickness"], ["averageThickness", "Average thickness"], ["diminution", "Diminution"], ["percentDiminution", "Percent diminution"]].map(([field, label]) => (
-                              <td key={field} className={`border border-slate-700 p-1 ${["minWallThickness", "maxWallThickness", "averageThickness"].includes(field) ? "bg-emerald-900/40" : ""}`}><input value={row[field] || ""} onChange={(event) => updateScanSummaryRow("scanDetails", index, field, event.target.value)} aria-label={`${label}, row ${index + 1}`} className="w-full min-w-16 rounded border border-slate-700 bg-slate-950 px-1 py-2 text-slate-100 outline-none focus:border-orange-500" /></td>
-                            ))}
-                            <td className="border border-slate-700 p-1"><select value={row.result || "Reject"} onChange={(event) => updateScanSummaryRow("scanDetails", index, "result", event.target.value)} aria-label={`Result, row ${index + 1}`} className="w-full rounded border border-slate-700 bg-slate-950 px-1 py-2 text-slate-100"><option>Reject</option><option>Accept</option></select></td>
-                            <td className="border border-slate-700 p-1 text-center">{index > 0 ? <button type="button" onClick={() => removeScanSummaryRow("scanDetails", index)} className="text-[10px] font-bold uppercase text-red-400">Remove</button> : <span className="text-slate-500">-</span>}</td>
+                      <table className="w-full min-w-[1500px] table-fixed border-collapse text-[10px] text-slate-100">
+                        <thead className="bg-slate-700 text-white">
+                          <tr>
+                            <th rowSpan={2} className="border border-slate-500 p-2">Zone Number</th>
+                            <th colSpan={2} className="border border-slate-500 p-2">Scan Area</th>
+                            <th colSpan={2} className="border border-slate-500 p-2">Min. Wall Thickness Location</th>
+                            {["Nominal THK", "Corrosion Allowance (mm)", "Min. Wall THK (mm)", "Max. Wall THK (mm)", "Avg. THK (mm)", "Diminution", "% Diminution", "Result"].map((label) => <th key={label} rowSpan={2} className="border border-slate-500 p-2">{label}</th>)}
+                            <th rowSpan={2} className="border border-slate-500 p-2">Action</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                          <tr>
+                            {["Axial Size (mm)", "Circ. Size (mm)", "Axial Location (mm)", "Circ. Location (mm)"].map((label) => <th key={label} className="border border-slate-500 p-2">{label}</th>)}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(reportData.general?.scanSummary?.scanDetails || PEC_SCAN_DETAIL_DEFAULTS).map((row, index) => (
+                            <tr key={`scan-detail-${index}`}>
+                              {[["zoneNumber", "Zone number"], ["axialSize", "Axial size"], ["circumferentialSize", "Circumferential size"], ["axialLocation", "Axial location"], ["circumferentialLocation", "Circumferential location"], ["nominalThickness", "Nominal thickness"], ["corrosionAllowance", "Corrosion allowance"], ["minWallThickness", "Minimum wall thickness"], ["maxWallThickness", "Maximum wall thickness"], ["averageThickness", "Average thickness"], ["diminution", "Diminution"], ["percentDiminution", "Percent diminution"]].map(([field, label]) => (
+                                <td key={field} className={`border border-slate-700 p-1 ${["minWallThickness", "maxWallThickness", "averageThickness"].includes(field) ? "bg-emerald-900/40" : ""}`}><input value={row[field] || ""} onChange={(event) => updateScanSummaryRow("scanDetails", index, field, event.target.value)} aria-label={`${label}, row ${index + 1}`} className="w-full min-w-16 rounded border border-slate-700 bg-slate-950 px-1 py-2 text-slate-100 outline-none focus:border-orange-500" /></td>
+                              ))}
+                              <td className="border border-slate-700 p-1"><select value={row.result || "Reject"} onChange={(event) => updateScanSummaryRow("scanDetails", index, "result", event.target.value)} aria-label={`Result, row ${index + 1}`} className="w-full rounded border border-slate-700 bg-slate-950 px-1 py-2 text-slate-100"><option>Reject</option><option>Accept</option></select></td>
+                              <td className="border border-slate-700 p-1 text-center">{index > 0 ? <button type="button" onClick={() => removeScanSummaryRow("scanDetails", index)} className="text-[10px] font-bold uppercase text-red-400">Remove</button> : <span className="text-slate-500">-</span>}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
                 </div>
               </section>
@@ -4558,6 +4519,10 @@ export const PecWebView = ({
       toast.error("Report content is not ready for PDF export.");
       return;
     }
+    if (!auth.currentUser) {
+      toast.error("Sign in before exporting this report.");
+      return;
+    }
 
     setIsDownloadingPdf(true);
     try {
@@ -4572,7 +4537,7 @@ export const PecWebView = ({
         reportImages.map(async (image) => {
           if (image.complete) {
             if (typeof image.decode === "function") {
-              await image.decode().catch(() => {});
+              await image.decode().catch(() => { });
             }
             return;
           }
@@ -4593,62 +4558,63 @@ export const PecWebView = ({
         .trim()
         .replace(/[^\w-]+/g, "_")
         .replace(/^_+|_+$/g, "");
-
-      await html2pdf()
-        .set({
-          margin: 0,
-          filename: `${safeFileBase || "inspection-report"}.pdf`,
-          image: { type: "jpeg", quality: 0.9 },
-          html2canvas: {
-            // A full report captured at 2x can exceed browser canvas memory limits.
-            scale: 1,
-            useCORS: true,
-            backgroundColor: "#ffffff",
-            scrollX: 0,
-            scrollY: 0,
-            onclone: (clonedDocument) => {
-              const sanitizeStyle = (style) => {
-                Array.from(style).forEach((property) => {
-                  const currentValue = style.getPropertyValue(property);
-                  if (currentValue.includes("oklch(")) {
-                    style.setProperty(
-                      property,
-                      replaceOklchColors(currentValue),
-                      style.getPropertyPriority(property)
-                    );
-                  }
-                });
-              };
-              const sanitizeRules = (rules) => {
-                Array.from(rules).forEach((rule) => {
-                  if (rule.style) sanitizeStyle(rule.style);
-                  if (rule.cssRules) sanitizeRules(rule.cssRules);
-                });
-              };
-
-              Array.from(clonedDocument.styleSheets).forEach((styleSheet) => {
-                try {
-                  sanitizeRules(styleSheet.cssRules);
-                } catch {
-                  // Cross-origin stylesheets cannot be inspected from the cloned page.
-                }
-              });
-              clonedDocument
-                .querySelectorAll("[style]")
-                .forEach((element) => sanitizeStyle(element.style));
-            },
-          },
-          jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-          pagebreak: {
-            mode: ["css", "legacy"],
-            avoid: [".split-block", ".pdf-avoid-break"],
-          },
+      const stylesheetText = Array.from(document.styleSheets)
+        .map((styleSheet) => {
+          try {
+            return Array.from(styleSheet.cssRules, (rule) => rule.cssText).join("\n");
+          } catch {
+            return "";
+          }
         })
-        .from(reportRootRef.current)
-        .save();
+        .filter(Boolean)
+        .join("\n");
+      const html = `<!doctype html>
+        <html>
+          <head>
+            <meta charset="utf-8" />
+            <style>${stylesheetText}</style>
+            <style>
+              @page { size: A4; margin: 0; }
+              html, body { margin: 0; padding: 0; background: #fff; }
+              body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            </style>
+          </head>
+          <body><div class="pdf-export">${reportRootRef.current.outerHTML}</div></body>
+        </html>`;
+      const token = await auth.currentUser.getIdToken();
+      const response = await fetch(PEC_PDF_FUNCTION_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          html,
+          projectId:
+            reportData?.reportId ||
+            reportData?.general?.projectDocId ||
+            reportData?.general?.projectId ||
+            "",
+          fileName: safeFileBase || "inspection-report",
+        }),
+      });
+      if (!response.ok) {
+        const message = await response.text();
+        throw new Error(message || "The server could not generate the PDF.");
+      }
+
+      const pdfBlob = await response.blob();
+      const downloadUrl = URL.createObjectURL(pdfBlob);
+      const downloadLink = document.createElement("a");
+      downloadLink.href = downloadUrl;
+      downloadLink.download = `${safeFileBase || "inspection-report"}.pdf`;
+      document.body.appendChild(downloadLink);
+      downloadLink.click();
+      downloadLink.remove();
+      window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
     } catch (error) {
       console.error("PDF export failed:", error);
-      toast.error("Unable to download the PDF.");
+      toast.error(error?.message || "Unable to download the PDF.");
     } finally {
       setIsPdfExportMode(false);
       setIsDownloadingPdf(false);
@@ -4670,11 +4636,19 @@ export const PecWebView = ({
                 <div className="h-8 w-20 border border-slate-300 bg-slate-100" />
               )}
             </div>
-            <div className="h-16 flex items-center justify-center px-4 text-[10px] font-semibold uppercase tracking-[0.18em] text-black text-center leading-tight">
-              {reportData?.general?.inspectionTypeName ||
-                reportData?.general?.inspectionTypeCode ||
-                reportData?.general?.inspectionType ||
-                "Visuals for Existing Piping and Structural Tie-In Locations"}
+
+            <div className="flex items-center justify-center">
+              {resolvedLocationLogo ? (
+                <img
+                  src={resolvedLocationLogo}
+                  alt={
+                    reportData?.general?.platform
+                      ? `${reportData.general.platform} location`
+                      : "Location"
+                  }
+                  className="h-12 w-auto max-w-[140px] object-contain"
+                />
+              ) : null}
             </div>
             <div className="h-16 border-l border-slate-300 flex items-center justify-center">
               {resolvedCompanyLogo ? (
@@ -4705,18 +4679,18 @@ export const PecWebView = ({
   };
   const inspectionStartDate = formatMetadataDate(
     reportData?.general?.inspectionStartDate ||
-      reportData?.inspection?.startDate ||
-      reportData?.general?.startDate ||
-      location.state?.preFill?.inspectionStartedAt ||
-      reportData?.general?.date,
+    reportData?.inspection?.startDate ||
+    reportData?.general?.startDate ||
+    location.state?.preFill?.inspectionStartedAt ||
+    reportData?.general?.date,
   );
   const inspectionCompletionDate = formatMetadataDate(
     reportData?.general?.inspectionCompletionDate ||
-      reportData?.general?.completionDate ||
-      reportData?.inspection?.completionDate ||
-      reportData?.inspection?.endDate ||
-      location.state?.preFill?.inspectionEndDate ||
-      location.state?.preFill?.inspectionCompletedAt,
+    reportData?.general?.completionDate ||
+    reportData?.inspection?.completionDate ||
+    reportData?.inspection?.endDate ||
+    location.state?.preFill?.inspectionEndDate ||
+    location.state?.preFill?.inspectionCompletedAt,
   );
   const reportNumber = reportData?.general?.reportNum || "N/A";
   const populatedObservations = (reportData?.observations || []).filter((obs) =>
@@ -4806,14 +4780,14 @@ export const PecWebView = ({
   const checklistDisplayItems = populatedChecklist.length
     ? populatedChecklist
     : [
-        {
-          equipmentDescription:
-            "Straight Pipe Runs, Expansion Joints, including where Pipe Rests on Supports",
-          anomaly:
-            "1. Light corrosion observed on 2nd flange weld and adjacent horizontal line.",
-          pageNo: "06",
-        },
-      ];
+      {
+        equipmentDescription:
+          "Straight Pipe Runs, Expansion Joints, including where Pipe Rests on Supports",
+        anomaly:
+          "1. Light corrosion observed on 2nd flange weld and adjacent horizontal line.",
+        pageNo: "06",
+      },
+    ];
   const utmDisplayRows = (reportData?.utm || []).flatMap((group, groupIdx) =>
     (group?.points || []).map((point, pointIdx) => ({
       id: point.id || `${group.id || groupIdx}-${pointIdx}`,
@@ -4828,16 +4802,16 @@ export const PecWebView = ({
   const utmDisplayItems = utmDisplayRows.length
     ? utmDisplayRows
     : [
-        {
-          id: "utm-default-1",
-          tml: "A1",
-          position: "1",
-          maxThickness: "",
-          minThickness: "",
-          nominalThickness: "",
-          observation: "",
-        },
-      ];
+      {
+        id: "utm-default-1",
+        tml: "A1",
+        position: "1",
+        maxThickness: "",
+        minThickness: "",
+        nominalThickness: "",
+        observation: "",
+      },
+    ];
   const populatedSpecialConsiderations = (
     reportData?.specialConsiderations || []
   ).filter((item) =>
@@ -4848,17 +4822,17 @@ export const PecWebView = ({
   const specialConsiderationDisplayItems = populatedSpecialConsiderations.length
     ? populatedSpecialConsiderations
     : [
-        {
-          equipmentDescription: "Injection Points",
-          anomaly: "N/A.",
-          pageNo: "NA",
-        },
-        {
-          equipmentDescription: "Safety Valve and Associated piping",
-          anomaly: "N/A.",
-          pageNo: "NA",
-        },
-      ];
+      {
+        equipmentDescription: "Injection Points",
+        anomaly: "N/A.",
+        pageNo: "NA",
+      },
+      {
+        equipmentDescription: "Safety Valve and Associated piping",
+        anomaly: "N/A.",
+        pageNo: "NA",
+      },
+    ];
   const checklistPages = paginateTableRowsByContent(checklistDisplayItems, {
     pageCapacity: 40,
     baseUnits: 2.4,
@@ -5052,7 +5026,7 @@ export const PecWebView = ({
     return lines.length ? lines : fallbackLines;
   };
   const defaultIntroductionParagraphs = [
-    "We conducted rigorous Ultrasonic Thickness Testing on the 2inch piping at the starboard process area at Module P4 of Usan FPSO.",
+    "We conducted rigorous  Testing on the 2inch piping at the starboard process area at Module P4 of Usan FPSO.",
   ];
   const defaultExecutiveSummaryLines = [
     "1.0 Heavy corrosion with scale build up was observed on 4th support weld attached to platform structure.",
@@ -5229,9 +5203,8 @@ export const PecWebView = ({
   ];
   return (
     <div
-      className={`min-h-screen bg-slate-900 p-4 md:p-8 pb-20 print:p-0 print:bg-white ${
-        isPdfExportMode ? "pdf-export" : ""
-      }`}
+      className={`min-h-screen bg-slate-900 p-4 md:p-8 pb-20 print:p-0 print:bg-white ${isPdfExportMode ? "pdf-export" : ""
+        }`}
     >
       <style>{`
         @media print {
@@ -5270,11 +5243,11 @@ export const PecWebView = ({
           outline-offset: -6px;
           background-color: #ffffff;
           color: #111827;
-          font-family: Arial, Helvetica, sans-serif;
+          font-family: "Segoe UI", sans-serif;
         }
         .report-page h2 {
           color: #173f62 !important;
-          font-family: Arial, Helvetica, sans-serif;
+          font-family: "Segoe UI", sans-serif;
           font-size: 16px !important;
           font-weight: 700;
           letter-spacing: 0.015em;
@@ -5284,7 +5257,7 @@ export const PecWebView = ({
         }
         .report-page table {
           border-collapse: collapse;
-          font-family: Arial, Helvetica, sans-serif;
+          font-family: "Segoe UI", sans-serif;
         }
         .report-page table thead th {
           background-color: #e8eef4 !important;
@@ -5304,7 +5277,7 @@ export const PecWebView = ({
           border-color: #94a3b8 !important;
           background-color: #f8fafc !important;
           color: #64748b !important;
-          font-family: Arial, Helvetica, sans-serif;
+          font-family: "Segoe UI", sans-serif;
           font-size: 10px !important;
           letter-spacing: 0.12em !important;
           line-height: 1.5;
@@ -5351,79 +5324,65 @@ export const PecWebView = ({
         </div>
       )}
 
-        <div ref={reportRootRef} className="max-w-[210mm] w-full mx-auto space-y-0 px-2 sm:px-0">
-          <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
-            <div className="relative grid grid-cols-3 items-center gap-4 px-12 py-6 border-b border-slate-200/80 backdrop-blur-md">
-              <div className="flex items-center justify-start">
-                {reportData.general.clientLogo ? (
-                  <img
-                    src={reportData.general.clientLogo}
-                    alt="Client"
-                    className="h-12 w-auto object-contain"
-                  />
-                ) : (
-                  <div className="h-10 w-24 rounded-lg border border-slate-300" />
-                )}
-              </div>
-              <div className="flex items-center justify-center">
-                {resolvedLocationLogo ? (
-                  <img
-                    src={resolvedLocationLogo}
-                    alt={
-                      reportData?.general?.platform
-                        ? `${reportData.general.platform} location`
-                        : "Location"
-                    }
-                    className="h-12 w-auto max-w-[140px] object-contain"
-                  />
-                ) : null}
-              </div>
-              <div className="flex items-center justify-end">
-                {resolvedCompanyLogo ? (
-                  <img
-                    src={resolvedCompanyLogo}
-                    alt="Company logo"
-                    className="h-12 w-auto object-contain"
-                  />
-                ) : (
-                  <div className="h-10 w-24 rounded-lg border border-slate-300" />
-                )}
-              </div>
+      <div ref={reportRootRef} className="max-w-[210mm] w-full mx-auto space-y-0 px-2 sm:px-0">
+        <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
+          <div className="relative grid grid-cols-3 items-center gap-4 px-12 py-6 border-b border-slate-200/80 backdrop-blur-md">
+            <div className="flex items-center justify-start">
+              {reportData.general.clientLogo ? (
+                <img
+                  src={reportData.general.clientLogo}
+                  alt="Client"
+                  className="h-12 w-auto object-contain"
+                />
+              ) : (
+                <div className="h-10 w-24 rounded-lg border border-slate-300" />
+              )}
             </div>
-<div className="space-y-4 ">
-          <div className="relative flex-1 flex flex-col mt-12 mb-12 text-center px-10">
-            <div className="mx-auto flex h-full max-w-[190mm] flex-col items-center text-center">
-              <div className="mt-2  text-[10px] font-semibold uppercase tracking-[0.45em] text-slate-500">
-                Asset Integrity Inspection
-              </div>
-              <div className="flex mt-20 items-center justify-end">
-                {resolvedLocationLogo ? (
-                  <img
-                    src={resolvedLocationLogo}
-                    alt={
-                      reportData?.general?.platform
-                        ? `${reportData.general.platform} location`
-                        : "Location"
-                    }
-                    className="h-12 w-auto max-w-[140px] object-contain"
-                  />
-                ) : (
-                  <div className="h-10 w-24 rounded-lg border border-slate-300" />
-                )}
-              </div>
-              <div className="mt-16 text-[35px] font-extrabold leading-[1.08] tracking-tight text-blue-700">
-                Pulsed Eddy Current (PEC) Inspection 
-              </div>
-              <div className="mt-4 text-[35px] font-extrabold leading-none tracking-tight text-blue-700">
-                Report
-              </div>
-              <div className="mt-8 h-[3px] w-32 rounded-full border-t border-slate-300" />
-               <div className="mt-8 mb-20 3 font-semibold uppercase tracking-[0.35em] text-slate-600">
-               REPORT NO: {reportData?.general?.reportNum || "XXXXXX"}
-              </div>
+            <div className="flex items-center justify-center">
+              {resolvedLocationLogo ? (
+                <img
+                  src={resolvedLocationLogo}
+                  alt={
+                    reportData?.general?.platform
+                      ? `${reportData.general.platform} location`
+                      : "Location"
+                  }
+                  className="h-12 w-auto max-w-[140px] object-contain"
+                />
+              ) : null}
+            </div>
+            <div className="flex items-center justify-end">
+              {resolvedCompanyLogo ? (
+                <img
+                  src={resolvedCompanyLogo}
+                  alt="Company logo"
+                  className="h-12 w-auto object-contain"
+                />
+              ) : (
+                <div className="h-10 w-24 rounded-lg border border-slate-300" />
+              )}
             </div>
           </div>
-          <div className="mt-auto w-full px-6 items-center justify-center">
+          <div className="writeup flex flex-1 flex-col justify-center text-center">
+            <div className="relative flex flex-col items-center justify-center px-10 text-center">
+              <div className="mx-auto flex w-full max-w-[190mm] flex-col items-center text-center">
+                <div className="mt-2 text-[10px] font-bold uppercase tracking-[0.45em] text-black">
+                  Asset Integrity Inspection
+                </div>
+
+                <div className="mt-16 text-[45px] font-extrabold leading-[1.08] tracking-tight text-blue-700">
+                  Pulsed Eddy Current (PEC) Inspection
+                </div>
+                <div className="mt-4 text-[45px] font-extrabold leading-none tracking-tight text-blue-700">
+                  Report
+                </div>
+                <div className="mt-8 h-[3px] w-32 rounded-full border-t border-slate-300" />
+                <div className="mt-8  font-semibold uppercase tracking-[0.35em] text-slate-600">
+                  REPORT NO: {reportData?.general?.reportNum || "XXXXXX"}
+                </div>
+              </div>
+            </div>
+            <div className="mt-4 w-full px-6">
               <table className="w-full table-fixed border-collapse text-[12px] leading-tight text-black">
                 <colgroup>
                   <col className="w-[12%]" />
@@ -5496,21 +5455,18 @@ export const PecWebView = ({
               </table>
 
             </div>
-            </div>
+          </div>
         </div>
 
         <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
           {reportHeader}
-
-          
-
           <div className="relative flex-1 px-12 pt-12">
-            
+
             <div className="mx-auto w-full mt-4">
               <h2 className="text-center text-[18px] font-black uppercase underline text-blue-900">
                 Table of Contents
               </h2>
-                <table className="pdf-avoid-break mt-6 w-full border-collapse text-[12px] text-black">
+              <table className="pdf-avoid-break mt-6 w-full border-collapse text-[12px] text-black">
                 <thead className="bg-slate-300">
                   <tr className="bg-slate-300">
                     <th className="w-[7%] border border-black p-2 text-center">
@@ -5608,605 +5564,601 @@ export const PecWebView = ({
 
         {narrativePages.map((pageBlocks, pageIdx) => (
           <React.Fragment key={`narrative-page-${pageIdx}`}>
-          <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
-            {reportHeader}
+            <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
+              {reportHeader}
 
-            <div className="relative flex-1 px-10 pt-14 pb-10">
-              <div className="mx-auto flex h-full max-w-[185mm] flex-col text-[#0a58b5]">
-                {pageBlocks.map((block, blockIdx) => {
-                  const blockLines = block.chunk
-                    .split(/\r?\n/)
-                    .map((line) => line.trim())
-                    .filter(Boolean);
-                  const nextBlock = pageBlocks[blockIdx + 1];
-                  const mergesWithNext =
-                    nextBlock &&
-                    nextBlock.key === block.key &&
-                    nextBlock.isContinuation;
+              <div className="relative flex-1 px-10 pt-14 pb-10">
+                <div className="mx-auto flex h-full max-w-[185mm] flex-col text-[#0a58b5]">
+                  {pageBlocks.map((block, blockIdx) => {
+                    const blockLines = block.chunk
+                      .split(/\r?\n/)
+                      .map((line) => line.trim())
+                      .filter(Boolean);
+                    const nextBlock = pageBlocks[blockIdx + 1];
+                    const mergesWithNext =
+                      nextBlock &&
+                      nextBlock.key === block.key &&
+                      nextBlock.isContinuation;
 
-                  return (
-                    <section
-                      key={`${block.key}-${pageIdx}-${blockIdx}`}
-                      className={
-                        block.isContinuation
-                          ? ""
-                          : blockIdx === 0
+                    return (
+                      <section
+                        key={`${block.key}-${pageIdx}-${blockIdx}`}
+                        className={
+                          block.isContinuation
                             ? ""
-                            : block.spacingClass
-                      }
-                    >
-                      {["introduction", "executive-summary"].includes(
-                        block.key,
-                      ) ? (
-                        <table
-                          className={`w-full border-collapse ${
-                            block.isContinuation
-                              ? mergesWithNext
-                                ? "mt-0"
-                                : "mt-0"
-                              : mergesWithNext
-                                ? "mt-2"
-                                : "mt-2"
-                          }`}
-                        >
-                          <tbody>
-                            {!block.isContinuation && (
-                              <tr>
-                                <th className="bg-blue-900 px-4 py-3 text-center text-[18px] font-bold uppercase text-white">
-                                  {block.title}
-                                </th>
-                              </tr>
-                            )}
-                            <tr className="bg-slate-50">
-                              <td className="px-4 py-3 align-top">
-                                <div
-                                  className={`text-[14px] leading-7 text-blue-900 ${
-                                    block.key === "introduction"
-                                      ? "space-y-6"
-                                      : "space-y-2 pl-5"
-                                  }`}
-                                >
-                                  {blockLines.map((line, idx) => (
-                                    <p
-                                      key={`${block.key}-line-${pageIdx}-${idx}`}
-                                      className="text-left text-black"
-                                    >
-                                      {line}
-                                    </p>
-                                  ))}
-                                </div>
-                              </td>
-                            </tr>
-                          </tbody>
-                        </table>
-                      ) : (
-                        <>
-                          <div
-                            className={`text-[14px] leading-7 text-blue-900 ${
-                              block.isContinuation ? "" : "mt-4"
-                            } ${
-                              block.key === "introduction"
-                                ? "space-y-6 text-blue-900"
-                                : "space-y-2 pl-5"
-                            }`}
+                            : blockIdx === 0
+                              ? ""
+                              : block.spacingClass
+                        }
+                      >
+                        {["introduction", "executive-summary"].includes(
+                          block.key,
+                        ) ? (
+                          <table
+                            className={`w-full border-collapse ${block.isContinuation
+                                ? mergesWithNext
+                                  ? "mt-0"
+                                  : "mt-0"
+                                : mergesWithNext
+                                  ? "mt-2"
+                                  : "mt-2"
+                              }`}
                           >
-                            {blockLines.map((line, idx) => (
-                              <p
-                                key={`${block.key}-line-${pageIdx}-${idx}`}
-                                className="text-left text-black"
-                              >
-                                {line}
-                              </p>
-                            ))}
-                          </div>
-                        </>
-                      )}
-                    </section>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="relative mt-auto px-12 pb-8">
-              <div className="pt-6 border-t-2 border-slate-900/80 text-center">
-                <p className="text-[10px] font-black text-red-600 tracking-[0.4em]">
-                  ORIGINAL
-                </p>
-              </div>
-              <div className="pt-4 text-[10px] font-bold uppercase tracking-widest text-black text-right">
-                Page {pageIdx === 0 ? 3 : pageIdx + 12 + anomalyReportPageCount + scanPlanPageCount + scanDataPageCount} of {totalPages}
-              </div>
-            </div>
-          </div>
-          {pageIdx === 0 ? (
-            <>
-            <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
-              {reportHeader}
-              <div className="relative flex-1 px-8 pt-8 pb-8">
-                <div className="mx-auto flex h-full max-w-[190mm] flex-col">
-                  <h2 className="text-center text-[18px] font-bold uppercase underline text-blue-900">
-                    {reportData?.inspection?.pidTitle || "P&ID Drawing"}
-                  </h2>
-                  <div className="mt-6 flex-1 rounded-sm border border-slate-300 bg-white p-5">
-                    {reportData?.general?.pidImage ? (
-                      <div className="flex h-full flex-col">
-                        <img
-                          src={reportData.general.pidImage}
-                          alt="P&ID drawing"
-                          className="h-full max-h-[190mm] w-full object-contain"
-                        />
-                        {String(reportData?.general?.pidImageNote || "").trim() ? (
-                          <div className="mt-4 border border-slate-300 px-4 py-3 text-[11px] leading-5 text-black">
-                            {reportData.general.pidImageNote}
-                          </div>
-                        ) : null}
-                      </div>
-                    ) : (
-                      <div className="pdf-placeholder flex h-full min-h-[180mm] items-center justify-center rounded-sm border border-dashed border-slate-400 bg-slate-50 px-8 text-center text-[12px] font-semibold uppercase tracking-[0.25em] text-slate-400">
-                        Upload P&amp;ID drawing in the form view
-                      </div>
-                    )}
-                  </div>
+                            <tbody>
+                              {!block.isContinuation && (
+                                <tr>
+                                  <th className="bg-blue-900 px-4 py-3 text-center text-[18px] font-bold uppercase text-white">
+                                    {block.title}
+                                  </th>
+                                </tr>
+                              )}
+                              <tr className="bg-slate-50">
+                                <td className="px-4 py-3 align-top">
+                                  <div
+                                    className={`text-[14px] leading-7 text-blue-900 ${block.key === "introduction"
+                                        ? "space-y-6"
+                                        : "space-y-2 pl-5"
+                                      }`}
+                                  >
+                                    {blockLines.map((line, idx) => (
+                                      <p
+                                        key={`${block.key}-line-${pageIdx}-${idx}`}
+                                        className="text-left text-black"
+                                      >
+                                        {line}
+                                      </p>
+                                    ))}
+                                  </div>
+                                </td>
+                              </tr>
+                            </tbody>
+                          </table>
+                        ) : (
+                          <>
+                            <div
+                              className={`text-[14px] leading-7 text-blue-900 ${block.isContinuation ? "" : "mt-4"
+                                } ${block.key === "introduction"
+                                  ? "space-y-6 text-blue-900"
+                                  : "space-y-2 pl-5"
+                                }`}
+                            >
+                              {blockLines.map((line, idx) => (
+                                <p
+                                  key={`${block.key}-line-${pageIdx}-${idx}`}
+                                  className="text-left text-black"
+                                >
+                                  {line}
+                                </p>
+                              ))}
+                            </div>
+                          </>
+                        )}
+                      </section>
+                    );
+                  })}
                 </div>
               </div>
+
               <div className="relative mt-auto px-12 pb-8">
                 <div className="pt-6 border-t-2 border-slate-900/80 text-center">
-                  <p className="text-[10px] font-black text-red-600 tracking-[0.4em]">ORIGINAL</p>
-                </div>
-                <div className="pt-4 text-[10px] font-bold uppercase tracking-widest text-black text-right">
-                  Page {pidPage} of {totalPages}
-                </div>
-              </div>
-            </div>
-            <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
-              {reportHeader}
-              <div className="relative flex-1 px-8 pt-8 pb-8">
-                <div className="mx-auto flex h-full max-w-[190mm] flex-col">
-                  <h2 className="text-center text-[18px] font-bold uppercase underline text-blue-900">
-                    ISO Drawings
-                  </h2>
-                  <div className="mt-6 flex-1 rounded-sm border border-slate-300 bg-white p-5">
-                    {reportData?.general?.isoImage ? (
-                      <div className="flex h-full flex-col">
-                        <img
-                          src={reportData.general.isoImage}
-                          alt="ISO drawing"
-                          className="h-full max-h-[190mm] w-full object-contain"
-                        />
-                        {String(reportData?.general?.isoImageNote || "").trim() ? (
-                          <div className="mt-4 border border-slate-300 px-4 py-3 text-[11px] leading-5 text-black">
-                            {reportData.general.isoImageNote}
-                          </div>
-                        ) : null}
-                      </div>
-                    ) : (
-                      <div className="pdf-placeholder flex h-full min-h-[180mm] items-center justify-center rounded-sm border border-dashed border-slate-400 bg-slate-50 px-8 text-center text-[12px] font-semibold uppercase tracking-[0.25em] text-slate-400">
-                        Upload ISO drawing in the form view
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-              <div className="relative mt-auto px-12 pb-8">
-                <div className="pt-6 border-t-2 border-slate-900/80 text-center">
-                  <p className="text-[10px] font-black text-red-600 tracking-[0.4em]">ORIGINAL</p>
-                </div>
-                <div className="pt-4 text-[10px] font-bold uppercase tracking-widest text-black text-right">
-                  Page {isoPage} of {totalPages}
-                </div>
-              </div>
-            </div>
-            <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
-              {reportHeader}
-              <div className="relative flex-1 px-2 pt-2 pb-2">
-                <div className="mx-auto w-full max-w-[200mm]">
-                  <table className="w-full table-fixed border-collapse text-[9px] leading-tight text-black">
-                    <colgroup>
-                      <col className="w-[24%]" /><col className="w-[26%]" />
-                      <col className="w-[25%]" /><col className="w-[25%]" />
-                    </colgroup>
-                    <tbody>
-                      <tr><th colSpan={4} className="border border-black bg-cyan-500 px-2 py-2 text-center text-[13px] uppercase">General Information</th></tr>
-                      <tr><th colSpan={4} className="border border-black bg-orange-500 px-2 py-1 text-center uppercase">Equipment Details</th></tr>
-                      <tr><InfoLabel>Manufacturer</InfoLabel><InfoValue>{generalInformation.equipmentDetails.manufacturer}</InfoValue><InfoLabel>Model</InfoLabel><InfoValue>{generalInformation.equipmentDetails.model}</InfoValue></tr>
-                      <tr><InfoLabel>Equipment Serial No.</InfoLabel><InfoValue>{generalInformation.equipmentDetails.serialNumber}</InfoValue><InfoLabel>Probe Type</InfoLabel><InfoValue>{generalInformation.equipmentDetails.probeType}</InfoValue></tr>
-                      <tr><InfoLabel>Probe S/N</InfoLabel><InfoValue>{generalInformation.equipmentDetails.probeSerialNumber}</InfoValue><InfoLabel>Cable Length</InfoLabel><InfoValue>{generalInformation.equipmentDetails.cableLength}</InfoValue></tr>
-                      <tr><InfoLabel>Equipment Cal Date</InfoLabel><InfoValue>{generalInformation.equipmentDetails.calibrationDate}</InfoValue><InfoLabel>Cal Due Date</InfoLabel><InfoValue>{generalInformation.equipmentDetails.calibrationDueDate}</InfoValue></tr>
-
-                      <tr><th colSpan={4} className="border border-black bg-orange-500 px-2 py-1 text-center uppercase">System Settings</th></tr>
-                      <tr><InfoLabel>Channel</InfoLabel><InfoValue>{generalInformation.systemSettings.channel}</InfoValue><InfoLabel>Averaging Sample</InfoLabel><InfoValue>{generalInformation.systemSettings.averagingSample}</InfoValue></tr>
-                      <tr><InfoLabel>Scan Mode</InfoLabel><InfoValue>{generalInformation.systemSettings.scanMode}</InfoValue><InfoLabel>Pulse Width (ns)</InfoLabel><InfoValue>{generalInformation.systemSettings.pulseWidth}</InfoValue></tr>
-                      <tr><InfoLabel>Gain</InfoLabel><InfoValue>{generalInformation.systemSettings.gain}</InfoValue><InfoLabel>Probe Angle</InfoLabel><InfoValue>{generalInformation.systemSettings.probeAngle}</InfoValue></tr>
-                      <tr><InfoLabel>Data Acquisition Mode</InfoLabel><InfoValue>{generalInformation.systemSettings.dataAcquisitionMode}</InfoValue><InfoLabel>Digitization Rate (MHz)</InfoLabel><InfoValue>{generalInformation.systemSettings.digitizationRate}</InfoValue></tr>
-                      <tr><InfoLabel>Low Pass Filter (MHz)</InfoLabel><InfoValue>{generalInformation.systemSettings.lowPassFilter}</InfoValue><InfoLabel>High Pass Filter (MHz)</InfoLabel><InfoValue>{generalInformation.systemSettings.highPassFilter}</InfoValue></tr>
-                      <tr><InfoLabel>A/D Delay (...)</InfoLabel><InfoValue>{generalInformation.systemSettings.adDelay}</InfoValue><InfoLabel>A/D Width (...)</InfoLabel><InfoValue>{generalInformation.systemSettings.adWidth}</InfoValue></tr>
-
-                      <tr><th colSpan={4} className="border border-black bg-orange-500 px-2 py-1 text-center uppercase">Component Details</th></tr>
-                      <tr><InfoLabel>Manufacturer</InfoLabel><InfoValue>{generalInformation.componentDetails.manufacturer}</InfoValue><InfoLabel>Manufactured Date</InfoLabel><InfoValue>{generalInformation.componentDetails.manufacturedDate}</InfoValue></tr>
-                      <tr><InfoLabel>Material</InfoLabel><InfoValue>{generalInformation.componentDetails.material}</InfoValue><InfoLabel>Operating Fluid</InfoLabel><InfoValue>{generalInformation.componentDetails.operatingFluid}</InfoValue></tr>
-                      <tr><InfoLabel>Outer Diameter</InfoLabel><InfoValue>{generalInformation.componentDetails.outerDiameter}</InfoValue><InfoLabel>Operating Pressure (Bars)</InfoLabel><InfoValue>{generalInformation.componentDetails.operatingPressure}</InfoValue></tr>
-                      <tr><InfoLabel>Schedule / Nominal</InfoLabel><InfoValue>{generalInformation.componentDetails.scheduleNominal}</InfoValue><InfoLabel>Operation Temperature (C)</InfoLabel><InfoValue>{generalInformation.componentDetails.operationTemperature}</InfoValue></tr>
-
-                      <tr><th colSpan={4} className="border border-black bg-orange-500 px-2 py-1 text-center uppercase">Inspection Result</th></tr>
-                      <tr><InfoLabel>Inspection Start Date</InfoLabel><InfoValue>{generalInformation.inspectionResult.startDate}</InfoValue><InfoLabel>Inspection End Date</InfoLabel><InfoValue>{generalInformation.inspectionResult.endDate}</InfoValue></tr>
-                      <tr><InfoLabel>Sizing Algorithm</InfoLabel><InfoValue>{generalInformation.inspectionResult.sizingAlgorithm}</InfoValue><InfoLabel>Acceptance Code</InfoLabel><InfoValue>{generalInformation.inspectionResult.acceptanceCode}</InfoValue></tr>
-                      {[["Results", "results"], ["Comments", "comments"], ["Recommendations", "recommendations"]].map(([label, key]) => (
-                        <tr key={key}><InfoLabel className="font-bold">{label}:</InfoLabel><td colSpan={3} className="h-8 border border-black px-2 py-1 align-top whitespace-pre-wrap">{generalInformation.inspectionResult[key]}</td></tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  <p className="mt-1 border border-black px-1 py-1 text-[8px] leading-tight">
-                    <strong>Note:</strong> {generalInformation.note}
+                  <p className="text-[10px] font-black text-red-600 tracking-[0.4em]">
+                    ORIGINAL
                   </p>
                 </div>
-              </div>
-              <div className="relative mt-auto px-12 pb-5">
-                <div className="pt-3 border-t-2 border-slate-900/80 text-center"><p className="text-[10px] font-black text-red-600 tracking-[0.4em]">ORIGINAL</p></div>
-                <div className="pt-2 text-[10px] font-bold uppercase tracking-widest text-black text-right">Page {generalInformationPage} of {totalPages}</div>
+                <div className="pt-4 text-[10px] font-bold uppercase tracking-widest text-black text-right">
+                  Page {pageIdx === 0 ? 3 : pageIdx + 12 + anomalyReportPageCount + scanPlanPageCount + scanDataPageCount} of {totalPages}
+                </div>
               </div>
             </div>
-            <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
-              {reportHeader}
-              <div className="relative flex-1 px-8 pt-8 pb-8">
-                <div className="mx-auto flex h-full max-w-[190mm] flex-col">
-                  <h2 className="text-center text-[18px] font-bold uppercase underline text-blue-900">
-                    Equipment Calibration Certificate
-                  </h2>
-                  <div className="mt-6 flex-1 rounded-sm border border-slate-300 bg-white p-5">
-                    {reportData?.general?.equipmentCalibrationCertificate ? (
-                      <div className="flex h-full flex-col">
-                        <img
-                          src={reportData.general.equipmentCalibrationCertificate}
-                          alt="Equipment calibration certificate"
-                          className="h-full max-h-[190mm] w-full object-contain"
-                        />
-                        {String(reportData?.general?.equipmentCalibrationCertificateNote || "").trim() ? (
-                          <div className="mt-4 border border-slate-300 px-4 py-3 text-[11px] leading-5 text-black">
-                            {reportData.general.equipmentCalibrationCertificateNote}
+            {pageIdx === 0 ? (
+              <>
+                <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
+                  {reportHeader}
+                  <div className="relative flex-1 px-8 pt-8 pb-8">
+                    <div className="mx-auto flex h-full max-w-[190mm] flex-col">
+                      <h2 className="text-center text-[18px] font-bold uppercase underline text-blue-900">
+                        {reportData?.inspection?.pidTitle || "P&ID Drawing"}
+                      </h2>
+                      <div className="mt-6 flex-1 rounded-sm border border-slate-300 bg-white p-5">
+                        {reportData?.general?.pidImage ? (
+                          <div className="flex h-full flex-col">
+                            <img
+                              src={reportData.general.pidImage}
+                              alt="P&ID drawing"
+                              className="h-full max-h-[190mm] w-full object-contain"
+                            />
+                            {String(reportData?.general?.pidImageNote || "").trim() ? (
+                              <div className="mt-4 border border-slate-300 px-4 py-3 text-[11px] leading-5 text-black">
+                                {reportData.general.pidImageNote}
+                              </div>
+                            ) : null}
                           </div>
-                        ) : null}
+                        ) : (
+                          <div className="pdf-placeholder flex h-full min-h-[180mm] items-center justify-center rounded-sm border border-dashed border-slate-400 bg-slate-50 px-8 text-center text-[12px] font-semibold uppercase tracking-[0.25em] text-slate-400">
+                            Upload P&amp;ID drawing in the form view
+                          </div>
+                        )}
                       </div>
-                    ) : (
-                      <div className="pdf-placeholder flex h-full min-h-[180mm] items-center justify-center rounded-sm border border-dashed border-slate-400 bg-slate-50 px-8 text-center text-[12px] font-semibold uppercase tracking-[0.25em] text-slate-400">
-                        Upload equipment calibration certificate in the form view
-                      </div>
-                    )}
+                    </div>
                   </div>
-                </div>
-              </div>
-              <div className="relative mt-auto px-12 pb-8">
-                <div className="pt-6 border-t-2 border-slate-900/80 text-center"><p className="text-[10px] font-black text-red-600 tracking-[0.4em]">ORIGINAL</p></div>
-                <div className="pt-4 text-[10px] font-bold uppercase tracking-widest text-black text-right">Page {calibrationCertificatePage} of {totalPages}</div>
-              </div>
-            </div>
-            <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
-              {reportHeader}
-              <div className="relative flex-1 px-8 pt-8 pb-8">
-                <div className="mx-auto flex h-full max-w-[190mm] flex-col">
-                  <h2 className="text-center text-[18px] font-bold uppercase underline text-blue-900">
-                    Inspector Certificate
-                  </h2>
-                  <div className="mt-6 flex-1 rounded-sm border border-slate-300 bg-white p-5">
-                    {reportData?.general?.inspectorCertificate ? (
-                      <div className="flex h-full flex-col">
-                        <img
-                          src={reportData.general.inspectorCertificate}
-                          alt="Inspector certificate"
-                          className="h-full max-h-[190mm] w-full object-contain"
-                        />
-                        {String(reportData?.general?.inspectorCertificateNote || "").trim() ? (
-                          <div className="mt-4 border border-slate-300 px-4 py-3 text-[11px] leading-5 text-black">
-                            {reportData.general.inspectorCertificateNote}
-                          </div>
-                        ) : null}
-                      </div>
-                    ) : (
-                      <div className="pdf-placeholder flex h-full min-h-[180mm] items-center justify-center rounded-sm border border-dashed border-slate-400 bg-slate-50 px-8 text-center text-[12px] font-semibold uppercase tracking-[0.25em] text-slate-400">
-                        Upload inspector certificate in the form view
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-              <div className="relative mt-auto px-12 pb-8">
-                <div className="pt-6 border-t-2 border-slate-900/80 text-center"><p className="text-[10px] font-black text-red-600 tracking-[0.4em]">ORIGINAL</p></div>
-                <div className="pt-4 text-[10px] font-bold uppercase tracking-widest text-black text-right">Page {inspectorCertificatePage} of {totalPages}</div>
-              </div>
-            </div>
-            <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
-              {reportHeader}
-              <div className="relative flex-1 px-2 pt-2 pb-2">
-                <div className="mx-auto w-full max-w-[205mm]">
-                  <table className="w-full table-fixed border-collapse text-[8px] leading-tight text-black">
-                    <colgroup>
-                      <col className="w-[10%]" />
-                      <col className="w-[56%]" />
-                      <col className="w-[23%]" />
-                      <col className="w-[11%]" />
-                    </colgroup>
-                    <thead>
-                      <tr>
-                        <th colSpan={4} className="border border-black bg-gray-300 px-2 py-2 text-center text-[12px] font-bold uppercase">Anomaly Guide Summary</th>
-                      </tr>
-                      <tr className="bg-gray-200 text-[9px] uppercase">
-                        <th className="border border-black px-1 py-2">Damage Class</th>
-                        <th className="border border-black px-1 py-2">Classification</th>
-                        <th className="border border-black px-1 py-2">General Description</th>
-                        <th className="border border-black px-1 py-2">Action to Take</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {(reportData?.general?.anomalyGuide?.rows || PEC_ANOMALY_GUIDE_DEFAULTS.rows).map((row, index) => (
-                        <tr key={`report-anomaly-guide-${index}`}>
-                          <td className="border border-black px-1 py-2 text-center font-semibold" style={{ backgroundColor: row.color || PEC_ANOMALY_GUIDE_DEFAULTS.rows[index]?.color }}>{row.damageClass}</td>
-                          <td className="border border-black px-1 py-2 align-middle whitespace-pre-wrap">{row.classification}</td>
-                          <td className="border border-black px-2 py-2 text-center font-semibold" style={{ backgroundColor: row.color || PEC_ANOMALY_GUIDE_DEFAULTS.rows[index]?.color }}>{row.generalDescription}</td>
-                          <td className="border border-black bg-[#78923b] px-1 py-2 text-center font-bold uppercase">{row.action}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  <p className="mt-2 whitespace-pre-wrap text-[8px] leading-tight text-black">
-                    <strong>Note:</strong> {reportData?.general?.anomalyGuide?.note || PEC_ANOMALY_GUIDE_DEFAULTS.note}
-                  </p>
-                </div>
-              </div>
-              <div className="relative mt-auto px-12 pb-6">
-                <div className="pt-4 border-t-2 border-slate-900/80 text-center"><p className="text-[10px] font-black text-red-600 tracking-[0.4em]">ORIGINAL</p></div>
-                <div className="pt-3 text-[10px] font-bold uppercase tracking-widest text-black text-right">Page {anomalyGuidePage} of {totalPages}</div>
-              </div>
-            </div>
-            <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
-              {reportHeader}
-              <div className="relative flex-1 px-2 pt-2 pb-2">
-                <div className="mx-auto w-full max-w-[205mm]">
-                  <table className="w-full table-fixed border-collapse text-[10px] leading-tight text-black">
-                    <colgroup>
-                      <col className="w-[14%]" />
-                      <col className="w-[14%]" />
-                      <col className="w-[9%]" />
-                      <col className="w-[12%]" />
-                      <col className="w-[13%]" />
-                      <col className="w-[11%]" />
-                      <col className="w-[27%]" />
-                    </colgroup>
-                    <thead>
-                      <tr>
-                        <th colSpan={7} className="border-y-2 border-green-800 px-2 py-2 text-center font-serif text-[18px] font-bold uppercase">Summary</th>
-                      </tr>
-                      <tr className="bg-gray-100 font-serif text-[11px]">
-                        <th className="border border-black px-2 py-2">Anomaly Number</th>
-                        <th className="border border-black px-2 py-2">Component</th>
-                        <th className="border border-black px-2 py-2">Size</th>
-                        <th className="border border-black px-2 py-2">Min measured thickness (mm)</th>
-                        <th className="border border-black px-2 py-2">Acceptable wall thickness (mm)</th>
-                        <th className="border border-black px-2 py-2">Nominal wall thickness (mm)</th>
-                        <th className="border border-black px-2 py-2">Remarks</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {(reportData?.general?.wallThicknessSummary || PEC_WALL_THICKNESS_SUMMARY_DEFAULTS).map((row, index) => (
-                        <tr key={`report-wall-summary-${index}`} className="h-[16mm]">
-                          <td className="border border-black px-2 py-2 text-center">{row.anomalyNumber}</td>
-                          <td className="border border-black px-2 py-2">{row.component}</td>
-                          <td className="border border-black px-2 py-2 text-center">{row.size}</td>
-                          <td className="border border-black px-2 py-2 text-center">{row.minMeasuredThickness}</td>
-                          <td className="border border-black px-2 py-2 text-center">{row.acceptableWallThickness}</td>
-                          <td className="border border-black px-2 py-2 text-center">{row.nominalWallThickness}</td>
-                          <td className="border border-black px-2 py-2">{row.remarks}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-              <div className="relative mt-auto px-12 pb-6">
-                <div className="pt-4 border-t-2 border-slate-900/80 text-center"><p className="text-[10px] font-black text-red-600 tracking-[0.4em]">ORIGINAL</p></div>
-                <div className="pt-3 text-[10px] font-bold uppercase tracking-widest text-black text-right">Page {wallThicknessSummaryPage} of {totalPages}</div>
-              </div>
-            </div>
-            <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
-              {reportHeader}
-              <div className="relative flex-1 px-1 pt-2 pb-2">
-                <div className="mx-auto w-full">
-                  <table className="w-full table-fixed border-collapse text-[7px] leading-tight text-black">
-                    <colgroup><col className="w-[7%]" /><col className="w-[17%]" /><col className="w-[29%]" /><col className="w-[15%]" /><col className="w-[20%]" /><col className="w-[12%]" /></colgroup>
-                    <thead>
-                      <tr><th colSpan={6} className="border border-black bg-gray-300 px-1 py-1 text-center text-[9px] font-bold uppercase">Scan Summary<br />Measurement Details</th></tr>
-                      <tr className="bg-gray-100 text-center font-bold">
-                        {["SN", "ZONE No.", "COMPONENT", "COMPONENT SIZE (dia)", "Number of Scan Measurements", "Anomaly No."].map((label) => <th key={label} className="border border-black px-1 py-2">{label}</th>)}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {(reportData?.general?.scanSummary?.measurementDetails || PEC_SCAN_MEASUREMENT_DEFAULTS).map((row, index) => (
-                        <tr key={`report-scan-measurement-${index}`} className="h-[8mm]">
-                          <td className="border border-black px-1 text-center">{index + 1}</td><td className="border border-black px-1">{row.zoneNo}</td><td className="border border-black px-1">{row.component}</td><td className="border border-black px-1 text-center">{row.componentSize}</td><td className="border border-black px-1 text-center">{row.scanMeasurements}</td><td className="border border-black px-1 text-center">{row.anomalyNo}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  <table className="mt-1 w-full table-fixed border-collapse text-[5.5px] leading-tight text-black">
-                    <colgroup>{Array.from({ length: 13 }, (_, index) => <col key={`scan-col-${index}`} className="w-[7.69%]" />)}</colgroup>
-                    <thead>
-                      <tr><th colSpan={13} className="border border-black bg-gray-300 px-1 py-1 text-center text-[8px] font-bold uppercase">Scan Details</th></tr>
-                      <tr className="bg-gray-100 text-center font-bold">
-                        <th rowSpan={2} className="border border-black px-0.5 py-1">ZONE NUMBER</th>
-                        <th colSpan={2} className="border border-black px-0.5 py-1">Scan Area</th>
-                        <th colSpan={2} className="border border-black px-0.5 py-1">MIN. WALL THK LOCATION</th>
-                        {["NOMINAL THK", "CORROSION ALLOWANCE (mm)", "MIN. WALL THK. (mm)", "MAX. WALL THK. (mm)", "AVG. THK. (mm)", "DIMINUTION", "% DIMINUTION", "RESULT"].map((label) => <th key={label} rowSpan={2} className="border border-black px-0.5 py-1">{label}</th>)}
-                      </tr>
-                      <tr className="bg-gray-100 text-center font-bold"><th className="border border-black px-0.5 py-1">AXIAL SIZE (mm)</th><th className="border border-black px-0.5 py-1">CIRC. SIZE (mm)</th><th className="border border-black px-0.5 py-1">AXIAL LOCATION (mm)</th><th className="border border-black px-0.5 py-1">CIRC. LOCATION (mm)</th></tr>
-                    </thead>
-                    <tbody>
-                      {(reportData?.general?.scanSummary?.scanDetails || PEC_SCAN_DETAIL_DEFAULTS).map((row, index) => (
-                        <tr key={`report-scan-detail-${index}`} className="h-[12mm] text-center">
-                          <td className="border border-black px-0.5">{row.zoneNumber}</td><td className="border border-black px-0.5">{row.axialSize}</td><td className="border border-black px-0.5">{row.circumferentialSize}</td><td className="border border-black px-0.5">{row.axialLocation}</td><td className="border border-black px-0.5">{row.circumferentialLocation}</td><td className="border border-black px-0.5">{row.nominalThickness}</td><td className="border border-black px-0.5">{row.corrosionAllowance}</td><td className="border border-black bg-[#c7d9a4] px-0.5">{row.minWallThickness}</td><td className="border border-black bg-[#c7d9a4] px-0.5">{row.maxWallThickness}</td><td className="border border-black bg-[#c7d9a4] px-0.5">{row.averageThickness}</td><td className="border border-black px-0.5">{row.diminution}</td><td className="border border-black px-0.5">{row.percentDiminution}</td><td className={`border border-black px-0.5 text-[7px] font-bold ${row.result === "Accept" ? "bg-green-600" : "bg-red-600"}`}>{row.result}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  <table className="mt-1 ml-auto w-[44%] table-fixed border-collapse text-[7px] leading-tight text-black">
-                    <thead><tr><th colSpan={2} className="border border-black px-1 py-0.5 text-center">LEGEND</th></tr></thead>
-                    <tbody>
-                      <tr><td className="w-[18%] border border-black bg-[#c7d9a4] px-1 py-1"></td><td className="border border-black px-1 py-1 text-center">Reading ≥ (Nominal Thickness - CA)</td></tr>
-                      <tr><td className="border border-black bg-[#fff2b2] px-1 py-1"></td><td className="border border-black px-1 py-1 text-center">Reading &lt; Nominal Thickness but ≥ (Nominal - CA)</td></tr>
-                      <tr><td className="border border-black bg-[#d99696] px-1 py-1"></td><td className="border border-black px-1 py-1 text-center">Reading &lt; (Nominal Thickness - CA)</td></tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-              <div className="relative mt-auto px-12 pb-5">
-                <div className="pt-3 border-t-2 border-slate-900/80 text-center"><p className="text-[10px] font-black text-red-600 tracking-[0.4em]">ORIGINAL</p></div>
-                <div className="pt-2 text-[10px] font-bold uppercase tracking-widest text-black text-right">Page {scanSummaryPage} of {totalPages}</div>
-              </div>
-            </div>
-            <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
-              {reportHeader}
-              <div className="relative flex-1 px-1 pt-2 pb-2">
-                <div className="mx-auto w-full max-w-[205mm]">
-                  <table className="w-full table-fixed border-collapse text-[8px] leading-tight text-black">
-                    <colgroup><col className="w-[9%]" /><col className="w-[58%]" /><col className="w-[8%]" /><col className="w-[10%]" /><col className="w-[7%]" /><col className="w-[8%]" /></colgroup>
-                    <thead><tr><th colSpan={6} className="border-y-2 border-green-800 px-2 py-1 text-center text-[11px] font-bold uppercase">Piping Checklist<br />General</th></tr></thead>
-                    <tbody>
-                      {(reportData?.general?.pipingChecklist || PEC_PIPING_CHECKLIST_DEFAULTS).map((row, index, rows) => (
-                        <React.Fragment key={row.id || `piping-report-${index}`}>
-                          {index === 0 || rows[index - 1]?.section !== row.section ? <tr><th colSpan={6} className="border border-black bg-gray-300 px-2 py-1 text-center text-[9px] font-bold uppercase">{row.section}</th></tr> : null}
-                          <tr className="h-[7.5mm]">
-                            <td className="border border-black px-1 text-center">{index + 1}</td>
-                            <td className="border border-black px-1">{row.description}</td>
-                            {["OK", "ANOMALY", "NA"].map((status) => <td key={status} className="border border-black px-1 text-center">{row.status === status ? status : ""}</td>)}
-                            <td className="border border-black px-1">{row.remarks}</td>
-                          </tr>
-                        </React.Fragment>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-              <div className="relative mt-auto px-12 pb-5">
-                <div className="pt-3 border-t-2 border-slate-900/80 text-center"><p className="text-[10px] font-black text-red-600 tracking-[0.4em]">ORIGINAL</p></div>
-                <div className="pt-2 text-[10px] font-bold uppercase tracking-widest text-black text-right">Page 12 of {totalPages}</div>
-              </div>
-            </div>
-            {anomalyReportRows.map((row, index) => (
-              <div key={row.id || `anomaly-report-page-${index}`} className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
-                {reportHeader}
-                <div className="relative flex-1 px-2 pt-2 pb-2">
-                  <div className="mx-auto w-full max-w-[205mm]">
-                    <table className="w-full table-fixed border-collapse text-[10px] leading-tight text-black">
-                      <colgroup><col className="w-[14%]" /><col className="w-[14%]" /><col className="w-[18%]" /><col className="w-[27%]" /><col className="w-[27%]" /></colgroup>
-                      <thead>
-                        <tr><th colSpan={5} className="border-y-2 border-green-800 bg-[#d9edf2] px-2 py-2 text-center text-[12px] font-bold uppercase">Anomaly Report</th></tr>
-                        <tr className="bg-gray-200 text-center text-[10px] font-bold uppercase">
-                          <th className="border border-black px-1 py-2">Anomaly No.</th>
-                          <th className="border border-black px-1 py-2">Damage Class</th>
-                          <th className="border border-black px-1 py-2">Component</th>
-                          <th className="border border-black px-1 py-2">Comment</th>
-                          <th className="border border-black px-1 py-2">Recommendation</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <tr className="h-[25mm] align-middle text-center">
-                          <td className="border border-black px-1">{row.anomalyNumber}</td>
-                          <td className="border border-black px-1">{row.damageClass}</td>
-                          <td className="border border-black px-1">{row.component}</td>
-                          <td className="border border-black px-2 py-2 text-left whitespace-pre-wrap">{row.comment}</td>
-                          <td className="border border-black px-2 py-2 text-left whitespace-pre-wrap">{row.recommendation}</td>
-                        </tr>
-                      </tbody>
-                    </table>
-                    <div className="grid grid-cols-2">
-                      {[["generalViewImage", "General View"], ["closeViewImage", "Close View"]].map(([field, label]) => (
-                        <div key={field} className="flex min-h-[105mm] flex-col border-x border-b border-black">
-                          <div className="flex flex-1 items-center justify-center p-2">
-                            {row[field] ? <img src={row[field]} alt={`${label} of anomaly ${row.anomalyNumber}`} className="max-h-[100mm] w-full object-contain" /> : null}
-                          </div>
-                          <p className="border-t border-black px-2 py-2 text-center text-[10px] uppercase">{label} of Anomaly {row.anomalyNumber}</p>
-                        </div>
-                      ))}
+                  <div className="relative mt-auto px-12 pb-8">
+                    <div className="pt-6 border-t-2 border-slate-900/80 text-center">
+                      <p className="text-[10px] font-black text-red-600 tracking-[0.4em]">ORIGINAL</p>
+                    </div>
+                    <div className="pt-4 text-[10px] font-bold uppercase tracking-widest text-black text-right">
+                      Page {pidPage} of {totalPages}
                     </div>
                   </div>
                 </div>
-                <div className="relative mt-auto px-12 pb-5">
-                  <div className="pt-3 border-t-2 border-slate-900/80 text-center"><p className="text-[10px] font-black text-red-600 tracking-[0.4em]">ORIGINAL</p></div>
-                  <div className="pt-2 text-[10px] font-bold uppercase tracking-widest text-black text-right">Page {13 + index} of {totalPages}</div>
-                </div>
-              </div>
-            ))}
-            {scanPlanRows.map((plan, index) => (
-              <div key={plan.id || `scan-plan-page-${index}`} className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
-                {reportHeader}
-                <div className="relative flex-1 px-1 pt-2 pb-2">
-                  <div className="mx-auto w-full max-w-[205mm]">
-                    <table className="w-full table-fixed border-collapse text-[11px] leading-tight text-black">
-                      <colgroup><col className="w-[36%]" /><col className="w-[30%]" /><col className="w-[34%]" /></colgroup>
-                      <thead><tr><th colSpan={3} className="border-y-2 border-blue-900 px-2 py-1 text-center font-serif text-[14px] font-bold uppercase">Scan Plan</th></tr></thead>
-                      <tbody>
-                        {[["name", "Name"], ["geometry", "Geometry"], ["material", "Material"], ["dimensions", "Dimensions"], ["nominalWallThickness", "Nominal Wall Thickness"], ["coatingInsulation", "Coating/Insulation"], ["jacketMaterial", "Jacket Material"], ["jacketThickness", "Jacket Thickness"], ["wiremeshReinforcementBar", "Has Wiremesh/Reinforcement Bar"]].map(([field, label], rowIndex, fields) => (
-                          <tr key={field} className="h-[8mm]">
-                            <td className="border border-black px-1">{label}:</td>
-                            <td className="border border-black px-1 text-center">{plan[field]}</td>
-                            {rowIndex === 0 ? <td rowSpan={fields.length} className="border border-black p-2 align-top">{plan.photo ? <img src={plan.photo} alt={`Scan plan photo for ${plan.name || `plan ${index + 1}`}`} className="max-h-[150mm] w-full object-contain" /> : null}</td> : null}
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
+                  {reportHeader}
+                  <div className="relative flex-1 px-8 pt-8 pb-8">
+                    <div className="mx-auto flex h-full max-w-[190mm] flex-col">
+                      <h2 className="text-center text-[18px] font-bold uppercase underline text-blue-900">
+                        ISO Drawings
+                      </h2>
+                      <div className="mt-6 flex-1 rounded-sm border border-slate-300 bg-white p-5">
+                        {reportData?.general?.isoImage ? (
+                          <div className="flex h-full flex-col">
+                            <img
+                              src={reportData.general.isoImage}
+                              alt="ISO drawing"
+                              className="h-full max-h-[190mm] w-full object-contain"
+                            />
+                            {String(reportData?.general?.isoImageNote || "").trim() ? (
+                              <div className="mt-4 border border-slate-300 px-4 py-3 text-[11px] leading-5 text-black">
+                                {reportData.general.isoImageNote}
+                              </div>
+                            ) : null}
+                          </div>
+                        ) : (
+                          <div className="pdf-placeholder flex h-full min-h-[180mm] items-center justify-center rounded-sm border border-dashed border-slate-400 bg-slate-50 px-8 text-center text-[12px] font-semibold uppercase tracking-[0.25em] text-slate-400">
+                            Upload ISO drawing in the form view
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="relative mt-auto px-12 pb-8">
+                    <div className="pt-6 border-t-2 border-slate-900/80 text-center">
+                      <p className="text-[10px] font-black text-red-600 tracking-[0.4em]">ORIGINAL</p>
+                    </div>
+                    <div className="pt-4 text-[10px] font-bold uppercase tracking-widest text-black text-right">
+                      Page {isoPage} of {totalPages}
+                    </div>
                   </div>
                 </div>
-                <div className="relative mt-auto px-12 pb-5">
-                  <div className="pt-3 border-t-2 border-slate-900/80 text-center"><p className="text-[10px] font-black text-red-600 tracking-[0.4em]">ORIGINAL</p></div>
-                  <div className="pt-2 text-[10px] font-bold uppercase tracking-widest text-black text-right">Page {13 + anomalyReportPageCount + index} of {totalPages}</div>
+                <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
+                  {reportHeader}
+                  <div className="relative flex-1 px-2 pt-2 pb-2">
+                    <div className="mx-auto w-full max-w-[200mm]">
+                      <table className="w-full table-fixed border-collapse text-[9px] leading-tight text-black">
+                        <colgroup>
+                          <col className="w-[24%]" /><col className="w-[26%]" />
+                          <col className="w-[25%]" /><col className="w-[25%]" />
+                        </colgroup>
+                        <tbody>
+                          <tr><th colSpan={4} className="border border-black bg-cyan-500 px-2 py-2 text-center text-[13px] uppercase">General Information</th></tr>
+                          <tr><th colSpan={4} className="border border-black bg-orange-500 px-2 py-1 text-center uppercase">Equipment Details</th></tr>
+                          <tr><InfoLabel>Manufacturer</InfoLabel><InfoValue>{generalInformation.equipmentDetails.manufacturer}</InfoValue><InfoLabel>Model</InfoLabel><InfoValue>{generalInformation.equipmentDetails.model}</InfoValue></tr>
+                          <tr><InfoLabel>Equipment Serial No.</InfoLabel><InfoValue>{generalInformation.equipmentDetails.serialNumber}</InfoValue><InfoLabel>Probe Type</InfoLabel><InfoValue>{generalInformation.equipmentDetails.probeType}</InfoValue></tr>
+                          <tr><InfoLabel>Probe S/N</InfoLabel><InfoValue>{generalInformation.equipmentDetails.probeSerialNumber}</InfoValue><InfoLabel>Cable Length</InfoLabel><InfoValue>{generalInformation.equipmentDetails.cableLength}</InfoValue></tr>
+                          <tr><InfoLabel>Equipment Cal Date</InfoLabel><InfoValue>{generalInformation.equipmentDetails.calibrationDate}</InfoValue><InfoLabel>Cal Due Date</InfoLabel><InfoValue>{generalInformation.equipmentDetails.calibrationDueDate}</InfoValue></tr>
+
+                          <tr><th colSpan={4} className="border border-black bg-orange-500 px-2 py-1 text-center uppercase">System Settings</th></tr>
+                          <tr><InfoLabel>Channel</InfoLabel><InfoValue>{generalInformation.systemSettings.channel}</InfoValue><InfoLabel>Averaging Sample</InfoLabel><InfoValue>{generalInformation.systemSettings.averagingSample}</InfoValue></tr>
+                          <tr><InfoLabel>Scan Mode</InfoLabel><InfoValue>{generalInformation.systemSettings.scanMode}</InfoValue><InfoLabel>Pulse Width (ns)</InfoLabel><InfoValue>{generalInformation.systemSettings.pulseWidth}</InfoValue></tr>
+                          <tr><InfoLabel>Gain</InfoLabel><InfoValue>{generalInformation.systemSettings.gain}</InfoValue><InfoLabel>Probe Angle</InfoLabel><InfoValue>{generalInformation.systemSettings.probeAngle}</InfoValue></tr>
+                          <tr><InfoLabel>Data Acquisition Mode</InfoLabel><InfoValue>{generalInformation.systemSettings.dataAcquisitionMode}</InfoValue><InfoLabel>Digitization Rate (MHz)</InfoLabel><InfoValue>{generalInformation.systemSettings.digitizationRate}</InfoValue></tr>
+                          <tr><InfoLabel>Low Pass Filter (MHz)</InfoLabel><InfoValue>{generalInformation.systemSettings.lowPassFilter}</InfoValue><InfoLabel>High Pass Filter (MHz)</InfoLabel><InfoValue>{generalInformation.systemSettings.highPassFilter}</InfoValue></tr>
+                          <tr><InfoLabel>A/D Delay (...)</InfoLabel><InfoValue>{generalInformation.systemSettings.adDelay}</InfoValue><InfoLabel>A/D Width (...)</InfoLabel><InfoValue>{generalInformation.systemSettings.adWidth}</InfoValue></tr>
+
+                          <tr><th colSpan={4} className="border border-black bg-orange-500 px-2 py-1 text-center uppercase">Component Details</th></tr>
+                          <tr><InfoLabel>Manufacturer</InfoLabel><InfoValue>{generalInformation.componentDetails.manufacturer}</InfoValue><InfoLabel>Manufactured Date</InfoLabel><InfoValue>{generalInformation.componentDetails.manufacturedDate}</InfoValue></tr>
+                          <tr><InfoLabel>Material</InfoLabel><InfoValue>{generalInformation.componentDetails.material}</InfoValue><InfoLabel>Operating Fluid</InfoLabel><InfoValue>{generalInformation.componentDetails.operatingFluid}</InfoValue></tr>
+                          <tr><InfoLabel>Outer Diameter</InfoLabel><InfoValue>{generalInformation.componentDetails.outerDiameter}</InfoValue><InfoLabel>Operating Pressure (Bars)</InfoLabel><InfoValue>{generalInformation.componentDetails.operatingPressure}</InfoValue></tr>
+                          <tr><InfoLabel>Schedule / Nominal</InfoLabel><InfoValue>{generalInformation.componentDetails.scheduleNominal}</InfoValue><InfoLabel>Operation Temperature (C)</InfoLabel><InfoValue>{generalInformation.componentDetails.operationTemperature}</InfoValue></tr>
+
+                          <tr><th colSpan={4} className="border border-black bg-orange-500 px-2 py-1 text-center uppercase">Inspection Result</th></tr>
+                          <tr><InfoLabel>Inspection Start Date</InfoLabel><InfoValue>{generalInformation.inspectionResult.startDate}</InfoValue><InfoLabel>Inspection End Date</InfoLabel><InfoValue>{generalInformation.inspectionResult.endDate}</InfoValue></tr>
+                          <tr><InfoLabel>Sizing Algorithm</InfoLabel><InfoValue>{generalInformation.inspectionResult.sizingAlgorithm}</InfoValue><InfoLabel>Acceptance Code</InfoLabel><InfoValue>{generalInformation.inspectionResult.acceptanceCode}</InfoValue></tr>
+                          {[["Results", "results"], ["Comments", "comments"], ["Recommendations", "recommendations"]].map(([label, key]) => (
+                            <tr key={key}><InfoLabel className="font-bold">{label}:</InfoLabel><td colSpan={3} className="h-8 border border-black px-2 py-1 align-top whitespace-pre-wrap">{generalInformation.inspectionResult[key]}</td></tr>
+                          ))}
+                        </tbody>
+                      </table>
+                      <p className="mt-1 border border-black px-1 py-1 text-[8px] leading-tight">
+                        <strong>Note:</strong> {generalInformation.note}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="relative mt-auto px-12 pb-5">
+                    <div className="pt-3 border-t-2 border-slate-900/80 text-center"><p className="text-[10px] font-black text-red-600 tracking-[0.4em]">ORIGINAL</p></div>
+                    <div className="pt-2 text-[10px] font-bold uppercase tracking-widest text-black text-right">Page {generalInformationPage} of {totalPages}</div>
+                  </div>
                 </div>
-              </div>
-            ))}
-            <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
-              {reportHeader}
-              <div className="relative flex-1 px-1 pt-2 pb-2">
-                <div className="mx-auto w-full max-w-[205mm]">
-                  <table className="w-full table-fixed border-collapse text-[8px] leading-tight text-black">
-                    <colgroup><col className="w-[15%]" /><col className="w-[9%]" /><col className="w-[76%]" /></colgroup>
-                    <thead><tr><th colSpan={3} className="border-2 border-black px-2 py-2 text-center text-[12px] font-bold uppercase">Scan Data</th></tr></thead>
-                    <tbody>
-                      {[["probe", "Probe"], ["probeFootprint", "Probe Footprint"], ["circumferentialFootprint", "Circumferential Footprint"], ["pulseDuration", "Pulse Duration"], ["maxPower", "Max. Power"], ["aScanStartTime", "A-scan Start Time"], ["aScanDuration", "A-scan Duration"], ["characteristicDecayTime", "Characteristic Decay Time"], ["jacketDelay", "Jacket Delay"], ["pecAutosetMainChannel", "PEC Autoset Main Channel"], ["acquisitionRate", "Acquisition Rate"], ["lineFilterFrequency", "Line Filter Frequency"], ["sizingAlgorithm", "Sizing Algorithm"]].map(([field, label], index, rows) => (
-                        <tr key={field} className="h-[5.5mm]">
-                          <td className="border border-black px-1">{label}:</td>
-                          <td className="border border-black px-1">{reportData?.general?.scanData?.[field] || ""}</td>
-                          {index === 0 ? <td rowSpan={rows.length} className="border border-black p-1 align-top">{reportData?.general?.scanDataPhoto ? <img src={reportData.general.scanDataPhoto} alt="PEC scan data plot" className="max-h-[72mm] w-full object-contain" /> : null}</td> : null}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  <div className="flex items-center justify-between border border-black bg-orange-500 px-1 py-1 text-[10px] font-bold"><span>Wall thickness values (mm)</span><span>Resolution: {reportData?.general?.scanData?.resolution || PEC_SCAN_DATA_DEFAULTS.resolution}</span></div>
-                  <table className="w-full table-fixed border-collapse text-[6px] leading-tight text-black">
-                    <colgroup>{Array.from({ length: 11 }, (_, index) => <col key={`scan-data-col-${index}`} className="w-[9.09%]" />)}</colgroup>
-                    <thead>
-                      <tr className="bg-[#dedcc5] text-center font-bold">
-                        <th rowSpan={2} className="border border-black px-0.5 py-1">Scan Zone</th>
-                        <th colSpan={2} className="border border-black px-0.5 py-1">Scan Area</th>
-                        <th rowSpan={2} className="border border-black px-0.5 py-1">Nominal Thickness</th>
-                        <th rowSpan={2} className="border border-black px-0.5 py-1">C.A</th>
-                        <th colSpan={4} className="border border-black px-0.5 py-1">Minimum Thickness and Location</th>
-                        <th rowSpan={2} className="border border-black px-0.5 py-1">Max. Thickness (mm)</th>
-                        <th rowSpan={2} className="border border-black px-0.5 py-1">Average Thickness (mm)</th>
-                      </tr>
-                      <tr className="bg-[#dedcc5] text-center font-bold"><th className="border border-black px-0.5 py-1">Length</th><th className="border border-black px-0.5 py-1">H / Circ.</th><th className="border border-black px-0.5 py-1">Min THK</th><th className="border border-black px-0.5 py-1">Avg. THK</th><th className="border border-black px-0.5 py-1">Circ. Location</th><th className="border border-black px-0.5 py-1">Axial Location</th></tr>
-                    </thead>
-                    <tbody>
-                      {(reportData?.general?.scanData?.measurements || PEC_SCAN_DATA_DEFAULTS.measurements).map((row) => <tr key={row.id} className="h-[9mm] text-center"><td className="border border-black px-0.5">{row.zone}</td><td className="border border-black px-0.5">{row.scanAreaLength}</td><td className="border border-black px-0.5">{row.scanAreaCircumference}</td><td className="border border-black px-0.5">{row.nominalThickness}</td><td className="border border-black px-0.5">{row.corrosionAllowance}</td><td className="border border-black px-0.5">{row.minThickness}</td><td className="border border-black px-0.5">{row.averageMinThickness}</td><td className="border border-black px-0.5">{row.circumferentialLocation}</td><td className="border border-black px-0.5">{row.axialLocation}</td><td className="border border-black px-0.5">{row.maxThickness}</td><td className="border border-black px-0.5">{row.averageThickness}</td></tr>)}
-                      <tr><th colSpan={2} className="border border-black px-1 py-1 text-center">RESULT</th><td colSpan={9} className={`border border-black px-2 py-1 text-left font-bold ${String(reportData?.general?.scanData?.result || "Rejected").toLowerCase().includes("accept") ? "bg-green-600" : "bg-red-600"}`}>{reportData?.general?.scanData?.result || "Rejected"}</td></tr>
-                    </tbody>
-                  </table>
-                  <div className="border border-black bg-orange-500 px-1 py-1 text-[9px] font-bold">Note:</div>
-                  {[["limitation", "Limitation"], ["sizing", "Sizing"], ["indication", "Indication"]].map(([field, label], index) => <div key={field} className="grid grid-cols-[8%_1fr] border-x border-b border-black text-[8px]"><div className="border-r border-black px-2 py-1 text-center">{index + 1}:</div><div className="px-1 py-1"><strong>{label}:</strong> {reportData?.general?.scanData?.[field] || ""}</div></div>)}
+                <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
+                  {reportHeader}
+                  <div className="relative flex-1 px-8 pt-8 pb-8">
+                    <div className="mx-auto flex h-full max-w-[190mm] flex-col">
+                      <h2 className="text-center text-[18px] font-bold uppercase underline text-blue-900">
+                        Equipment Calibration Certificate
+                      </h2>
+                      <div className="mt-6 flex-1 rounded-sm border border-slate-300 bg-white p-5">
+                        {reportData?.general?.equipmentCalibrationCertificate ? (
+                          <div className="flex h-full flex-col">
+                            <img
+                              src={reportData.general.equipmentCalibrationCertificate}
+                              alt="Equipment calibration certificate"
+                              className="h-full max-h-[190mm] w-full object-contain"
+                            />
+                            {String(reportData?.general?.equipmentCalibrationCertificateNote || "").trim() ? (
+                              <div className="mt-4 border border-slate-300 px-4 py-3 text-[11px] leading-5 text-black">
+                                {reportData.general.equipmentCalibrationCertificateNote}
+                              </div>
+                            ) : null}
+                          </div>
+                        ) : (
+                          <div className="pdf-placeholder flex h-full min-h-[180mm] items-center justify-center rounded-sm border border-dashed border-slate-400 bg-slate-50 px-8 text-center text-[12px] font-semibold uppercase tracking-[0.25em] text-slate-400">
+                            Upload equipment calibration certificate in the form view
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="relative mt-auto px-12 pb-8">
+                    <div className="pt-6 border-t-2 border-slate-900/80 text-center"><p className="text-[10px] font-black text-red-600 tracking-[0.4em]">ORIGINAL</p></div>
+                    <div className="pt-4 text-[10px] font-bold uppercase tracking-widest text-black text-right">Page {calibrationCertificatePage} of {totalPages}</div>
+                  </div>
                 </div>
-              </div>
-              <div className="relative mt-auto px-12 pb-4">
-                <div className="pt-2 border-t-2 border-slate-900/80 text-center"><p className="text-[10px] font-black text-red-600 tracking-[0.4em]">ORIGINAL</p></div>
-                <div className="pt-1 text-[10px] font-bold uppercase tracking-widest text-black text-right">Page {scanDataPage} of {totalPages}</div>
-              </div>
-            </div>
-            </>
-          ) : null}
+                <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
+                  {reportHeader}
+                  <div className="relative flex-1 px-8 pt-8 pb-8">
+                    <div className="mx-auto flex h-full max-w-[190mm] flex-col">
+                      <h2 className="text-center text-[18px] font-bold uppercase underline text-blue-900">
+                        Inspector Certificate
+                      </h2>
+                      <div className="mt-6 flex-1 rounded-sm border border-slate-300 bg-white p-5">
+                        {reportData?.general?.inspectorCertificate ? (
+                          <div className="flex h-full flex-col">
+                            <img
+                              src={reportData.general.inspectorCertificate}
+                              alt="Inspector certificate"
+                              className="h-full max-h-[190mm] w-full object-contain"
+                            />
+                            {String(reportData?.general?.inspectorCertificateNote || "").trim() ? (
+                              <div className="mt-4 border border-slate-300 px-4 py-3 text-[11px] leading-5 text-black">
+                                {reportData.general.inspectorCertificateNote}
+                              </div>
+                            ) : null}
+                          </div>
+                        ) : (
+                          <div className="pdf-placeholder flex h-full min-h-[180mm] items-center justify-center rounded-sm border border-dashed border-slate-400 bg-slate-50 px-8 text-center text-[12px] font-semibold uppercase tracking-[0.25em] text-slate-400">
+                            Upload inspector certificate in the form view
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="relative mt-auto px-12 pb-8">
+                    <div className="pt-6 border-t-2 border-slate-900/80 text-center"><p className="text-[10px] font-black text-red-600 tracking-[0.4em]">ORIGINAL</p></div>
+                    <div className="pt-4 text-[10px] font-bold uppercase tracking-widest text-black text-right">Page {inspectorCertificatePage} of {totalPages}</div>
+                  </div>
+                </div>
+                <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
+                  {reportHeader}
+                  <div className="relative flex-1 px-2 pt-2 pb-2">
+                    <div className="mx-auto w-full max-w-[205mm]">
+                      <table className="w-full table-fixed border-collapse text-[8px] leading-tight text-black">
+                        <colgroup>
+                          <col className="w-[10%]" />
+                          <col className="w-[56%]" />
+                          <col className="w-[23%]" />
+                          <col className="w-[11%]" />
+                        </colgroup>
+                        <thead>
+                          <tr>
+                            <th colSpan={4} className="border border-black bg-gray-300 px-2 py-2 text-center text-[12px] font-bold uppercase">Anomaly Guide Summary</th>
+                          </tr>
+                          <tr className="bg-gray-200 text-[9px] uppercase">
+                            <th className="border border-black px-1 py-2">Damage Class</th>
+                            <th className="border border-black px-1 py-2">Classification</th>
+                            <th className="border border-black px-1 py-2">General Description</th>
+                            <th className="border border-black px-1 py-2">Action to Take</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(reportData?.general?.anomalyGuide?.rows || PEC_ANOMALY_GUIDE_DEFAULTS.rows).map((row, index) => (
+                            <tr key={`report-anomaly-guide-${index}`}>
+                              <td className="border border-black px-1 py-2 text-center font-semibold" style={{ backgroundColor: row.color || PEC_ANOMALY_GUIDE_DEFAULTS.rows[index]?.color }}>{row.damageClass}</td>
+                              <td className="border border-black px-1 py-2 align-middle whitespace-pre-wrap">{row.classification}</td>
+                              <td className="border border-black px-2 py-2 text-center font-semibold" style={{ backgroundColor: row.color || PEC_ANOMALY_GUIDE_DEFAULTS.rows[index]?.color }}>{row.generalDescription}</td>
+                              <td className="border border-black bg-[#78923b] px-1 py-2 text-center font-bold uppercase">{row.action}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                      <p className="mt-2 whitespace-pre-wrap text-[8px] leading-tight text-black">
+                        <strong>Note:</strong> {reportData?.general?.anomalyGuide?.note || PEC_ANOMALY_GUIDE_DEFAULTS.note}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="relative mt-auto px-12 pb-6">
+                    <div className="pt-4 border-t-2 border-slate-900/80 text-center"><p className="text-[10px] font-black text-red-600 tracking-[0.4em]">ORIGINAL</p></div>
+                    <div className="pt-3 text-[10px] font-bold uppercase tracking-widest text-black text-right">Page {anomalyGuidePage} of {totalPages}</div>
+                  </div>
+                </div>
+                <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
+                  {reportHeader}
+                  <div className="relative flex-1 px-2 pt-2 pb-2">
+                    <div className="mx-auto w-full max-w-[205mm]">
+                      <table className="w-full table-fixed border-collapse text-[10px] leading-tight text-black">
+                        <colgroup>
+                          <col className="w-[14%]" />
+                          <col className="w-[14%]" />
+                          <col className="w-[9%]" />
+                          <col className="w-[12%]" />
+                          <col className="w-[13%]" />
+                          <col className="w-[11%]" />
+                          <col className="w-[27%]" />
+                        </colgroup>
+                        <thead>
+                          <tr>
+                            <th colSpan={7} className="border-y-2 border-green-800 px-2 py-2 text-center font-serif text-[18px] font-bold uppercase">Summary</th>
+                          </tr>
+                          <tr className="bg-gray-100 font-serif text-[11px]">
+                            <th className="border border-black px-2 py-2">Anomaly Number</th>
+                            <th className="border border-black px-2 py-2">Component</th>
+                            <th className="border border-black px-2 py-2">Size</th>
+                            <th className="border border-black px-2 py-2">Min measured thickness (mm)</th>
+                            <th className="border border-black px-2 py-2">Acceptable wall thickness (mm)</th>
+                            <th className="border border-black px-2 py-2">Nominal wall thickness (mm)</th>
+                            <th className="border border-black px-2 py-2">Remarks</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(reportData?.general?.wallThicknessSummary || PEC_WALL_THICKNESS_SUMMARY_DEFAULTS).map((row, index) => (
+                            <tr key={`report-wall-summary-${index}`} className="h-[16mm]">
+                              <td className="border border-black px-2 py-2 text-center">{row.anomalyNumber}</td>
+                              <td className="border border-black px-2 py-2">{row.component}</td>
+                              <td className="border border-black px-2 py-2 text-center">{row.size}</td>
+                              <td className="border border-black px-2 py-2 text-center">{row.minMeasuredThickness}</td>
+                              <td className="border border-black px-2 py-2 text-center">{row.acceptableWallThickness}</td>
+                              <td className="border border-black px-2 py-2 text-center">{row.nominalWallThickness}</td>
+                              <td className="border border-black px-2 py-2">{row.remarks}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                  <div className="relative mt-auto px-12 pb-6">
+                    <div className="pt-4 border-t-2 border-slate-900/80 text-center"><p className="text-[10px] font-black text-red-600 tracking-[0.4em]">ORIGINAL</p></div>
+                    <div className="pt-3 text-[10px] font-bold uppercase tracking-widest text-black text-right">Page {wallThicknessSummaryPage} of {totalPages}</div>
+                  </div>
+                </div>
+                <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
+                  {reportHeader}
+                  <div className="relative flex-1 px-1 pt-2 pb-2">
+                    <div className="mx-auto w-full">
+                      <table className="w-full table-fixed border-collapse text-[7px] leading-tight text-black">
+                        <colgroup><col className="w-[7%]" /><col className="w-[17%]" /><col className="w-[29%]" /><col className="w-[15%]" /><col className="w-[20%]" /><col className="w-[12%]" /></colgroup>
+                        <thead>
+                          <tr><th colSpan={6} className="border border-black bg-gray-300 px-1 py-1 text-center text-[9px] font-bold uppercase">Scan Summary<br />Measurement Details</th></tr>
+                          <tr className="bg-gray-100 text-center font-bold">
+                            {["SN", "ZONE No.", "COMPONENT", "COMPONENT SIZE (dia)", "Number of Scan Measurements", "Anomaly No."].map((label) => <th key={label} className="border border-black px-1 py-2">{label}</th>)}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(reportData?.general?.scanSummary?.measurementDetails || PEC_SCAN_MEASUREMENT_DEFAULTS).map((row, index) => (
+                            <tr key={`report-scan-measurement-${index}`} className="h-[8mm]">
+                              <td className="border border-black px-1 text-center">{index + 1}</td><td className="border border-black px-1">{row.zoneNo}</td><td className="border border-black px-1">{row.component}</td><td className="border border-black px-1 text-center">{row.componentSize}</td><td className="border border-black px-1 text-center">{row.scanMeasurements}</td><td className="border border-black px-1 text-center">{row.anomalyNo}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                      <table className="mt-1 w-full table-fixed border-collapse text-[5.5px] leading-tight text-black">
+                        <colgroup>{Array.from({ length: 13 }, (_, index) => <col key={`scan-col-${index}`} className="w-[7.69%]" />)}</colgroup>
+                        <thead>
+                          <tr><th colSpan={13} className="border border-black bg-gray-300 px-1 py-1 text-center text-[8px] font-bold uppercase">Scan Details</th></tr>
+                          <tr className="bg-gray-100 text-center font-bold">
+                            <th rowSpan={2} className="border border-black px-0.5 py-1">ZONE NUMBER</th>
+                            <th colSpan={2} className="border border-black px-0.5 py-1">Scan Area</th>
+                            <th colSpan={2} className="border border-black px-0.5 py-1">MIN. WALL THK LOCATION</th>
+                            {["NOMINAL THK", "CORROSION ALLOWANCE (mm)", "MIN. WALL THK. (mm)", "MAX. WALL THK. (mm)", "AVG. THK. (mm)", "DIMINUTION", "% DIMINUTION", "RESULT"].map((label) => <th key={label} rowSpan={2} className="border border-black px-0.5 py-1">{label}</th>)}
+                          </tr>
+                          <tr className="bg-gray-100 text-center font-bold"><th className="border border-black px-0.5 py-1">AXIAL SIZE (mm)</th><th className="border border-black px-0.5 py-1">CIRC. SIZE (mm)</th><th className="border border-black px-0.5 py-1">AXIAL LOCATION (mm)</th><th className="border border-black px-0.5 py-1">CIRC. LOCATION (mm)</th></tr>
+                        </thead>
+                        <tbody>
+                          {(reportData?.general?.scanSummary?.scanDetails || PEC_SCAN_DETAIL_DEFAULTS).map((row, index) => (
+                            <tr key={`report-scan-detail-${index}`} className="h-[12mm] text-center">
+                              <td className="border border-black px-0.5">{row.zoneNumber}</td><td className="border border-black px-0.5">{row.axialSize}</td><td className="border border-black px-0.5">{row.circumferentialSize}</td><td className="border border-black px-0.5">{row.axialLocation}</td><td className="border border-black px-0.5">{row.circumferentialLocation}</td><td className="border border-black px-0.5">{row.nominalThickness}</td><td className="border border-black px-0.5">{row.corrosionAllowance}</td><td className="border border-black bg-[#c7d9a4] px-0.5">{row.minWallThickness}</td><td className="border border-black bg-[#c7d9a4] px-0.5">{row.maxWallThickness}</td><td className="border border-black bg-[#c7d9a4] px-0.5">{row.averageThickness}</td><td className="border border-black px-0.5">{row.diminution}</td><td className="border border-black px-0.5">{row.percentDiminution}</td><td className={`border border-black px-0.5 text-[7px] font-bold ${row.result === "Accept" ? "bg-green-600" : "bg-red-600"}`}>{row.result}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                      <table className="mt-1 ml-auto w-[44%] table-fixed border-collapse text-[7px] leading-tight text-black">
+                        <thead><tr><th colSpan={2} className="border border-black px-1 py-0.5 text-center">LEGEND</th></tr></thead>
+                        <tbody>
+                          <tr><td className="w-[18%] border border-black bg-[#c7d9a4] px-1 py-1"></td><td className="border border-black px-1 py-1 text-center">Reading ≥ (Nominal Thickness - CA)</td></tr>
+                          <tr><td className="border border-black bg-[#fff2b2] px-1 py-1"></td><td className="border border-black px-1 py-1 text-center">Reading &lt; Nominal Thickness but ≥ (Nominal - CA)</td></tr>
+                          <tr><td className="border border-black bg-[#d99696] px-1 py-1"></td><td className="border border-black px-1 py-1 text-center">Reading &lt; (Nominal Thickness - CA)</td></tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                  <div className="relative mt-auto px-12 pb-5">
+                    <div className="pt-3 border-t-2 border-slate-900/80 text-center"><p className="text-[10px] font-black text-red-600 tracking-[0.4em]">ORIGINAL</p></div>
+                    <div className="pt-2 text-[10px] font-bold uppercase tracking-widest text-black text-right">Page {scanSummaryPage} of {totalPages}</div>
+                  </div>
+                </div>
+                <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
+                  {reportHeader}
+                  <div className="relative flex-1 px-1 pt-2 pb-2">
+                    <div className="mx-auto w-full max-w-[205mm]">
+                      <table className="w-full table-fixed border-collapse text-[8px] leading-tight text-black">
+                        <colgroup><col className="w-[9%]" /><col className="w-[58%]" /><col className="w-[8%]" /><col className="w-[10%]" /><col className="w-[7%]" /><col className="w-[8%]" /></colgroup>
+                        <thead><tr><th colSpan={6} className="border-y-2 border-green-800 px-2 py-1 text-center text-[11px] font-bold uppercase">Piping Checklist<br />General</th></tr></thead>
+                        <tbody>
+                          {(reportData?.general?.pipingChecklist || PEC_PIPING_CHECKLIST_DEFAULTS).map((row, index, rows) => (
+                            <React.Fragment key={row.id || `piping-report-${index}`}>
+                              {index === 0 || rows[index - 1]?.section !== row.section ? <tr><th colSpan={6} className="border border-black bg-gray-300 px-2 py-1 text-center text-[9px] font-bold uppercase">{row.section}</th></tr> : null}
+                              <tr className="h-[7.5mm]">
+                                <td className="border border-black px-1 text-center">{index + 1}</td>
+                                <td className="border border-black px-1">{row.description}</td>
+                                {["OK", "ANOMALY", "NA"].map((status) => <td key={status} className="border border-black px-1 text-center">{row.status === status ? status : ""}</td>)}
+                                <td className="border border-black px-1">{row.remarks}</td>
+                              </tr>
+                            </React.Fragment>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                  <div className="relative mt-auto px-12 pb-5">
+                    <div className="pt-3 border-t-2 border-slate-900/80 text-center"><p className="text-[10px] font-black text-red-600 tracking-[0.4em]">ORIGINAL</p></div>
+                    <div className="pt-2 text-[10px] font-bold uppercase tracking-widest text-black text-right">Page 12 of {totalPages}</div>
+                  </div>
+                </div>
+                {anomalyReportRows.map((row, index) => (
+                  <div key={row.id || `anomaly-report-page-${index}`} className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
+                    {reportHeader}
+                    <div className="relative flex-1 px-2 pt-2 pb-2">
+                      <div className="mx-auto w-full max-w-[205mm]">
+                        <table className="w-full table-fixed border-collapse text-[10px] leading-tight text-black">
+                          <colgroup><col className="w-[14%]" /><col className="w-[14%]" /><col className="w-[18%]" /><col className="w-[27%]" /><col className="w-[27%]" /></colgroup>
+                          <thead>
+                            <tr><th colSpan={5} className="border-y-2 border-green-800 bg-[#d9edf2] px-2 py-2 text-center text-[12px] font-bold uppercase">Anomaly Report</th></tr>
+                            <tr className="bg-gray-200 text-center text-[10px] font-bold uppercase">
+                              <th className="border border-black px-1 py-2">Anomaly No.</th>
+                              <th className="border border-black px-1 py-2">Damage Class</th>
+                              <th className="border border-black px-1 py-2">Component</th>
+                              <th className="border border-black px-1 py-2">Comment</th>
+                              <th className="border border-black px-1 py-2">Recommendation</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr className="h-[25mm] align-middle text-center">
+                              <td className="border border-black px-1">{row.anomalyNumber}</td>
+                              <td className="border border-black px-1">{row.damageClass}</td>
+                              <td className="border border-black px-1">{row.component}</td>
+                              <td className="border border-black px-2 py-2 text-left whitespace-pre-wrap">{row.comment}</td>
+                              <td className="border border-black px-2 py-2 text-left whitespace-pre-wrap">{row.recommendation}</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                        <div className="grid grid-cols-2">
+                          {[["generalViewImage", "General View"], ["closeViewImage", "Close View"]].map(([field, label]) => (
+                            <div key={field} className="flex min-h-[105mm] flex-col border-x border-b border-black">
+                              <div className="flex flex-1 items-center justify-center p-2">
+                                {row[field] ? <img src={row[field]} alt={`${label} of anomaly ${row.anomalyNumber}`} className="max-h-[100mm] w-full object-contain" /> : null}
+                              </div>
+                              <p className="border-t border-black px-2 py-2 text-center text-[10px] uppercase">{label} of Anomaly {row.anomalyNumber}</p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="relative mt-auto px-12 pb-5">
+                      <div className="pt-3 border-t-2 border-slate-900/80 text-center"><p className="text-[10px] font-black text-red-600 tracking-[0.4em]">ORIGINAL</p></div>
+                      <div className="pt-2 text-[10px] font-bold uppercase tracking-widest text-black text-right">Page {13 + index} of {totalPages}</div>
+                    </div>
+                  </div>
+                ))}
+                {scanPlanRows.map((plan, index) => (
+                  <div key={plan.id || `scan-plan-page-${index}`} className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
+                    {reportHeader}
+                    <div className="relative flex-1 px-1 pt-2 pb-2">
+                      <div className="mx-auto w-full max-w-[205mm]">
+                        <table className="w-full table-fixed border-collapse text-[11px] leading-tight text-black">
+                          <colgroup><col className="w-[36%]" /><col className="w-[30%]" /><col className="w-[34%]" /></colgroup>
+                          <thead><tr><th colSpan={3} className="border-y-2 border-blue-900 px-2 py-1 text-center font-serif text-[14px] font-bold uppercase">Scan Plan</th></tr></thead>
+                          <tbody>
+                            {[["name", "Name"], ["geometry", "Geometry"], ["material", "Material"], ["dimensions", "Dimensions"], ["nominalWallThickness", "Nominal Wall Thickness"], ["coatingInsulation", "Coating/Insulation"], ["jacketMaterial", "Jacket Material"], ["jacketThickness", "Jacket Thickness"], ["wiremeshReinforcementBar", "Has Wiremesh/Reinforcement Bar"]].map(([field, label], rowIndex, fields) => (
+                              <tr key={field} className="h-[8mm]">
+                                <td className="border border-black px-1">{label}:</td>
+                                <td className="border border-black px-1 text-center">{plan[field]}</td>
+                                {rowIndex === 0 ? <td rowSpan={fields.length} className="border border-black p-2 align-top">{plan.photo ? <img src={plan.photo} alt={`Scan plan photo for ${plan.name || `plan ${index + 1}`}`} className="max-h-[150mm] w-full object-contain" /> : null}</td> : null}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                    <div className="relative mt-auto px-12 pb-5">
+                      <div className="pt-3 border-t-2 border-slate-900/80 text-center"><p className="text-[10px] font-black text-red-600 tracking-[0.4em]">ORIGINAL</p></div>
+                      <div className="pt-2 text-[10px] font-bold uppercase tracking-widest text-black text-right">Page {13 + anomalyReportPageCount + index} of {totalPages}</div>
+                    </div>
+                  </div>
+                ))}
+                <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
+                  {reportHeader}
+                  <div className="relative flex-1 px-1 pt-2 pb-2">
+                    <div className="mx-auto w-full max-w-[205mm]">
+                      <table className="w-full table-fixed border-collapse text-[8px] leading-tight text-black">
+                        <colgroup><col className="w-[15%]" /><col className="w-[9%]" /><col className="w-[76%]" /></colgroup>
+                        <thead><tr><th colSpan={3} className="border-2 border-black px-2 py-2 text-center text-[12px] font-bold uppercase">Scan Data</th></tr></thead>
+                        <tbody>
+                          {[["probe", "Probe"], ["probeFootprint", "Probe Footprint"], ["circumferentialFootprint", "Circumferential Footprint"], ["pulseDuration", "Pulse Duration"], ["maxPower", "Max. Power"], ["aScanStartTime", "A-scan Start Time"], ["aScanDuration", "A-scan Duration"], ["characteristicDecayTime", "Characteristic Decay Time"], ["jacketDelay", "Jacket Delay"], ["pecAutosetMainChannel", "PEC Autoset Main Channel"], ["acquisitionRate", "Acquisition Rate"], ["lineFilterFrequency", "Line Filter Frequency"], ["sizingAlgorithm", "Sizing Algorithm"]].map(([field, label], index, rows) => (
+                            <tr key={field} className="h-[5.5mm]">
+                              <td className="border border-black px-1">{label}:</td>
+                              <td className="border border-black px-1">{reportData?.general?.scanData?.[field] || ""}</td>
+                              {index === 0 ? <td rowSpan={rows.length} className="border border-black p-1 align-top">{reportData?.general?.scanDataPhoto ? <img src={reportData.general.scanDataPhoto} alt="PEC scan data plot" className="max-h-[72mm] w-full object-contain" /> : null}</td> : null}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                      <div className="flex items-center justify-between border border-black bg-orange-500 px-1 py-1 text-[10px] font-bold"><span>Wall thickness values (mm)</span><span>Resolution: {reportData?.general?.scanData?.resolution || PEC_SCAN_DATA_DEFAULTS.resolution}</span></div>
+                      <table className="w-full table-fixed border-collapse text-[6px] leading-tight text-black">
+                        <colgroup>{Array.from({ length: 11 }, (_, index) => <col key={`scan-data-col-${index}`} className="w-[9.09%]" />)}</colgroup>
+                        <thead>
+                          <tr className="bg-[#dedcc5] text-center font-bold">
+                            <th rowSpan={2} className="border border-black px-0.5 py-1">Scan Zone</th>
+                            <th colSpan={2} className="border border-black px-0.5 py-1">Scan Area</th>
+                            <th rowSpan={2} className="border border-black px-0.5 py-1">Nominal Thickness</th>
+                            <th rowSpan={2} className="border border-black px-0.5 py-1">C.A</th>
+                            <th colSpan={4} className="border border-black px-0.5 py-1">Minimum Thickness and Location</th>
+                            <th rowSpan={2} className="border border-black px-0.5 py-1">Max. Thickness (mm)</th>
+                            <th rowSpan={2} className="border border-black px-0.5 py-1">Average Thickness (mm)</th>
+                          </tr>
+                          <tr className="bg-[#dedcc5] text-center font-bold"><th className="border border-black px-0.5 py-1">Length</th><th className="border border-black px-0.5 py-1">H / Circ.</th><th className="border border-black px-0.5 py-1">Min THK</th><th className="border border-black px-0.5 py-1">Avg. THK</th><th className="border border-black px-0.5 py-1">Circ. Location</th><th className="border border-black px-0.5 py-1">Axial Location</th></tr>
+                        </thead>
+                        <tbody>
+                          {(reportData?.general?.scanData?.measurements || PEC_SCAN_DATA_DEFAULTS.measurements).map((row) => <tr key={row.id} className="h-[9mm] text-center"><td className="border border-black px-0.5">{row.zone}</td><td className="border border-black px-0.5">{row.scanAreaLength}</td><td className="border border-black px-0.5">{row.scanAreaCircumference}</td><td className="border border-black px-0.5">{row.nominalThickness}</td><td className="border border-black px-0.5">{row.corrosionAllowance}</td><td className="border border-black px-0.5">{row.minThickness}</td><td className="border border-black px-0.5">{row.averageMinThickness}</td><td className="border border-black px-0.5">{row.circumferentialLocation}</td><td className="border border-black px-0.5">{row.axialLocation}</td><td className="border border-black px-0.5">{row.maxThickness}</td><td className="border border-black px-0.5">{row.averageThickness}</td></tr>)}
+                          <tr><th colSpan={2} className="border border-black px-1 py-1 text-center">RESULT</th><td colSpan={9} className={`border border-black px-2 py-1 text-left font-bold ${String(reportData?.general?.scanData?.result || "Rejected").toLowerCase().includes("accept") ? "bg-green-600" : "bg-red-600"}`}>{reportData?.general?.scanData?.result || "Rejected"}</td></tr>
+                        </tbody>
+                      </table>
+                      <div className="border border-black bg-orange-500 px-1 py-1 text-[9px] font-bold">Note:</div>
+                      {[["limitation", "Limitation"], ["sizing", "Sizing"], ["indication", "Indication"]].map(([field, label], index) => <div key={field} className="grid grid-cols-[8%_1fr] border-x border-b border-black text-[8px]"><div className="border-r border-black px-2 py-1 text-center">{index + 1}:</div><div className="px-1 py-1"><strong>{label}:</strong> {reportData?.general?.scanData?.[field] || ""}</div></div>)}
+                    </div>
+                  </div>
+                  <div className="relative mt-auto px-12 pb-4">
+                    <div className="pt-2 border-t-2 border-slate-900/80 text-center"><p className="text-[10px] font-black text-red-600 tracking-[0.4em]">ORIGINAL</p></div>
+                    <div className="pt-1 text-[10px] font-bold uppercase tracking-widest text-black text-right">Page {scanDataPage} of {totalPages}</div>
+                  </div>
+                </div>
+              </>
+            ) : null}
           </React.Fragment>
         ))}
 
@@ -6506,76 +6458,76 @@ export const PecWebView = ({
 
         {false && Boolean(reportData?.general?.showSchematicNotes) &&
           schematicNotePages.map((noteChunk, pageIdx) => (
-          <div
-            key={`schematic-page-${pageIdx}`}
-            className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden"
-          >
-            {reportHeader}
+            <div
+              key={`schematic-page-${pageIdx}`}
+              className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden"
+            >
+              {reportHeader}
 
-            <div className="relative flex-1 px-8 pt-8 pb-8">
-              <div className="mx-auto flex h-full max-w-[190mm] flex-col">
-                <h2 className="text-[18px] font-bold text-blue-900 uppercase underline text-black">
-                  5.0 Schematics of Anomaly Showing TMLs
-                </h2>
+              <div className="relative flex-1 px-8 pt-8 pb-8">
+                <div className="mx-auto flex h-full max-w-[190mm] flex-col">
+                  <h2 className="text-[18px] font-bold text-blue-900 uppercase underline text-black">
+                    5.0 Schematics of Anomaly Showing TMLs
+                  </h2>
 
-                {pageIdx === 0 && (
-                  <>
-                    <div className="mt-6 px-8 text-center text-black">
-                      <p className="text-[17px] font-semibold italic leading-6">
-                        {reportData?.inspection?.schematicTitle ||
-                          '2" x 3" Fuel Gas Line from 4" Fuel Gas Line to AGC'}
-                      </p>
-                      <p className="mt-1 text-[15px] font-semibold italic leading-6">
-                        {reportData?.inspection?.schematicSubtitle ||
-                          "Corrosion Details"}
-                      </p>
-                      <div className="mx-auto mt-3 h-[3px] w-36 border-t border-slate-300" />
+                  {pageIdx === 0 && (
+                    <>
+                      <div className="mt-6 px-8 text-center text-black">
+                        <p className="text-[17px] font-semibold italic leading-6">
+                          {reportData?.inspection?.schematicTitle ||
+                            '2" x 3" Fuel Gas Line from 4" Fuel Gas Line to AGC'}
+                        </p>
+                        <p className="mt-1 text-[15px] font-semibold italic leading-6">
+                          {reportData?.inspection?.schematicSubtitle ||
+                            "Corrosion Details"}
+                        </p>
+                        <div className="mx-auto mt-3 h-[3px] w-36 border-t border-slate-300" />
+                      </div>
+
+                      <div className="mt-6 flex-1 rounded-sm border border-slate-300 bg-white p-4">
+                        {reportData?.general?.diagramImage ? (
+                          <img
+                            src={reportData.general.diagramImage}
+                            alt="Schematic of anomaly"
+                            className="h-full max-h-[100mm] w-full object-contain"
+                          />
+                        ) : (
+                          <div className="pdf-placeholder flex h-full min-h-[120mm] items-center justify-center rounded-sm border border-dashed border-slate-400 bg-slate-50 px-8 text-center text-[12px] font-semibold uppercase tracking-[0.25em] text-slate-400">
+                            Upload schematic anomaly photo in the form view
+                          </div>
+                        )}
+                      </div>
+                    </>
+                  )}
+
+                  <div className="pdf-avoid-break mt-6 border border-dashed border-slate-500 px-3 py-3 text-[#0a58b5]">
+                    <p className="text-[13px] font-bold italic underline text-red-700">
+                      Notes:
+                    </p>
+                    <div className="mt-2 space-y-1 text-[13px] leading-5">
+                      {noteChunk
+                        .split(/\r?\n/)
+                        .map((line) => line.trim())
+                        .filter(Boolean)
+                        .map((line, idx) => (
+                          <p key={`schematic-note-${pageIdx}-${idx}`}>{line}</p>
+                        ))}
                     </div>
-
-                    <div className="mt-6 flex-1 rounded-sm border border-slate-300 bg-white p-4">
-                      {reportData?.general?.diagramImage ? (
-                        <img
-                          src={reportData.general.diagramImage}
-                          alt="Schematic of anomaly"
-                          className="h-full max-h-[100mm] w-full object-contain"
-                        />
-                      ) : (
-                        <div className="pdf-placeholder flex h-full min-h-[120mm] items-center justify-center rounded-sm border border-dashed border-slate-400 bg-slate-50 px-8 text-center text-[12px] font-semibold uppercase tracking-[0.25em] text-slate-400">
-                          Upload schematic anomaly photo in the form view
-                        </div>
-                      )}
-                    </div>
-                  </>
-                )}
-
-                <div className="pdf-avoid-break mt-6 border border-dashed border-slate-500 px-3 py-3 text-[#0a58b5]">
-                  <p className="text-[13px] font-bold italic underline text-red-700">
-                    Notes:
-                  </p>
-                  <div className="mt-2 space-y-1 text-[13px] leading-5">
-                    {noteChunk
-                      .split(/\r?\n/)
-                      .map((line) => line.trim())
-                      .filter(Boolean)
-                      .map((line, idx) => (
-                        <p key={`schematic-note-${pageIdx}-${idx}`}>{line}</p>
-                      ))}
                   </div>
                 </div>
               </div>
-            </div>
 
-            <div className="relative mt-auto px-12 pb-8">
-              <div className="pt-6 border-t-2 border-slate-900/80 text-center">
-                <p className="text-[10px] font-black text-red-600 tracking-[0.4em]">
-                  ORIGINAL
-                </p>
-              </div>
-              <div className="pt-4 text-[10px] font-bold uppercase tracking-widest text-black text-right">
-                Page {schematicPage + pageIdx} of {totalPages}
+              <div className="relative mt-auto px-12 pb-8">
+                <div className="pt-6 border-t-2 border-slate-900/80 text-center">
+                  <p className="text-[10px] font-black text-red-600 tracking-[0.4em]">
+                    ORIGINAL
+                  </p>
+                </div>
+                <div className="pt-4 text-[10px] font-bold uppercase tracking-widest text-black text-right">
+                  Page {schematicPage + pageIdx} of {totalPages}
+                </div>
               </div>
             </div>
-          </div>
           ))}
 
         {false && <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
@@ -6755,19 +6707,19 @@ export const PecWebView = ({
                   <tr className="border-b border-slate-200 bg-blue-900 text-[13px] font-bold leading-tight uppercase text-white">
                     <th className="w-1/3 border-r border-slate-200 bg-slate-300 text-black p-2 text-left ">
                       Prepared By
-                      <div className="mt-1 text-[13px] font-semibold normal-case text-white">
+                      <div className="mt-1 text-[13px] font-semibold normal-case text-navy-600">
                         Inspector
                       </div>
                     </th>
                     <th className="w-1/3 border-r border-slate-200 bg-blue-900 p-2 text-left text-white">
                       Reviewed by
-                      <div className="mt-1 text-[13px] font-semibold normal-case text-white">
+                      <div className="mt-1 text-[13px] font-semibold normal-case text-navy-600">
                         Lead Inspector
                       </div>
                     </th>
                     <th className="w-1/3 bg-blue-900 p-2 text-left text-white">
                       Verified By
-                      <div className="mt-1 text-[13px] font-semibold normal-case text-white">
+                      <div className="mt-1 text-[13px] font-semibold normal-case text-navy-600">
                         NDE Advisor
                       </div>
                     </th>

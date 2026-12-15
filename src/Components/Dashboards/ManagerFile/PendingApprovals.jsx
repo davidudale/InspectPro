@@ -136,8 +136,8 @@ const PendingApprovals = () => {
   };
 
   const filteredProjects = projects
-    .filter((project) =>
-      String(project?.status || "").toLowerCase().startsWith("passed and forwarded"),
+    .filter(
+      (project) => !String(project?.status || "").trim().toLowerCase().startsWith("approved"),
     )
     .filter(
       (p) =>
@@ -154,9 +154,7 @@ const PendingApprovals = () => {
       (a, b) => toMillis(getRowTimestamp(b)) - toMillis(getRowTimestamp(a)),
     );
 
-  const pendingApprovalCount = filteredProjects.filter((project) =>
-    String(project?.status || "").toLowerCase().startsWith("passed and forwarded"),
-  ).length;
+  const visibleProjectCount = filteredProjects.length;
 
   const groupedProjects = groupRowsByOption(filteredProjects, groupBy, [
     {
@@ -180,16 +178,16 @@ const PendingApprovals = () => {
         navbar={<ManagerNavbar />}
         sidebar={<ManagerSidebar />}
         title="Pending Approvals"
-        subtitle="Review forwarded reports, return items for correction, and move approved work to the archive."
+        subtitle="Review projects in any status except Approved, return items for correction, and track their progress."
         icon={<Briefcase size={18} />}
         searchTerm={searchTerm}
         onSearchChange={setSearchTerm}
         searchPlaceholder="Search reviews..."
-        summary={`${pendingApprovalCount} Pending Approval${pendingApprovalCount === 1 ? "" : "s"}`}
+        summary={`${visibleProjectCount} Unapproved Project${visibleProjectCount === 1 ? "" : "s"}`}
         loading={loading}
         hasData={filteredProjects.length > 0}
-        emptyTitle="No Pending Approvals"
-        emptyDescription="Reports forwarded to management for approval will appear here."
+        emptyTitle="No Unapproved Projects"
+        emptyDescription="Projects with any status other than Approved will appear here."
         toolbar={
           <TableQueryControls
             filters={[
@@ -200,7 +198,9 @@ const PendingApprovals = () => {
                 onChange: setStatusFilter,
                 options: [
                   { value: "all", label: "All Statuses" },
-                  ...Array.from(new Set(projects.map((project) => project.status).filter(Boolean))).map((status) => ({
+                  ...Array.from(new Set(projects.map((project) => project.status).filter((status) =>
+                    status && !String(status).trim().toLowerCase().startsWith("approved"),
+                  ))).map((status) => ({
                     value: String(status).toLowerCase(),
                     label: status,
                   })),
