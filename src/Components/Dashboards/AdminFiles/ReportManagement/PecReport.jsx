@@ -89,7 +89,7 @@ const PEC_ANOMALY_GUIDE_DEFAULTS = {
   rows: [
     { damageClass: "Class 0", classification: "" },
   ],
-  note: "If a certified inspector indicates ‘severe’ corrosion, the finding should never be less than class 4 without FFS or reassessment.\nThe classification of damage to fasteners on four-bolt flanges is automatically increased by 1 class.\nEvidence of leakage, even if not active when inspected, automatically creates a class 5 finding at best.",
+  note: "It should be noted that PEC is primarily a screening technique. The PEC percentage is not, by itself, a substitute for a direct UT thickness measurement, and the actual remaining wall thickness, depth, length, and morphology of the suspected metal loss should be established using an appropriate follow-up examination. The indications provided should be considered reportable and requires confirmatory UT examination before the component can be assessed as acceptable. PEC alone should not be used to determine the final fitness for service or remaining life of the component inspected. ",
 };
 const PEC_WALL_THICKNESS_SUMMARY_DEFAULTS = [{
   anomalyNumber: "",
@@ -385,6 +385,12 @@ const PEC_GENERAL_INFORMATION_GROUPS = [
   },
 ];
 const UT_OFFLINE_UPLOAD_SCOPE = "ut-report";
+const normalizeGeneralPhotos = (photos) =>
+  (Array.isArray(photos) ? photos : []).map((photo, index) => ({
+    id: String(photo?.id || `general-photo-${Date.now()}-${index}`),
+    photo: String(photo?.photo || photo?.url || ""),
+    caption: String(photo?.caption || photo?.note || ""),
+  }));
 const normalizePhotoEntries = (item) => {
   const list = Array.isArray(item?.photos) ? item.photos : [];
   const normalizedList = list
@@ -506,6 +512,7 @@ const PecReport = ({
       scanDataPhoto: "",
       inspectedEquipmentImage: "",
       inspectedEquipmentImageNote: "",
+      generalPhotos: [],
       projectId: "",
       inspectionType: "",
     },
@@ -616,6 +623,9 @@ const PecReport = ({
       general: {
         ...prev.general,
         ...(reportDataProp.general || {}),
+        generalPhotos: normalizeGeneralPhotos(
+          reportDataProp.general?.generalPhotos ?? prev.general?.generalPhotos,
+        ),
         anomalyGuide: {
           ...PEC_ANOMALY_GUIDE_DEFAULTS,
           ...(reportDataProp.general?.anomalyGuide || {}),
@@ -875,6 +885,7 @@ const PecReport = ({
               (user?.role === "Inspector" ? "New" : "Draft"),
             general: {
               ...existingData.general,
+              generalPhotos: normalizeGeneralPhotos(existingData.general?.generalPhotos),
               equipmentDetails: {
                 ...PEC_GENERAL_INFORMATION_DEFAULTS.equipmentDetails,
                 ...(existingData.general?.equipmentDetails || {}),
@@ -1348,6 +1359,43 @@ const PecReport = ({
     }));
   };
 
+  const updateGeneralPhoto = (photoId, field, value) => {
+    setReportData((prev) => ({
+      ...prev,
+      general: {
+        ...prev.general,
+        generalPhotos: normalizeGeneralPhotos(prev.general?.generalPhotos).map((photo) =>
+          photo.id === photoId ? { ...photo, [field]: value } : photo,
+        ),
+      },
+    }));
+  };
+
+  const addGeneralPhoto = () => {
+    setReportData((prev) => ({
+      ...prev,
+      general: {
+        ...prev.general,
+        generalPhotos: [
+          ...normalizeGeneralPhotos(prev.general?.generalPhotos),
+          { id: `general-photo-${Date.now()}`, photo: "", caption: "" },
+        ],
+      },
+    }));
+  };
+
+  const removeGeneralPhoto = (photoId) => {
+    setReportData((prev) => ({
+      ...prev,
+      general: {
+        ...prev.general,
+        generalPhotos: normalizeGeneralPhotos(prev.general?.generalPhotos).filter(
+          (photo) => photo.id !== photoId,
+        ),
+      },
+    }));
+  };
+
   const addScanPlan = () => {
     setReportData((prev) => ({
       ...prev,
@@ -1539,6 +1587,18 @@ const PecReport = ({
         }));
         return;
       }
+      if (target.kind === "general-photo") {
+        setReportData((prev) => ({
+          ...prev,
+          general: {
+            ...prev.general,
+            generalPhotos: normalizeGeneralPhotos(prev.general?.generalPhotos).map((photo) =>
+              photo.id === target.photoId ? { ...photo, photo: uploadedUrl } : photo,
+            ),
+          },
+        }));
+        return;
+      }
       if (target.kind === "checklist-photo") {
         appendPhotosToChecklistItem(target.itemId, [uploadedUrl]);
         return;
@@ -1678,6 +1738,24 @@ const PecReport = ({
       toast.success("Scan plan photo uploaded.");
     } catch (error) {
       toast.error(getToastErrorMessage(error, "Unable to upload the scan plan photo."));
+    }
+  };
+
+  const handleGeneralPhotoUpload = async (photoId, file) => {
+    try {
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        await queueOfflineUpload({
+          file,
+          label: "photographic details image",
+          target: { kind: "general-photo", photoId },
+        });
+        return;
+      }
+      const url = await uploadImageToCloudinary(file, "photographic details image");
+      updateGeneralPhoto(photoId, "photo", url);
+      toast.success("Photo uploaded.");
+    } catch (error) {
+      toast.error(getToastErrorMessage(error, "Unable to upload the photo."));
     }
   };
 
@@ -2644,6 +2722,11 @@ const PecReport = ({
         inspectorCertificateNote: asText(g.inspectorCertificateNote),
         inspectedEquipmentImage: asText(g.inspectedEquipmentImage),
         inspectedEquipmentImageNote: asText(g.inspectedEquipmentImageNote),
+        generalPhotos: normalizeGeneralPhotos(g.generalPhotos).map((photo) => ({
+          id: asText(photo.id),
+          photo: asText(photo.photo),
+          caption: asText(photo.caption),
+        })),
         projectId: asText(projectDocId || g.projectId || ""),
         projectDocId: asText(g.projectDocId || projectDocId || ""),
         inspectionType: asText(g.inspectionType),
@@ -4141,6 +4224,74 @@ const PecReport = ({
                 </div>
               </section>
 
+              <section className="space-y-4" id="toc-photographic-details">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-xs font-bold uppercase tracking-[0.3em] text-slate-300">
+                      Photographic Details
+                    </h2>
+                    <p className="mt-1 text-xs text-slate-400">
+                      Add photos and captions. These entries populate the report photo pages.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={addGeneralPhoto}
+                    className="rounded-sm border border-orange-500 px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-orange-300 hover:bg-orange-500/10"
+                  >
+                    Add More Photos
+                  </button>
+                </div>
+                <div className="grid gap-4 md:grid-cols-2">
+                  {normalizeGeneralPhotos(reportData.general?.generalPhotos).map((photo, index) => (
+                    <div key={photo.id} className="space-y-3 rounded-sm border border-slate-700 bg-slate-950/60 p-4">
+                      <div className="flex items-center justify-between gap-3">
+                        <p className="text-[10px] font-bold uppercase tracking-widest text-slate-300">
+                          Photo {String(index + 1).padStart(2, "0")}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => removeGeneralPhoto(photo.id)}
+                          className="text-[10px] font-bold uppercase tracking-widest text-red-400 hover:text-red-300"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                      <label className="inline-flex cursor-pointer items-center gap-2 rounded-sm border border-slate-700 bg-slate-900 px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-slate-200 hover:border-orange-500">
+                        <Camera size={14} /> Upload Photo
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(event) => {
+                            const file = event.target.files?.[0];
+                            if (file) handleGeneralPhotoUpload(photo.id, file);
+                            event.target.value = "";
+                          }}
+                        />
+                      </label>
+                      {photo.photo ? (
+                        <img
+                          src={photo.photo}
+                          alt={`PEC report photo ${index + 1}`}
+                          className="h-44 w-full rounded-sm border border-slate-700 bg-white object-contain"
+                        />
+                      ) : (
+                        <div className="flex h-44 items-center justify-center border border-dashed border-slate-700 text-xs italic text-slate-500">
+                          No photo uploaded
+                        </div>
+                      )}
+                      <TextArea
+                        label="Caption / Description"
+                        value={photo.caption}
+                        onChange={(value) => updateGeneralPhoto(photo.id, "caption", value)}
+                        placeholder="Describe the photo"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </section>
+
               <section className="space-y-4" id="toc-signature">
                 <h2 className="text-xs font-bold uppercase tracking-[0.3em] text-slate-500 mt-12 bg-slate-900">
                   Signature
@@ -4603,7 +4754,14 @@ export const PecWebView = ({
         throw new Error(message || "The server could not generate the PDF.");
       }
 
+      const responseType = response.headers.get("content-type") || "";
+      if (!responseType.toLowerCase().includes("application/pdf")) {
+        throw new Error("The export service returned a non-PDF response. Redeploy the PDF function and try again.");
+      }
       const pdfBlob = await response.blob();
+      if ((await pdfBlob.slice(0, 5).text()) !== "%PDF-") {
+        throw new Error("The export service returned an invalid PDF file.");
+      }
       const downloadUrl = URL.createObjectURL(pdfBlob);
       const downloadLink = document.createElement("a");
       downloadLink.href = downloadUrl;
@@ -4736,6 +4894,15 @@ export const PecWebView = ({
     ].some((value) => String(value || "").trim()),
   );
   const allPhotos = [
+    ...normalizeGeneralPhotos(reportData?.general?.generalPhotos)
+      .filter((item) => item.photo)
+      .map((item) => ({
+        id: item.id,
+        photo: item.photo,
+        galleryTitle: item.caption || "",
+        title: item.caption || "",
+        galleryNote: item.caption || "",
+      })),
     ...populatedChecklist
       .flatMap((item) =>
         normalizePhotoEntries(item).map((entry) => ({
@@ -5098,7 +5265,7 @@ export const PecWebView = ({
     });
     return acc;
   }, {});
-  const photosPerPage = 9;
+  const photosPerPage = 4;
   const summaryChunks = chunkArray(populatedObservations, 6);
   const checklistChunks = checklistPages;
   const schematicNoteLines = splitTextIntoLines(
@@ -5243,21 +5410,41 @@ export const PecWebView = ({
           outline-offset: -6px;
           background-color: #ffffff;
           color: #111827;
-          font-family: "Segoe UI", sans-serif;
+          font-family: Arial, sans-serif;
+          font-size: 9pt;
+        }
+        .report-page * {
+          font-family: Arial, sans-serif !important;
+        }
+        .report-page h1,
+        .report-page h2,
+        .report-page h3,
+        .report-page h4,
+        .report-page h5,
+        .report-page h6 {
+          font-size: 9pt !important;
+          font-weight: 700;
         }
         .report-page h2 {
           color: #173f62 !important;
-          font-family: "Segoe UI", sans-serif;
-          font-size: 16px !important;
-          font-weight: 700;
           letter-spacing: 0.015em;
           padding-bottom: 4px;
           text-decoration: none !important;
           border-bottom: 1px solid #cbd5e1;
         }
+        .report-page p,
+        .report-page li {
+          font-size: 9pt !important;
+        }
         .report-page table {
           border-collapse: collapse;
-          font-family: "Segoe UI", sans-serif;
+          font-family: Arial, sans-serif !important;
+          font-size: 9pt !important;
+        }
+        .report-page table th,
+        .report-page table td {
+          font-family: Arial, sans-serif !important;
+          font-size: 9pt !important;
         }
         .report-page table thead th {
           background-color: #e8eef4 !important;
@@ -5266,6 +5453,18 @@ export const PecWebView = ({
           font-size: inherit !important;
           line-height: 1.25;
           padding: 4px;
+          vertical-align: middle;
+        }
+        .report-page table.pec-scan-details-table thead th {
+          font-size: 7.5pt !important;
+          line-height: 1.1 !important;
+          padding: 2px 1px !important;
+          white-space: normal !important;
+          overflow-wrap: anywhere;
+          word-break: normal;
+        }
+        .report-page table.pec-scan-details-table thead th:first-child,
+        .report-page table.pec-scan-details-table thead th[rowspan] {
           vertical-align: middle;
         }
         .report-page table td {
@@ -5277,8 +5476,8 @@ export const PecWebView = ({
           border-color: #94a3b8 !important;
           background-color: #f8fafc !important;
           color: #64748b !important;
-          font-family: "Segoe UI", sans-serif;
-          font-size: 10px !important;
+          font-family: Arial, sans-serif;
+          font-size: 9pt !important;
           letter-spacing: 0.12em !important;
           line-height: 1.5;
         }
@@ -5382,23 +5581,20 @@ export const PecWebView = ({
                 </div>
               </div>
             </div>
-            <div className="mt-4 w-full px-6">
-              <table className="w-full table-fixed border-collapse text-[12px] leading-tight text-black">
+            <div className="mt-12 w-full px-6">
+              <table className="mx-auto w-full table-fixed border-collapse text-[12px] leading-tight text-black">
                 <colgroup>
-                  <col className="w-[12%]" />
-                  <col className="w-[12%]" />
-                  <col className="w-[23%]" />
-                  <col className="w-[14%]" />
-                  <col className="w-[10%]" />
                   <col className="w-[18%]" />
-                  <col className="w-[11%]" />
+                  <col className="w-[32%]" />
+                  <col className="w-[18%]" />
+                  <col className="w-[32%]" />
                 </colgroup>
                 <tbody>
                   <tr className="bg-white">
-                    <td rowSpan={2} className="border border-black bg-slate-300 text-black px-2 py-2 font-semibold uppercase">
+                    <td className=" border border-black bg-slate-300 text-black px-2 py-2 font-semibold uppercase">
                       REVISION
                     </td>
-                    <td rowSpan={2} className="border border-black px-2 py-2 text-blue-700">
+                    <td className="border border-black px-2 py-2 text-blue-700">
                       {pageTwoRevision}
                     </td>
                     <td className="border border-black bg-slate-300 text-black px-2 py-2 font-semibold uppercase">
@@ -5406,15 +5602,6 @@ export const PecWebView = ({
                     </td>
                     <td className="border border-black px-2 py-2 text-blue-700">
                       {inspectionStartDate}
-                    </td>
-                    <td className="border border-black bg-slate-300 text-black px-2 py-2 font-semibold uppercase">
-                      REPORT PREPARED BY
-                    </td>
-                    <td className="border border-black px-2 py-2 text-blue-700">
-                      {reportData?.signoff?.inspector || reportData?.general?.inspectorName || ""}
-                    </td>
-                    <td className="border border-black px-2 py-2 text-blue-700">
-                      {reportData?.signoff?.inspectorSignature ? "Signed" : ""}
                     </td>
                   </tr>
                   <tr className="bg-slate-50">
@@ -5424,30 +5611,35 @@ export const PecWebView = ({
                     <td className="border border-black px-2 py-2 text-blue-700">
                       {inspectionCompletionDate}
                     </td>
+                   <td  className="border border-black bg-slate-300 text-black px-2 py-2 font-semibold uppercase">
+                      EQUIPMENT DESCRIPTION
+                    </td>
+                    <td className="border border-black px-2 py-2 text-blue-700">
+                      {reportData?.general?.equipment || ""}
+                    </td>
+                   </tr>
+                  <tr className="bg-white">
+                    <td className="border border-black bg-slate-300 text-black px-2 py-2 font-semibold uppercase">
+                      REPORT PREPARED BY
+                    </td>
+                    <td className="border border-black px-2 py-2 text-blue-700">
+                      {reportData?.signoff?.inspector || reportData?.general?.inspectorName || ""}
+                      {reportData?.signoff?.inspectorSignature ? "Signed" : ""}
+                    </td>
                     <td className="border border-black bg-slate-300 text-black px-2 py-2 font-semibold uppercase">
                       REVIEWED BY
                     </td>
                     <td className="border border-black px-2 py-2 text-blue-700">
                       {reportData?.signoff?.reviewer || reportData?.signoff?.supervisor || ""}
-                    </td>
-                    <td className="border border-black px-2 py-2 text-blue-700">
                       {reportData?.signoff?.reviewerSignature ? "Signed" : ""}
                     </td>
                   </tr>
                   <tr className="bg-white">
-                    <td colSpan={2} className="border border-black bg-slate-300 text-black px-2 py-2 font-semibold uppercase">
-                      EQUIPMENT DESCRIPTION
-                    </td>
-                    <td colSpan={2} className="border border-black px-2 py-2 text-blue-700">
-                      {reportData?.general?.equipment || ""}
-                    </td>
                     <td className="border border-black bg-slate-300 text-black px-2 py-2 font-semibold uppercase">
                       APPROVED BY
                     </td>
-                    <td className="border border-black px-2 py-2 text-blue-700">
+                    <td colSpan={3} className="border border-black px-2 py-2 text-blue-700">
                       {reportData?.signoff?.manager || ""}
-                    </td>
-                    <td className="border border-black  px-2 py-2 text-blue-700">
                       {reportData?.signoff?.managerSignature ? "Signed" : ""}
                     </td>
                   </tr>
@@ -5460,7 +5652,7 @@ export const PecWebView = ({
 
         <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
           {reportHeader}
-          <div className="relative flex-1 px-12 pt-12">
+          <div className="relative flex-1 px-12 pt-8">
 
             <div className="mx-auto w-full mt-4">
               <h2 className="text-center text-[18px] font-black uppercase underline text-blue-900">
@@ -5872,9 +6064,9 @@ export const PecWebView = ({
                       <table className="w-full table-fixed border-collapse text-[8px] leading-tight text-black">
                         <colgroup>
                           <col className="w-[10%]" />
-                          <col className="w-[56%]" />
-                          <col className="w-[23%]" />
-                          <col className="w-[11%]" />
+                          <col className="w-[34%]" />
+                          <col className="w-[26%]" />
+                          <col className="w-[30%]" />
                         </colgroup>
                         <thead>
                           <tr>
@@ -5977,8 +6169,12 @@ export const PecWebView = ({
                           ))}
                         </tbody>
                       </table>
-                      <table className="mt-1 w-full table-fixed border-collapse text-[5.5px] leading-tight text-black">
-                        <colgroup>{Array.from({ length: 13 }, (_, index) => <col key={`scan-col-${index}`} className="w-[7.69%]" />)}</colgroup>
+                      <table className="pec-scan-details-table mt-1 w-full table-fixed border-collapse text-[9pt] leading-tight text-black">
+                        <colgroup>
+                          {["6%", "7%", "7%", "9%", "9%", "7%", "9%", "8%", "8%", "8%", "7%", "8%", "7%"].map((width, index) => (
+                            <col key={`scan-col-${index}`} style={{ width }} />
+                          ))}
+                        </colgroup>
                         <thead>
                           <tr><th colSpan={13} className="border border-black bg-gray-300 px-1 py-1 text-center text-[8px] font-bold uppercase">Scan Details</th></tr>
                           <tr className="bg-gray-100 text-center font-bold">
@@ -5997,7 +6193,7 @@ export const PecWebView = ({
                           ))}
                         </tbody>
                       </table>
-                      <table className="mt-1 ml-auto w-[44%] table-fixed border-collapse text-[7px] leading-tight text-black">
+                      <table className="mt-1 ml-auto w-[46%] table-fixed border-collapse text-[7px] leading-tight text-black">
                         <thead><tr><th colSpan={2} className="border border-black px-1 py-0.5 text-center">LEGEND</th></tr></thead>
                         <tbody>
                           <tr><td className="w-[18%] border border-black bg-[#c7d9a4] px-1 py-1"></td><td className="border border-black px-1 py-1 text-center">Reading ≥ (Nominal Thickness - CA)</td></tr>
@@ -6017,7 +6213,7 @@ export const PecWebView = ({
                   <div className="relative flex-1 px-1 pt-2 pb-2">
                     <div className="mx-auto w-full max-w-[205mm]">
                       <table className="w-full table-fixed border-collapse text-[8px] leading-tight text-black">
-                        <colgroup><col className="w-[9%]" /><col className="w-[58%]" /><col className="w-[8%]" /><col className="w-[10%]" /><col className="w-[7%]" /><col className="w-[8%]" /></colgroup>
+                        <colgroup><col className="w-[5%]" /><col className="w-[20%]" /><col className="w-[5%]" /><col className="w-[10%]" /><col className="w-[5%]" /><col className="w-[50%]" /></colgroup>
                         <thead><tr><th colSpan={6} className="border-y-2 border-green-800 px-2 py-1 text-center text-[11px] font-bold uppercase">Piping Checklist<br />General</th></tr></thead>
                         <tbody>
                           {(reportData?.general?.pipingChecklist || PEC_PIPING_CHECKLIST_DEFAULTS).map((row, index, rows) => (
@@ -6046,7 +6242,7 @@ export const PecWebView = ({
                     <div className="relative flex-1 px-2 pt-2 pb-2">
                       <div className="mx-auto w-full max-w-[205mm]">
                         <table className="w-full table-fixed border-collapse text-[10px] leading-tight text-black">
-                          <colgroup><col className="w-[14%]" /><col className="w-[14%]" /><col className="w-[18%]" /><col className="w-[27%]" /><col className="w-[27%]" /></colgroup>
+                          <colgroup><col className="w-[14%]" /><col className="w-[14%]" /><col className="w-[26%]" /><col className="w-[27%]" /><col className="w-[27%]" /></colgroup>
                           <thead>
                             <tr><th colSpan={5} className="border-y-2 border-green-800 bg-[#d9edf2] px-2 py-2 text-center text-[12px] font-bold uppercase">Anomaly Report</th></tr>
                             <tr className="bg-gray-200 text-center text-[10px] font-bold uppercase">
@@ -6091,7 +6287,7 @@ export const PecWebView = ({
                     <div className="relative flex-1 px-1 pt-2 pb-2">
                       <div className="mx-auto w-full max-w-[205mm]">
                         <table className="w-full table-fixed border-collapse text-[11px] leading-tight text-black">
-                          <colgroup><col className="w-[36%]" /><col className="w-[30%]" /><col className="w-[34%]" /></colgroup>
+                          <colgroup><col className="w-[20%]" /><col className="w-[15%]" /><col className="w-[65%]" /></colgroup>
                           <thead><tr><th colSpan={3} className="border-y-2 border-blue-900 px-2 py-1 text-center font-serif text-[14px] font-bold uppercase">Scan Plan</th></tr></thead>
                           <tbody>
                             {[["name", "Name"], ["geometry", "Geometry"], ["material", "Material"], ["dimensions", "Dimensions"], ["nominalWallThickness", "Nominal Wall Thickness"], ["coatingInsulation", "Coating/Insulation"], ["jacketMaterial", "Jacket Material"], ["jacketThickness", "Jacket Thickness"], ["wiremeshReinforcementBar", "Has Wiremesh/Reinforcement Bar"]].map(([field, label], rowIndex, fields) => (
@@ -6639,48 +6835,35 @@ export const PecWebView = ({
           >
             {reportHeader}
 
-            <div className="relative flex-1 px-6 pt-8 pb-8">
-              <div className="mx-auto max-w-[196mm]">
-                <h2 className="text-center text-[18px] font-bold text-blue-900 uppercase underline text-black">
-                  8.0 Photographic Details
-                </h2>
-
-                {pageItems.length ? (
-                  <div className="mt-6 grid grid-cols-3 gap-3">
-                    {pageItems.map((item, idx) => {
-                      const globalIdx = pageIdx * photosPerPage + idx;
-                      return (
-                        <div
-                          key={item.id || `photo-card-${globalIdx}`}
-                          className="pdf-avoid-break border border-black bg-white"
-                        >
-                          <div className="flex h-[40mm] items-center justify-center border-b border-black bg-slate-50 p-1">
-                            <img
-                              src={item.photo}
-                              alt={item.galleryTitle || `Photo ${globalIdx + 1}`}
-                              className="h-full w-full object-cover"
-                            />
-                          </div>
-                          <div className="space-y-1 px-2 py-2 text-center">
-                            <p className="min-h-[28px] text-[9px] leading-4 text-black">
-                              {item.galleryNote ||
-                                item.galleryTitle ||
-                                "Uploaded inspection photo"}
-                            </p>
-                            <p className="text-[9px] font-black text-blue-700">
-                              {`(Photo # ${String(globalIdx + 1).padStart(2, "0")})`}
-                            </p>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div className="pdf-placeholder mt-8 flex min-h-[210mm] items-center justify-center rounded-sm border border-dashed border-slate-400 bg-slate-50 px-8 text-center text-[12px] font-semibold uppercase tracking-[0.25em] text-slate-400">
-                    Upload photos from inspection findings, pipe supports, or
-                    special considerations to populate this page
-                  </div>
-                )}
+            <div className="relative flex-1 px-4 py-5">
+              <div className="mx-auto grid h-full max-w-[196mm] grid-cols-2 grid-rows-2 gap-x-2.5 gap-y-3">
+                {Array.from({ length: photosPerPage }, (_, idx) => {
+                  const globalIdx = pageIdx * photosPerPage + idx;
+                  const item = pageItems[idx];
+                  const caption = item?.galleryNote || item?.galleryTitle || "";
+                  return (
+                    <div
+                      key={item?.id || `photo-card-${globalIdx}`}
+                      className="pdf-avoid-break flex min-h-0 flex-col border-2 border-black bg-white"
+                    >
+                      <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-white p-1">
+                        {item?.photo ? (
+                          <img
+                            src={item.photo}
+                            alt={caption || `Photo ${globalIdx + 1}`}
+                            className="h-full w-full object-contain"
+                          />
+                        ) : (
+                          <span className="text-[10px] italic text-slate-400">Insert Photo</span>
+                        )}
+                      </div>
+                      <div className="min-h-[7mm] border-t-2 border-black px-2 py-1 text-center text-[8px] font-bold uppercase leading-tight text-black">
+                        <span className="text-orange-700">PHOTO {String(globalIdx + 1).padStart(2, "0")}:</span>{" "}
+                        {caption || "[Caption / Description]"}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
 

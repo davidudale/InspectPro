@@ -5119,7 +5119,7 @@ const Aut = ({
 
               <section className="space-y-4" id="toc-anomaly-guide-summary">
                 <div className="flex items-center justify-between gap-4">
-                  <h2 className="text-xs font-bold uppercase tracking-[0.3em] bg-slate-900">Anomaly Guide Summary</h2>
+                  <h2 className="text-xs font-bold uppercase tracking-[0.3em] bg-slate-900">Anomaly Damage Class</h2>
                   <button type="button" onClick={addAnomalyGuideRow} className="rounded-sm border border-orange-500 bg-orange-600 px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-white hover:bg-orange-700">Add More</button>
                 </div>
                 <div className="space-y-4 rounded-2xl border border-slate-800 bg-slate-950/60 p-4">
@@ -6105,7 +6105,14 @@ export const AutWebView = ({
         throw new Error(message || "The server could not generate the PDF.");
       }
 
+      const responseType = response.headers.get("content-type") || "";
+      if (!responseType.toLowerCase().includes("application/pdf")) {
+        throw new Error("The export service returned a non-PDF response. Redeploy the PDF function and try again.");
+      }
       const pdfBlob = await response.blob();
+      if ((await pdfBlob.slice(0, 5).text()) !== "%PDF-") {
+        throw new Error("The export service returned an invalid PDF file.");
+      }
       const downloadUrl = URL.createObjectURL(pdfBlob);
       const downloadLink = document.createElement("a");
       downloadLink.href = downloadUrl;

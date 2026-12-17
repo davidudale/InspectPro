@@ -283,6 +283,18 @@ const ReportDownloadView = ({
         scanPlans: baseGeneral.scanPlans || [],
         scanData: baseGeneral.scanData || {},
         scanDataPhoto: baseGeneral.scanDataPhoto || "",
+        generalPhotos: (Array.isArray(baseGeneral.generalPhotos)
+          ? baseGeneral.generalPhotos
+          : Array.isArray(base.generalPhotos)
+            ? base.generalPhotos
+            : []
+        ).map((photo, index) => ({
+          ...photo,
+          id: photo?.id || `project-preview-photo-${index}`,
+          photo:
+            photo?.photo || photo?.url || photo?.image || photo?.photoUrl || "",
+          caption: photo?.caption || photo?.note || photo?.photoNote || "",
+        })),
         diagramImage:
           baseGeneral.diagramImage ||
           base.diagramImage ||

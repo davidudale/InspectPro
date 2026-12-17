@@ -512,7 +512,7 @@ const AdminDashboard = () => {
                     Control Center
                   </p>
                   <h1 className="text-3xl font-black tracking-tight text-white lg:text-5xl">
-                    Admin Visibility
+                    Project Control Visibility
                   </h1>
                   <p className="max-w-2xl text-sm leading-7 text-slate-400 lg:text-base">
                     Track inspections, users, reports, and operational activity from one

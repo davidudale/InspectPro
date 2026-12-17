@@ -903,6 +903,7 @@ export const generatePecPdf = onRequest(
       "https://inspectpro-715dc.firebaseapp.com",
       "https://www.inspectproedge.com",
       "https://inspectproedge.com",
+      "res.cloudinary.com"
     ],
     timeoutSeconds: 120,
     memory: "2GiB",
@@ -979,7 +980,12 @@ export const generatePecPdf = onRequest(
           (requestUrl.hostname === "firebasestorage.googleapis.com" ||
             requestUrl.hostname === "storage.googleapis.com" ||
             requestUrl.hostname.endsWith(".firebasestorage.app"));
-        return isInline || isFirebaseStorage ? request.continue() : request.abort();
+        const isCloudinaryImage =
+          requestUrl.protocol === "https:" &&
+          requestUrl.hostname === "res.cloudinary.com";
+        return isInline || isFirebaseStorage || isCloudinaryImage
+          ? request.continue()
+          : request.abort();
       });
       await page.emulateMediaType("print");
       await page.setContent(html, { waitUntil: "networkidle0", timeout: 60000 });
@@ -1006,7 +1012,9 @@ export const generatePecPdf = onRequest(
         "Content-Disposition": `attachment; filename="${safeFileName}.pdf"`,
         "Cache-Control": "private, no-store",
       });
-      return res.status(200).send(pdf);
+      // Puppeteer returns a Uint8Array; Express must receive a Buffer so it
+      // writes the PDF bytes instead of serializing the array as JSON.
+      return res.status(200).send(Buffer.from(pdf));
     } catch (error) {
       logger.error("PEC PDF generation failed.", error);
       return res.status(500).send("Unable to generate the PDF. Please try again.");

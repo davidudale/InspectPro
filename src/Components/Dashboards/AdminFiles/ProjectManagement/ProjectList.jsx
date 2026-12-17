@@ -16,34 +16,6 @@ import TableQueryControls from "../../../Common/TableQueryControls";
 import { groupRowsByOption, TABLE_GROUP_NONE } from "../../../../utils/tableGrouping";
 import { distinctRowsByLatest } from "../../../../utils/distinctRows";
 
-const flattenProjectDetails = (value, path = "Project") => {
-  if (value && typeof value.toDate === "function") {
-    return [{ label: path, value: value.toDate() }];
-  }
-  if (value instanceof Date) {
-    return [{ label: path, value }];
-  }
-  if (Array.isArray(value)) {
-    if (value.length === 0) return [{ label: path, value: "None" }];
-    return value.flatMap((item, index) =>
-      item && typeof item === "object"
-        ? flattenProjectDetails(item, `${path} / Item ${index + 1}`)
-        : [{ label: `${path} / Item ${index + 1}`, value: item }],
-    );
-  }
-  if (value && typeof value === "object") {
-    const entries = Object.entries(value);
-    if (entries.length === 0) return [{ label: path, value: "None" }];
-    return entries.flatMap(([key, nestedValue]) =>
-      flattenProjectDetails(
-        nestedValue,
-        `${path} / ${key.replace(/([A-Z])/g, " $1").replace(/_/g, " ")}`,
-      ),
-    );
-  }
-  return [{ label: path, value }];
-};
-
 const ProjectList = () => {
   const { user } = useAuth();
 
@@ -575,9 +547,6 @@ const ProjectList = () => {
       Array.from(new Set(projects.map((project) => getOperationalStatus(project)).filter(Boolean))),
     [projects],
   );
-  const projectDetailRows = selectedProjectDetails
-    ? flattenProjectDetails(selectedProjectDetails)
-    : [];
   const reportReturnObservation = selectedProjectDetails
     ? selectedProjectDetails.reportReturnObservation ||
       selectedProjectDetails.reportReturnNote ||
@@ -648,13 +617,16 @@ const ProjectList = () => {
           <table className="w-full min-w-[1050px] text-left">
             <thead className="sticky top-0 z-20 bg-[#0b1326] shadow-sm shadow-black/50">
               <tr className="border-b border-slate-800/80 bg-[#0b1326]">
-                <th className="bg-[#0b1326] px-3 py-3.5 text-xs font-semibold text-slate-300 uppercase tracking-wider">S/N</th>
-                <th className="bg-[#0b1326] px-3 py-3.5 text-xs font-semibold text-slate-300 uppercase tracking-wider">Project Identity</th>
-                <th className="bg-[#0b1326] px-3 py-3.5 text-xs font-semibold text-slate-300 uppercase tracking-wider">Inspection Type</th>
-                <th className="bg-[#0b1326] px-3 py-3.5 text-xs font-semibold text-slate-300 uppercase tracking-wider">Client & Industry</th>
-                <th className="bg-[#0b1326] px-3 py-3.5 text-xs font-semibold text-slate-300 uppercase tracking-wider">Operational Status</th>
-                <th className="bg-[#0b1326] px-3 py-3.5 text-xs font-semibold text-slate-300 uppercase tracking-wider">Inspection By</th>
-                <th className="bg-[#0b1326] px-3 py-3.5 text-right text-xs font-semibold text-slate-300 uppercase tracking-wider">Administrative Actions</th>
+                <th className="bg-[#0b1326] px-3 py-1 text-xs font-semibold text-slate-300 uppercase tracking-wider whitespace-nowrap ">S/N</th>
+                <th className="bg-[#0b1326] px-3 py-1 text-xs font-semibold text-slate-300 uppercase tracking-wider whitespace-nowrap">Project Name</th>
+                <th className="bg-[#0b1326] px-3 py-1 text-xs font-semibold text-slate-300 uppercase tracking-wider whitespace-nowrap">Project ID</th>
+                <th className="bg-[#0b1326] px-3 py-1 text-xs font-semibold text-slate-300 uppercase tracking-wider whitespace-nowrap">Inspection Type</th>
+                <th className="bg-[#0b1326] px-3 py-1 text-xs font-semibold text-slate-300 uppercase tracking-wider whitespace-nowrap">Client & Industry</th>
+                <th className="bg-[#0b1326] px-3 py-1 text-xs font-semibold text-slate-300 uppercase tracking-wider whitespace-nowrap">Facility Location</th>
+                <th className="bg-[#0b1326] px-3 py-1 text-xs font-semibold text-slate-300 uppercase tracking-wider whitespace-nowrap">Operational Status</th>
+                <th className="bg-[#0b1326] px-3 py-1 text-xs font-semibold text-slate-300 uppercase tracking-wider whitespace-nowrap">Inspection By</th>
+                <th className="bg-[#0b1326] px-3 py-1 text-xs font-semibold text-slate-300 uppercase tracking-wider whitespace-nowrap">Report View</th>
+                <th className="bg-[#0b1326] px-3 py-1 text-right text-xs font-semibold text-slate-300 uppercase tracking-wider">Administrative Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/50">
@@ -682,12 +654,16 @@ const ProjectList = () => {
                             const isClientReviewInProgress =
                               String(operationalStatus || "").trim().toLowerCase() ===
                               "client review in progress";
+                            const isEditLocked = isReportAccepted || isClientReviewInProgress;
+                            const editLockMessage = isReportAccepted
+                              ? "Editing is unavailable after report acceptance"
+                              : "Edit locked during client review";
                             return (
                         <tr key={project.id} className="group hover:bg-white/5 transition-colors">
-                          <td className="px-3 py-4 text-sm font-semibold text-slate-300">
+                          <td className="px-3 py-1 text-sm font-semibold text-slate-300">
                             {project.globalIndex}
                           </td>
-                          <td className="px-3 py-4">
+                          <td className="px-3 py-1">
                             <div className="flex items-center gap-4">
                               <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 text-orange-500 group-hover:border-orange-500/50 transition-all shadow-inner">
                                 <Briefcase size={18} />
@@ -696,36 +672,60 @@ const ProjectList = () => {
                                 <p className="text-sm font-bold text-white uppercase tracking-tight group-hover:text-orange-500 transition-colors">
                                   {project.projectName}
                                 </p>
-                                <p className="text-xs font-mono text-slate-400 mt-0.5 uppercase">{project.projectId}</p>
+
                               </div>
                             </div>
                           </td>
-                          <td className="px-3 py-4">
-                            <span className="inline-flex max-w-[200px] rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-semibold uppercase text-slate-200 whitespace-normal">
+                          <td className="px-3 py-1">
+                            <div className="flex items-center gap-4">
+
+                              <div>
+                                <p className="text-xs font-mono text-slate-400 mt-0.5 uppercase">{project.projectId}</p>
+
+
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-3 py-1">
+                            <span className="inline-flex max-w-[200px] rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-semibold uppercase text-slate-200 whitespace-nowrap">
                               {getInspectionType(project)}
                             </span>
                           </td>
-                          <td className="px-3 py-4">
+                          <td className="px-3 py-1">
                             <div className="flex items-center gap-2">
                               <Users size={14} className="text-slate-600" />
                               <div>
                                 <p className="text-xs font-semibold text-slate-300 uppercase">{project.clientName || project.client || "N/A"}</p>
-                                <p className="text-[11px] text-slate-400 font-medium uppercase tracking-wider">Oil & Gas Sector</p>
+
                               </div>
                             </div>
                           </td>
-                          <td className="px-3 py-4">
-                            <div className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold uppercase tracking-wide ${statusBadgeTheme.wrapper}`}>
+                          <td className="px-3 py-1">
+                            <div className="flex items-center gap-2">
+
+                              <div>
+                                <p className="text-xs font-semibold text-slate-300 uppercase">{project.locationName || project.location || "N/A"}</p>
+
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-3 py-1">
+                            <div className={`inline-flex items-center whitespace-nowrap gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold uppercase tracking-wide ${statusBadgeTheme.wrapper}`}>
                               <span className={`h-1.5 w-1.5 rounded-full ${statusBadgeTheme.dot}`}></span>
                               {operationalStatus}
                             </div>
                           </td>
-                          <td className="px-3 py-4">
-                            <div className="text-xs font-medium text-slate-300">
+                          <td className="px-3 py-1">
+                            <div className="text-xs whitespace-nowrap font-medium text-slate-300">
                               {inspectionBy}
                             </div>
                           </td>
-                          <td className="px-3 py-4 text-right">
+                          <td className="px-3 py-1">
+                            <div className="text-xs whitespace-nowrap font-medium text-slate-300">
+                              {project.reportViewMode ? project.reportViewMode : getReportViewCode(project)}
+                            </div>
+                          </td>
+                          <td className="px-3 py-1 text-right">
                             <div className="flex items-center justify-end gap-2">
                               <button
                                 type="button"
@@ -737,23 +737,23 @@ const ProjectList = () => {
                                 <Eye size={14} />
                                 Details
                               </button>
-                              {!isReportAccepted ? (
-                                <button 
-                                  onClick={() => {
-                                    if (isClientReviewInProgress) return;
-                                    navigate(`/viewprojects/project-edit/${project.projectId || project.id}`, { state: { editMode: true, project } });
-                                  }}
-                                  disabled={isClientReviewInProgress}
-                                  className={`p-2.5 border rounded-xl shadow-inner transition-all ${
-                                    isClientReviewInProgress
-                                      ? "bg-slate-900 border-slate-800 text-slate-700 cursor-not-allowed opacity-60"
-                                      : "bg-slate-950 border-slate-800 text-slate-500 hover:text-blue-500 hover:border-blue-500/50"
-                                  }`}
-                                  title={isClientReviewInProgress ? "Edit locked during client review" : "Edit Project"}
-                                >
-                                  <Edit3 size={14} />
-                                </button>
-                              ) : null}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (isEditLocked) return;
+                                  navigate(`/viewprojects/project-edit/${project.projectId || project.id}`, { state: { editMode: true, project } });
+                                }}
+                                disabled={isEditLocked}
+                                className={`p-2.5 border rounded-xl shadow-inner transition-all ${
+                                  isEditLocked
+                                    ? "bg-slate-900 border-slate-800 text-slate-700 cursor-not-allowed opacity-60"
+                                    : "bg-slate-950 border-slate-800 text-slate-500 hover:text-blue-500 hover:border-blue-500/50"
+                                }`}
+                                title={isEditLocked ? editLockMessage : "Edit Project"}
+                                aria-label={isEditLocked ? editLockMessage : `Edit ${project.projectName || "project"}`}
+                              >
+                                <Edit3 size={14} />
+                              </button>
                                    
                               <button 
                                 onClick={() => navigate(`/admin/project/${project.id}`)}
@@ -911,6 +911,25 @@ const ProjectList = () => {
                   { label: "Inspection By", value: getInspectionBy(selectedProjectDetails) },
                   { label: "Decision Date", value: formatDateTime(getDecisionAt(selectedProjectDetails)) },
                   { label: "Decision By", value: getDecisionBy(selectedProjectDetails) },
+                  { label: "Client ID", value: selectedProjectDetails.clientId || selectedProjectDetails.client || "N/A" },
+                  { label: "Location ID", value: selectedProjectDetails.locationId || "N/A" },
+                  { label: "Manager ID", value: selectedProjectDetails.managerId || "N/A" },
+                  { label: "Admin ID", value: selectedProjectDetails.adminId || "N/A" },
+                  { label: "External Reviewer ID", value: selectedProjectDetails.externalReviewerId || "N/A" },
+                  { label: "External Reviewer Name", value: selectedProjectDetails.externalReviewerName || "N/A" },
+                  { label: "Admin Name", value: selectedProjectDetails.adminName || "N/A" },
+                  { label: "External Reviewer Name 2", value: selectedProjectDetails.externalReviewerName2 || "N/A" },
+                  { label: "External Reviewer Name 3", value: selectedProjectDetails.externalReviewerName3 || "N/A" },
+                  { label: "External Reviewer Name 4", value: selectedProjectDetails.externalReviewerName4 || "N/A" },
+                  { label: "External Reviewer Name 5", value: selectedProjectDetails.externalReviewerName5 || "N/A" },
+                  { label: "External Reviewer Name 6", value: selectedProjectDetails.externalReviewerName6 || "N/A" },
+                  { label: "External Reviewer Name 7", value: selectedProjectDetails.externalReviewerName7 || "N/A" },
+                  { label: "External Reviewer Name 8", value: selectedProjectDetails.externalReviewerName8 || "N/A" },
+                  { label: "Inspector ID", value: selectedProjectDetails.inspectorId || "N/A" },
+                  { label: "Inspector Name", value: selectedProjectDetails.inspectorName || "N/A" },
+                  { label: "Manager Name", value: selectedProjectDetails.managerName || "N/A" },
+                  { label: "Supervisor ID", value: selectedProjectDetails.supervisorId || "N/A" },
+                  { label: "Supervisor Name", value: selectedProjectDetails.supervisorName || "N/A" }
                 ].map((item) => (
                   <div key={item.label} className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
                     <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">{item.label}</p>
@@ -926,30 +945,6 @@ const ProjectList = () => {
                 <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-slate-100">
                   {reportReturnObservation}
                 </p>
-              </section>
-
-              <section className="mt-6">
-                <div className="mb-3 flex items-center justify-between gap-3">
-                  <h3 className="text-sm font-bold uppercase tracking-wide text-white">All Project Details</h3>
-                  <span className="text-xs text-slate-500">{projectDetailRows.length} fields</span>
-                </div>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {projectDetailRows.map(({ label, value }, index) => {
-                    const displayValue = value instanceof Date
-                      ? formatDateTime(value)
-                      : typeof value === "boolean"
-                        ? value ? "Yes" : "No"
-                        : value === null || value === undefined || value === ""
-                          ? "N/A"
-                          : String(value);
-                    return (
-                      <div key={`${label}-${index}`} className="min-w-0 rounded-xl border border-slate-800 bg-slate-950/50 p-4">
-                        <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">{label}</p>
-                        <p className="mt-2 max-h-36 overflow-auto whitespace-pre-wrap break-words text-xs leading-5 text-slate-200">{displayValue}</p>
-                      </div>
-                    );
-                  })}
-                </div>
               </section>
             </div>
 
