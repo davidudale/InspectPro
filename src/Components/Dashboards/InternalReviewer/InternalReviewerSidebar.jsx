@@ -94,9 +94,9 @@ const InternalReviewerSidebar = () => {
         }`}
       />
       <aside
-        className={`fixed top-[73px] left-0 z-40 flex h-[calc(100vh-73px)] max-w-[85vw] flex-col border-r border-slate-800 bg-slate-900/95 backdrop-blur-xl transition-all duration-300 ${
-          isMobileExpanded ? "w-64 shadow-2xl shadow-black/40" : "w-16"
-        } lg:w-64`}
+        className={`fixed top-[73px] left-0 z-40 flex h-[100vh] max-w-[85vw] flex-col border-r border-slate-800 bg-slate-900/95 backdrop-blur-xl transition-all duration-300 ${
+        isMobileExpanded ? "w-64 shadow-2xl shadow-black/40" : "w-16"
+      } lg:w-64`}
       >
         <div className="border-b border-slate-800/50 p-4 lg:p-6">
           <div className="flex items-center gap-4">
@@ -145,9 +145,13 @@ const InternalReviewerSidebar = () => {
                       : "text-slate-400 hover:bg-slate-800/50 hover:text-white"
                   }`}
                 >
-                  <span className="flex items-center gap-3">
-                    {link.icon}
-                    <span className={`${isMobileExpanded ? "block" : "hidden"} text-sm font-semibold tracking-wide lg:block`}>
+                  <span className="flex min-w-0 items-center gap-3">
+                    <span className="shrink-0">{link.icon}</span>
+                    <span className={`${isMobileExpanded ? "block" : "hidden"} min-w-0 font-semibold tracking-wide lg:block ${
+                      link.name === "360 Inspection Summary"
+                        ? "whitespace-nowrap text-xs"
+                        : "text-sm"
+                    }`}>
                       {link.name}
                     </span>
                   </span>

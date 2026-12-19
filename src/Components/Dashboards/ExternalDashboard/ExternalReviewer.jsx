@@ -298,7 +298,7 @@ const ExternalReviewer = () => {
                       Control Center
                     </p>
                     <h1 className="text-3xl font-black tracking-tight text-white lg:text-5xl">
-                      External Visibility
+                      Verification Control Center
                     </h1>
                     <p className="max-w-2xl text-sm leading-7 text-slate-400 lg:text-base">
                       Track assigned reviews, approved reports, and external feedback from one

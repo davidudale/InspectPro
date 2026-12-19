@@ -19,6 +19,7 @@ import { db } from "../../Auth/firebase";
 import { useAuth } from "../../Auth/AuthContext";
 import InternalReviewerNavbar from "./InternalReviewerNavbar";
 import InternalReviewerSidebar from "./InternalReviewerSidebar";
+import DashboardCompanyLogo from "../../Common/DashboardCompanyLogo";
 
 ChartJS.register(ArcElement, Legend, Tooltip);
 
@@ -305,9 +306,12 @@ const InternalReviewerDashboard = () => {
                   <p className="text-[10px] font-bold uppercase tracking-[0.38em] text-slate-500">
                     Control Center
                   </p>
-                  <h1 className="text-3xl font-black tracking-tight text-white lg:text-5xl">
-                    Internal Review
-                  </h1>
+                  <div className="flex gap-2">
+                    <DashboardCompanyLogo />
+                    <h1 className="text-3xl font-black tracking-tight text-white lg:text-5xl">
+                      Internal Review
+                    </h1>
+                  </div>
                   <p className="max-w-2xl text-sm leading-7 text-slate-400 lg:text-base">
                     Monitor internal review queues, project issue signals, equipment coverage,
                     and review activity from one internal reviewer command surface.
@@ -317,15 +321,18 @@ const InternalReviewerDashboard = () => {
                     <span className="font-semibold text-orange-400">{displayName}</span>
                   </p>
                 </div>
-                <button
-                  className="inline-flex items-center gap-2 rounded-2xl border border-orange-500/40 bg-orange-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-orange-950/20 transition hover:bg-orange-700"
-                  onClick={() => navigate("/internal-reviewer/projects")}
-                  title="Open internal review queue"
-                  aria-label="Open internal review queue"
-                >
-                  <Activity size={18} />
-                  Open Review Queue
-                </button>
+                <div className="flex flex-wrap items-center gap-4">
+
+                  <button
+                    className="inline-flex items-center gap-2 rounded-2xl border border-orange-500/40 bg-orange-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-orange-950/20 transition hover:bg-orange-700"
+                    onClick={() => navigate("/internal-reviewer/projects")}
+                    title="Open internal review queue"
+                    aria-label="Open internal review queue"
+                  >
+                    <Activity size={18} />
+                    Open Review Queue
+                  </button>
+                </div>
               </div>
             </header>
 
@@ -423,8 +430,8 @@ const InternalReviewerDashboard = () => {
                             <div>
                               {log.timestamp?.toDate()
                                 ? formatDistanceToNow(log.timestamp.toDate(), {
-                                    addSuffix: true,
-                                  })
+                                  addSuffix: true,
+                                })
                                 : "just now"}
                             </div>
                             <div className="mt-2 inline-flex items-center gap-2">
@@ -495,9 +502,8 @@ const InternalReviewerDashboard = () => {
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-950/75 px-4">
           <div className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl">
             <p
-              className={`text-xs font-bold uppercase tracking-[0.2em] ${
-                activeNotification.tone === "returned" ? "text-rose-400" : "text-orange-400"
-              }`}
+              className={`text-xs font-bold uppercase tracking-[0.2em] ${activeNotification.tone === "returned" ? "text-rose-400" : "text-orange-400"
+                }`}
             >
               Notification
             </p>

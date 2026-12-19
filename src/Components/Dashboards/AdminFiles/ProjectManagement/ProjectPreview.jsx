@@ -257,6 +257,7 @@ const ReportDownloadView = ({
 
     return {
       type: base.type || techniqueTitle || "Inspection Report",
+      approvedAt: project?.approvedAt || base.approvedAt || null,
       general: {
         client: baseGeneral.client || project?.clientName || "",
         platform: baseGeneral.platform || project?.locationName || "",

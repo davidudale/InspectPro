@@ -4850,6 +4850,9 @@ export const PecWebView = ({
     location.state?.preFill?.inspectionEndDate ||
     location.state?.preFill?.inspectionCompletedAt,
   );
+  const approvedAtDate = formatMetadataDate(
+    reportData?.approvedAt || reportData?.general?.approvedAt,
+  );
   const reportNumber = reportData?.general?.reportNum || "N/A";
   const populatedObservations = (reportData?.observations || []).filter((obs) =>
     [
@@ -5594,13 +5597,13 @@ export const PecWebView = ({
                     <td className=" border border-black bg-slate-300 text-black px-2 py-2 font-semibold uppercase">
                       REVISION
                     </td>
-                    <td className="border border-black px-2 py-2 text-blue-700">
+                    <td className="border border-black px-2 py-2 text-blue-700 font-semibold">
                       {pageTwoRevision}
                     </td>
                     <td className="border border-black bg-slate-300 text-black px-2 py-2 font-semibold uppercase">
                       INSPECTION START DATE
                     </td>
-                    <td className="border border-black px-2 py-2 text-blue-700">
+                    <td className="border border-black px-2 py-2 text-blue-700 font-semibold">
                       {inspectionStartDate}
                     </td>
                   </tr>
@@ -5608,13 +5611,13 @@ export const PecWebView = ({
                     <td className="border border-black bg-slate-300 text-black px-2 py-2 font-semibold uppercase">
                       INSPECTION COMPLETION DATE
                     </td>
-                    <td className="border border-black px-2 py-2 text-blue-700">
-                      {inspectionCompletionDate}
+                    <td className="border border-black px-2 py-2 text-blue-700 font-semibold">
+                      {approvedAtDate}
                     </td>
                    <td  className="border border-black bg-slate-300 text-black px-2 py-2 font-semibold uppercase">
                       EQUIPMENT DESCRIPTION
                     </td>
-                    <td className="border border-black px-2 py-2 text-blue-700">
+                    <td className="border border-black px-2 py-2 text-blue-700 font-semibold">
                       {reportData?.general?.equipment || ""}
                     </td>
                    </tr>
@@ -5622,14 +5625,14 @@ export const PecWebView = ({
                     <td className="border border-black bg-slate-300 text-black px-2 py-2 font-semibold uppercase">
                       REPORT PREPARED BY
                     </td>
-                    <td className="border border-black px-2 py-2 text-blue-700">
+                    <td className="border border-black px-2 py-2 text-blue-700 font-semibold">
                       {reportData?.signoff?.inspector || reportData?.general?.inspectorName || ""}
                       {reportData?.signoff?.inspectorSignature ? "Signed" : ""}
                     </td>
                     <td className="border border-black bg-slate-300 text-black px-2 py-2 font-semibold uppercase">
                       REVIEWED BY
                     </td>
-                    <td className="border border-black px-2 py-2 text-blue-700">
+                    <td className="border border-black px-2 py-2 text-blue-700 font-semibold">
                       {reportData?.signoff?.reviewer || reportData?.signoff?.supervisor || ""}
                       {reportData?.signoff?.reviewerSignature ? "Signed" : ""}
                     </td>
@@ -5638,7 +5641,7 @@ export const PecWebView = ({
                     <td className="border border-black bg-slate-300 text-black px-2 py-2 font-semibold uppercase">
                       APPROVED BY
                     </td>
-                    <td colSpan={3} className="border border-black px-2 py-2 text-blue-700">
+                    <td colSpan={3} className="border border-black px-2 py-2 text-blue-700 font-semibold">
                       {reportData?.signoff?.manager || ""}
                       {reportData?.signoff?.managerSignature ? "Signed" : ""}
                     </td>
@@ -5652,8 +5655,7 @@ export const PecWebView = ({
 
         <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
           {reportHeader}
-          <div className="relative flex-1 px-12 pt-8">
-
+          <div className="relative flex-1 px-12 pt-2">
             <div className="mx-auto w-full mt-4">
               <h2 className="text-center text-[18px] font-black uppercase underline text-blue-900">
                 Table of Contents
@@ -5718,8 +5720,8 @@ export const PecWebView = ({
                 <table className="w-full table-fixed border-collapse">
                   <colgroup>
                     <col className="w-[4%]" />
-                    <col className="w-[50%]" />
-                    <col className="w-[46%]" />
+                    <col className="w-[25%]" />
+                    <col className="w-[71%]" />
                   </colgroup>
                   <thead>
                     <tr>
@@ -6090,7 +6092,7 @@ export const PecWebView = ({
                           ))}
                         </tbody>
                       </table>
-                      <p className="mt-2 whitespace-pre-wrap text-[8px] leading-tight text-black">
+                      <p className="mt-2 border border-black px-1 py-2 whitespace-pre-wrap text-[8px] leading-tight text-black">
                         <strong>Note:</strong> {reportData?.general?.anomalyGuide?.note || PEC_ANOMALY_GUIDE_DEFAULTS.note}
                       </p>
                     </div>

@@ -17,6 +17,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../Auth/AuthContext";
 import InspectorNavbar from "../Dashboards/InspectorsFile/InspectorNavbar";
 import InspectorSidebar from "../Dashboards/InspectorsFile/InspectorSidebar";
+import DashboardCompanyLogo from "../Common/DashboardCompanyLogo";
 
 ChartJS.register(ArcElement, Legend, Tooltip);
 
@@ -364,9 +365,12 @@ const InspectionDashboard = () => {
                   <p className="text-[10px] font-bold uppercase tracking-[0.38em] text-slate-500">
                     Control Center
                   </p>
+                  <div className="flex gap-2"> 
+                    <DashboardCompanyLogo />
                   <h1 className="text-3xl font-black tracking-tight text-white lg:text-5xl">
                     Inspection Visibility
                   </h1>
+                  </div>
                   <p className="max-w-2xl text-sm leading-7 text-slate-400 lg:text-base">
                     Monitor your assigned inspections, correction loops, and activity
                     stream from one command view.
@@ -378,15 +382,18 @@ const InspectionDashboard = () => {
                     </span>
                   </p>
                 </div>
-                <button
-                  onClick={() => navigate("/Inspection_view")}
-                  title="Open inspections"
-                  aria-label="Open inspections"
-                  className="inline-flex items-center gap-2 rounded-2xl border border-orange-500/40 bg-orange-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-orange-700 shadow-lg shadow-orange-950/20"
-                >
-                  <PlusCircle size={18} />
-                  Open Inspections
-                </button>
+                <div className="flex flex-wrap items-center gap-4">
+                
+                  <button
+                    onClick={() => navigate("/Inspection_view")}
+                    title="Open inspections"
+                    aria-label="Open inspections"
+                    className="inline-flex items-center gap-2 rounded-2xl border border-orange-500/40 bg-orange-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-orange-700 shadow-lg shadow-orange-950/20"
+                  >
+                    <PlusCircle size={18} />
+                    Open Inspections
+                  </button>
+                </div>
               </div>
             </header>
 

@@ -180,7 +180,7 @@ const ExternalSidebar = () => {
       }`}
     />
     <aside
-      className={`fixed top-[73px] left-0 z-40 flex h-[calc(100vh-73px)] max-w-[85vw] flex-col border-r border-slate-800 bg-slate-900/95 backdrop-blur-xl transition-all duration-300 ${
+      className={`fixed top-[73px] left-0 z-40 flex h-[100vh] max-w-[85vw] flex-col border-r border-slate-800 bg-slate-900/95 backdrop-blur-xl transition-all duration-300 ${
         isMobileExpanded ? "w-64 shadow-2xl shadow-black/40" : "w-16"
       } lg:w-64`}
     >

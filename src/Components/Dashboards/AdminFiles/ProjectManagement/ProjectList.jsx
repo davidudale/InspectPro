@@ -669,7 +669,7 @@ const ProjectList = () => {
                                 <Briefcase size={18} />
                               </div>
                               <div>
-                                <p className="text-sm font-bold text-white uppercase tracking-tight group-hover:text-orange-500 transition-colors">
+                                <p className="text-sm font-bold text-white uppercase tracking-tight group-hover:text-orange-500 whitespace-nowrap transition-colors">
                                   {project.projectName}
                                 </p>
 
@@ -911,11 +911,6 @@ const ProjectList = () => {
                   { label: "Inspection By", value: getInspectionBy(selectedProjectDetails) },
                   { label: "Decision Date", value: formatDateTime(getDecisionAt(selectedProjectDetails)) },
                   { label: "Decision By", value: getDecisionBy(selectedProjectDetails) },
-                  { label: "Client ID", value: selectedProjectDetails.clientId || selectedProjectDetails.client || "N/A" },
-                  { label: "Location ID", value: selectedProjectDetails.locationId || "N/A" },
-                  { label: "Manager ID", value: selectedProjectDetails.managerId || "N/A" },
-                  { label: "Admin ID", value: selectedProjectDetails.adminId || "N/A" },
-                  { label: "External Reviewer ID", value: selectedProjectDetails.externalReviewerId || "N/A" },
                   { label: "External Reviewer Name", value: selectedProjectDetails.externalReviewerName || "N/A" },
                   { label: "Admin Name", value: selectedProjectDetails.adminName || "N/A" },
                   { label: "External Reviewer Name 2", value: selectedProjectDetails.externalReviewerName2 || "N/A" },
@@ -925,10 +920,8 @@ const ProjectList = () => {
                   { label: "External Reviewer Name 6", value: selectedProjectDetails.externalReviewerName6 || "N/A" },
                   { label: "External Reviewer Name 7", value: selectedProjectDetails.externalReviewerName7 || "N/A" },
                   { label: "External Reviewer Name 8", value: selectedProjectDetails.externalReviewerName8 || "N/A" },
-                  { label: "Inspector ID", value: selectedProjectDetails.inspectorId || "N/A" },
                   { label: "Inspector Name", value: selectedProjectDetails.inspectorName || "N/A" },
                   { label: "Manager Name", value: selectedProjectDetails.managerName || "N/A" },
-                  { label: "Supervisor ID", value: selectedProjectDetails.supervisorId || "N/A" },
                   { label: "Supervisor Name", value: selectedProjectDetails.supervisorName || "N/A" }
                 ].map((item) => (
                   <div key={item.label} className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">

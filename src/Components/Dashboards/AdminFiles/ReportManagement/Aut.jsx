@@ -6801,72 +6801,65 @@ export const AutWebView = ({
                 </div>
               </div>
             </div>
-            <div className="mt-4 w-full px-6">
-              <table className="w-full table-fixed border-collapse text-[12px] leading-tight text-black">
+            <div className="mt-12 w-full px-6">
+              <table className="mx-auto w-full table-fixed border-collapse text-[12px] leading-tight text-black">
                 <colgroup>
-                  <col className="w-[12%]" />
-                  <col className="w-[12%]" />
-                  <col className="w-[23%]" />
-                  <col className="w-[14%]" />
-                  <col className="w-[10%]" />
                   <col className="w-[18%]" />
-                  <col className="w-[11%]" />
+                  <col className="w-[32%]" />
+                  <col className="w-[18%]" />
+                  <col className="w-[32%]" />
                 </colgroup>
                 <tbody>
                   <tr className="bg-white">
-                    <td rowSpan={2} className="border border-black bg-slate-300 text-black px-2 py-2 font-semibold uppercase">
+                    <td className=" border border-black bg-slate-300 text-black px-2 py-2 font-semibold uppercase">
                       REVISION
                     </td>
-                    <td rowSpan={2} className="border border-black px-2 py-2 text-blue-700">
+                    <td className="border border-black px-2 py-2 text-blue-700 font-semibold">
                       {pageTwoRevision}
                     </td>
                     <td className="border border-black bg-slate-300 text-black px-2 py-2 font-semibold uppercase">
                       INSPECTION START DATE
                     </td>
-                    <td className="border border-black px-2 py-2 text-blue-700">
+                    <td className="border border-black px-2 py-2 text-blue-700 font-semibold">
                       {inspectionStartDate}
-                    </td>
-                    <td className="border border-black bg-slate-300 text-black px-2 py-2 font-semibold uppercase">
-                      REPORT PREPARED BY
-                    </td>
-                    <td className="border border-black px-2 py-2 text-blue-700">
-                      {reportData?.signoff?.inspector || reportData?.general?.inspectorName || ""}
-                    </td>
-                    <td className="border border-black px-2 py-2 text-blue-700">
-                      {reportData?.signoff?.inspectorSignature ? "Signed" : ""}
                     </td>
                   </tr>
                   <tr className="bg-slate-50">
                     <td className="border border-black bg-slate-300 text-black px-2 py-2 font-semibold uppercase">
                       INSPECTION COMPLETION DATE
                     </td>
-                    <td className="border border-black px-2 py-2 text-blue-700">
+                    <td className="border border-black px-2 py-2 text-blue-700 font-semibold">
                       {inspectionCompletionDate}
+                    </td>
+                   <td  className="border border-black bg-slate-300 text-black px-2 py-2 font-semibold uppercase">
+                      EQUIPMENT DESCRIPTION
+                    </td>
+                    <td className="border border-black px-2 py-2 text-blue-700 font-semibold">
+                      {reportData?.general?.equipment || ""}
+                    </td>
+                   </tr>
+                  <tr className="bg-white">
+                    <td className="border border-black bg-slate-300 text-black px-2 py-2 font-semibold uppercase">
+                      REPORT PREPARED BY
+                    </td>
+                    <td className="border border-black px-2 py-2 text-blue-700 font-semibold">
+                      {reportData?.signoff?.inspector || reportData?.general?.inspectorName || ""}
+                      {reportData?.signoff?.inspectorSignature ? "Signed" : ""}
                     </td>
                     <td className="border border-black bg-slate-300 text-black px-2 py-2 font-semibold uppercase">
                       REVIEWED BY
                     </td>
-                    <td className="border border-black px-2 py-2 text-blue-700">
+                    <td className="border border-black px-2 py-2 text-blue-700 font-semibold">
                       {reportData?.signoff?.reviewer || reportData?.signoff?.supervisor || ""}
-                    </td>
-                    <td className="border border-black px-2 py-2 text-blue-700">
                       {reportData?.signoff?.reviewerSignature ? "Signed" : ""}
                     </td>
                   </tr>
                   <tr className="bg-white">
-                    <td colSpan={2} className="border border-black bg-slate-300 text-black px-2 py-2 font-semibold uppercase">
-                      EQUIPMENT DESCRIPTION
-                    </td>
-                    <td colSpan={2} className="border border-black px-2 py-2 text-blue-700">
-                      {reportData?.general?.equipment || ""}
-                    </td>
                     <td className="border border-black bg-slate-300 text-black px-2 py-2 font-semibold uppercase">
                       APPROVED BY
                     </td>
-                    <td className="border border-black px-2 py-2 text-blue-700">
+                    <td colSpan={3} className="border border-black px-2 py-2 text-blue-700 font-semibold">
                       {reportData?.signoff?.manager || ""}
-                    </td>
-                    <td className="border border-black  px-2 py-2 text-blue-700">
                       {reportData?.signoff?.managerSignature ? "Signed" : ""}
                     </td>
                   </tr>
@@ -6879,7 +6872,7 @@ export const AutWebView = ({
 
         <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
           {reportHeader}
-          <div className="relative flex-1 px-12 pt-12">
+          <div className="relative flex-1 px-12 pt-2">
 
             <div className="mx-auto w-full mt-4">
               <h2 className="text-center text-[18px] font-black uppercase underline text-blue-900">

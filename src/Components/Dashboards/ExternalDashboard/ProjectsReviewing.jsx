@@ -11,6 +11,7 @@ import {
   onSnapshot,
   query,
   serverTimestamp,
+  setDoc,
   updateDoc,
   where,
 } from "firebase/firestore";
@@ -772,6 +773,24 @@ const ProjectReviewing = () => {
     }
 
     try {
+      await setDoc(
+        doc(db, REVIEW_COLLECTION, project.id, "reviewers", user.uid),
+        {
+          projectDocId: project.id,
+          projectId: project.projectId || "",
+          externalReviewerId: user.uid,
+          externalReviewerName:
+            user.fullName || user.name || user.displayName || user.email || "External Reviewer",
+          summary: { status: "Ongoing", observation: "" },
+          tocVerification: {
+            status: "In Progress",
+            startedAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          },
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true },
+      );
       await updateDoc(doc(db, "projects", project.id), {
         status: "Client Review In Progress",
         clientReviewStartedAt: serverTimestamp(),
@@ -1110,25 +1129,25 @@ const ProjectReviewing = () => {
         <table className="w-full min-w-[1600px] text-left border-collapse">
                     <thead className="sticky top-0 z-20 bg-[#0b1326] shadow-sm shadow-black/50">
                       <tr className="border-b border-slate-800/80 bg-[#0b1326]">
-                        <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300">S/N</th>
-                        <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300">Project Identity</th>
-                        <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300">Client & Industry</th>
-                        <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300">Facility Location</th>
-                        <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300">Inspection Start Date</th>
-                        <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300">Inspection End Date</th>
-                        <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300">Review Started At</th>
-                        <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300">Last Reviewer Update</th>
-                        <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300">Decision Time</th>
+                        <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300 whitespace-nowrap">S/N</th>
+                        <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300 whitespace-nowrap">Project Name</th>
+                        <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300 whitespace-nowrap">Client & Industry</th>
+                        <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300 whitespace-nowrap">Facility Location</th>
+                        <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300 whitespace-nowrap">Inspection Start Date</th>
+                        <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300 whitespace-nowrap">Inspection End Date</th>
+                        <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300 whitespace-nowrap">Review Started At</th>
+                        <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300 whitespace-nowrap">Last Reviewer Update</th>
+                        <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300 whitespace-nowrap">Decision Time</th>
                         {visibleReviewerColumns.map((column) => (
                           <th
                             key={column.idKey}
-                            className="bg-[#0b1326] px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300"
+                            className="bg-[#0b1326] px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300 whitespace-nowrap"
                           >
                             {column.label}
                           </th>
                         ))}
-                        <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300">Status</th>
-                        <th className="bg-[#0b1326] px-3 py-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-300">Actions</th>
+                        <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300 whitespace-nowrap">Status</th>
+                        <th className="bg-[#0b1326] px-3 py-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-300 whitespace-nowrap ">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-800/50">
@@ -1164,20 +1183,20 @@ const ProjectReviewing = () => {
                           <td className="px-3 py-4 text-xs font-bold text-slate-400">
                             {index + 1}
                           </td>
-                          <td className="px-3 py-4">
-                            <div className="flex items-center gap-4">
+                          <td className="px-3 py-2 ">
+                            <div className="flex items-center gap-4 whitespace-nowrap">
                               <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 text-orange-500 group-hover:border-orange-500/50 transition-all shadow-inner">
                                 <Briefcase size={18} />
                               </div>
                               <div>
-                                <p className="text-sm font-bold text-white uppercase tracking-tight group-hover:text-orange-500 transition-colors">
+                                <p className="text-sm font-bold text-white uppercase  tracking-tight group-hover:text-orange-500 transition-colors">
                                   {project.projectName}
                                 </p>
                                 <p className="text-[9px] font-mono text-slate-500 mt-0.5 uppercase">{project.projectId}</p>
                               </div>
                             </div>
                           </td>
-                          <td className="px-3 py-4">
+                          <td className="px-3 py-2">
                             <div className="flex items-center gap-2">
                               <Users size={14} className="text-slate-600" />
                               <div>
@@ -1186,33 +1205,33 @@ const ProjectReviewing = () => {
                               </div>
                             </div>
                           </td>
-                          <td className="px-3 py-4">
+                          <td className="px-3 py-2">
                             <div className="flex items-center gap-2 text-slate-400">
                               <MapPin size={14} className="text-orange-500/50" />
                               <span className="text-xs font-medium">{project.locationName || project.location || "On-Shore Terminal"}</span>
                             </div>
                           </td>
-                          <td className="px-3 py-4">
+                          <td className="px-3 py-2">
                             <div className="text-xs font-medium text-slate-300">
                               {formatDateTime(projectStartDate)}
                             </div>
                           </td>
-                          <td className="px-3 py-4">
+                          <td className="px-3 py-2">
                             <div className="text-xs font-medium text-slate-300">
                               {projectEndDate ? formatDateTime(projectEndDate) : "Pending"}
                             </div>
                           </td>
-                          <td className="px-3 py-4">
+                          <td className="px-3 py-2">
                             <div className="text-xs font-medium text-slate-300">
                               {formatDateTime(reviewStartedAt)}
                             </div>
                           </td>
-                          <td className="px-3 py-4">
+                          <td className="px-3 py-2">
                             <div className="text-xs font-medium text-slate-300">
                               {formatDateTime(lastReviewerUpdateAt)}
                             </div>
                           </td>
-                          <td className="px-3 py-4">
+                          <td className="px-3 py-2">
                             <div className="text-xs font-medium text-slate-300">
                               {formatDateTime(decisionTime)}
                             </div>
@@ -1223,7 +1242,7 @@ const ProjectReviewing = () => {
                                 ? getSelfReviewerStatus(project)
                                 : getReviewerStatus(project, column);
                             return (
-                              <td key={column.idKey} className="px-3 py-4">
+                              <td key={column.idKey} className="px-3 py-2">
                                 <div
                                   className={`inline-flex items-center rounded-full border px-3 py-1 text-[10px] font-black uppercase tracking-[0.18em] ${
                                     reviewerStatus.tone === "success"
@@ -1242,13 +1261,13 @@ const ProjectReviewing = () => {
                               </td>
                             );
                           })}
-                          <td className="px-3 py-4">
+                          <td className="px-3 py-2">
                             <div className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[9px] font-black uppercase tracking-widest ${statusBadgeTheme.wrapper}`}>
                               <span className={`h-1.5 w-1.5 rounded-full ${statusBadgeTheme.dot}`}></span>
                               {operationalStatus}
                             </div>
                           </td>
-                          <td className="px-3 py-4 text-right">
+                          <td className="px-3 py-2 text-right">
                             <div className="flex items-center justify-end gap-2 ">
                               <button 
                                 onClick={() => handleViewReport(project)}

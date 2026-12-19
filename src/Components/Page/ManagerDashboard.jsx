@@ -25,6 +25,7 @@ import { onAuthStateChanged } from "firebase/auth";
 import { formatDistanceToNow } from "date-fns";
 import ManagerNavbar from "../Dashboards/ManagerFile/ManagerNavbar";
 import ManagerSidebar from "../Dashboards/ManagerFile/ManagerSidebar";
+import DashboardCompanyLogo from "../Common/DashboardCompanyLogo";
 import { useAuth } from "../Auth/AuthContext";
 import { useNavigate } from "react-router-dom";
 
@@ -310,9 +311,12 @@ const ManagerDashboard = () => {
                   <p className="text-[10px] font-bold uppercase tracking-[0.38em] text-slate-500">
                     Control Center
                   </p>
+                  <div className="flex gap-2"> 
+                                    <DashboardCompanyLogo />
                   <h1 className="text-3xl font-black tracking-tight text-white lg:text-5xl">
                     Manager Visibility
                   </h1>
+                  </div>
                   <p className="max-w-2xl text-sm leading-7 text-slate-400 lg:text-base">
                     Track approvals, managed projects, system participation, and operational
                     activity from one manager command surface.
@@ -324,15 +328,18 @@ const ManagerDashboard = () => {
                     </span>
                   </p>
                 </div>
-                <button
-                  className="inline-flex items-center gap-2 rounded-2xl border border-orange-500/40 bg-orange-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-orange-950/20 transition hover:bg-orange-700"
-                  onClick={() => navigate("/Pending_approval")}
-                  title="Open approvals"
-                  aria-label="Open approvals"
-                >
-                  <Activity size={18} />
-                  Open Approvals
-                </button>
+                <div className="flex flex-wrap items-center gap-4">
+                  
+                  <button
+                    className="inline-flex items-center gap-2 rounded-2xl border border-orange-500/40 bg-orange-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-orange-950/20 transition hover:bg-orange-700"
+                    onClick={() => navigate("/Pending_approval")}
+                    title="Open approvals"
+                    aria-label="Open approvals"
+                  >
+                    <Activity size={18} />
+                    Open Approvals
+                  </button>
+                </div>
               </div>
             </header>
 

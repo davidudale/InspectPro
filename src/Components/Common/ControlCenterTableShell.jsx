@@ -31,7 +31,7 @@ const ControlCenterTableShell = ({
         <main className="ml-16 min-w-0 flex-1 overflow-x-hidden bg-[radial-gradient(circle_at_top_right,_rgba(249,115,22,0.12),_transparent_25%),linear-gradient(180deg,_#07101f_0%,_#050816_55%,_#040712_100%)] p-3 sm:p-5 lg:ml-64 lg:p-8">
           <div className="mx-auto max-w-[1500px]">
             <div className="overflow-hidden rounded-[1.5rem] border border-slate-800/80 bg-[#08101f]/95 shadow-[0_24px_80px_rgba(2,6,23,0.55)] sm:rounded-[2rem]">
-              <header className="border-b border-slate-800/80 px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
+              <header className="border-b border-slate-800/80 px-4 py-2 sm:px-6 sm:py-6 lg:px-8">
                 <div className="flex flex-col gap-6 xl:flex-row xl:items-start xl:justify-between">
                   <div className="space-y-3">
                     <p className="text-[9px] font-black uppercase tracking-[0.28em] text-slate-500">
@@ -78,34 +78,10 @@ const ControlCenterTableShell = ({
                     <Activity className="animate-spin text-orange-500" />
                   </div>
                 ) : hasData ? (
-                  <div className="rounded-[1.25rem] border border-slate-800/80 bg-[#070d1c] p-3 sm:rounded-[1.75rem] sm:p-6">
-                    <div className="flex flex-col gap-4 border-b border-slate-800/80 pb-5 sm:flex-row sm:items-center sm:justify-between">
-                      <div>
-                        <h2 className="text-base font-black text-white sm:text-lg">
-                          {sectionTitle}
-                        </h2>
-                        {sectionSubtitle ? (
-                          <p className="mt-1 text-xs text-slate-400 sm:text-sm">{sectionSubtitle}</p>
-                        ) : null}
-                      </div>
-
-                      {sectionBadgeValue !== undefined ? (
-                        <div className="rounded-xl border border-slate-800 bg-[#091122] px-4 py-3 text-right sm:rounded-2xl">
-                          <p className="text-[9px] font-black uppercase tracking-[0.22em] text-slate-500">
-                            {sectionBadgeLabel}
-                          </p>
-                          <p className="mt-1 text-base font-black text-white sm:text-lg">
-                            {sectionBadgeValue}
-                          </p>
-                        </div>
-                      ) : null}
-                    </div>
-
-                    <div className="mt-5 overflow-hidden rounded-[1rem] border border-slate-800/80 bg-[#060b17] sm:rounded-[1.5rem]">
+                  <div className="mt-1 overflow-hidden rounded-[1rem] border border-slate-800/80 bg-[#060b17] sm:rounded-[1.5rem]">
                       {toolbar}
                       {children}
                     </div>
-                  </div>
                 ) : (
                   <div className="flex min-h-[360px] flex-col items-center justify-center rounded-[1.75rem] border-2 border-dashed border-slate-800 bg-[#070d1c] px-6 py-16 text-center">
                     <ShieldAlert size={48} className="mb-4 text-slate-700" />
