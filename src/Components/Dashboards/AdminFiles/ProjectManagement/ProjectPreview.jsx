@@ -15,6 +15,7 @@ import { toast } from "react-toastify";
 import { IntegrityWebView } from "../../AdminFiles/ReportManagement/IntegrityCheck";
 import { VisualWebView } from "../../AdminFiles/ReportManagement/VisualReport";
 import { UTWebView } from "../../AdminFiles/ReportManagement/UTReport";
+import { UtmWebView } from "../../AdminFiles/ReportManagement/UtmReport";
 import { PecWebView } from "../../AdminFiles/ReportManagement/PecReport";
 import { AutWebView } from "../../AdminFiles/ReportManagement/Aut";
 
@@ -73,6 +74,7 @@ const ReportDownloadView = ({
 
     // The project's selected technique is authoritative for the report view.
     if (selectedTechnique.includes("pec") || selectedTechnique.includes("eddy current")) return "pec";
+    if (selectedTechnique.includes("utm") || selectedTechnique.includes("ultrasonic thickness measurement")) return "utm";
     if (selectedTechnique.includes("mut") || selectedTechnique.includes("manual ut")) return "mut";
     if (selectedTechnique.includes("utreport") || selectedTechnique.includes("ut report") || selectedTechnique.includes("ultrasonic test")) return "ut";
     if (selectedTechnique.includes("integrity")) return "integrity";
@@ -90,6 +92,7 @@ const ReportDownloadView = ({
     if (explicitType.includes("detailed")) return "detailed";
     if (explicitType.includes("aut")) return "aut";
     if (explicitType.includes("mut")) return "mut";
+    if (explicitType.includes("utm") || explicitType.includes("ultrasonic thickness measurement")) return "utm";
 
     if (
       candidates.some(
@@ -104,6 +107,7 @@ const ReportDownloadView = ({
     }
     if (candidates.some((value) => value.includes("integrity"))) return "integrity";
     if (candidates.some((value) => value.includes("pec") || value.includes("eddy current"))) return "pec";
+    if (candidates.some((value) => value.includes("utm") || value.includes("ultrasonic thickness measurement"))) return "utm";
     if (candidates.some((value) => value.includes("detailed"))) return "detailed";
     if (candidates.some((value) => value.includes("aut"))) return "aut";
     if (candidates.some((value) => value.includes("mut"))) return "mut";
@@ -138,6 +142,8 @@ const ReportDownloadView = ({
         ? "Detailed Inspection Report"
         : techniqueType === "ut"
           ? "Ultrasonic Test"
+        : techniqueType === "utm"
+          ? "Ultrasonic Thickness Measurement (UTM)"
         : techniqueType === "aut"
           ? "AUT Technical Report"
           : techniqueType === "mut"
@@ -537,6 +543,18 @@ const ReportDownloadView = ({
         reportData={normalizedReportData}
         onBack={() => (onClose ? onClose() : navigate(-1))}
         hideControls={hideControls}
+        companyLogo={companyLogo}
+      />
+    );
+  }
+
+  if (techniqueType === "utm") {
+    return (
+      <UtmWebView
+        reportData={normalizedReportData}
+        onBack={() => (onClose ? onClose() : navigate(-1))}
+        hideControls={hideControls}
+        hideSaveReportButton
         companyLogo={companyLogo}
       />
     );

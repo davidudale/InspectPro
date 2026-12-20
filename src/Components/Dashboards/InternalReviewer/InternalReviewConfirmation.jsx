@@ -46,6 +46,10 @@ const getTechniqueType = (project, report, preFill) => {
     selectedTechnique.includes("automated ultrasonic testing") ||
     selectedTechnique.includes("corrosion mapping")
   ) return "aut";
+  if (
+    selectedTechnique.includes("utm") ||
+    selectedTechnique.includes("ultrasonic thickness measurement")
+  ) return "utm";
 
   const candidates = [
     report?.general?.selectedTechnique,
@@ -70,6 +74,11 @@ const getTechniqueType = (project, report, preFill) => {
   if (candidates.some((value) => value.includes("aut") || value.includes("corrosion mapping"))) return "aut";
   if (
     candidates.some(
+      (value) => value.includes("utm") || value.includes("ultrasonic thickness measurement"),
+    )
+  ) return "utm";
+  if (
+    candidates.some(
       (value) =>
         value.includes("utreport") ||
         value.includes("ut report") ||
@@ -87,6 +96,7 @@ const getEditRoute = (techniqueType) => {
   if (techniqueType === "integrity") return "/inspector/integrity-check";
   if (techniqueType === "pec") return "/inspector/PecReport";
   if (techniqueType === "ut") return "/inspector/utreport";
+  if (techniqueType === "utm") return "/inspector/utmreport";
   if (techniqueType === "aut") return "/inspector/aut-report";
   if (techniqueType === "detailed") return "/inspector/Detailed-report";
   return "/inspector/visual-report";

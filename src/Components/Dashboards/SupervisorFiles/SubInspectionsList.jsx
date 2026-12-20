@@ -167,8 +167,16 @@ const SubInspectionsList = () => {
     const isLeadReview = normalizedStatus.startsWith("in lead review");
     const isReturnedByInternalReviewer = normalizedStatus === "returned by internal reviewer";
     const isReviewStatus = isPendingConfirmation || isLeadReview || isReturnedByInternalReviewer;
+    const selectedTechnique =
+      project?.selectedTechnique ||
+      project?.report?.general?.selectedTechnique ||
+      project?.reportTemplate ||
+      project?.inspectionTypeName ||
+      project?.inspectionTypeCode ||
+      "";
     const preFill = {
       ...project,
+      selectedTechnique,
       assetType: project.equipmentCategory || project.assetType,
     };
 

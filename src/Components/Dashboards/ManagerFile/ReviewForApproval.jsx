@@ -83,6 +83,8 @@ const ReviewForApproval = () => {
       projectDetails?.inspectionTypeCode,
       location.state?.preFill?.report?.general?.selectedTechnique,
       projectDetails?.report?.general?.selectedTechnique,
+      location.state?.preFill?.report?.general?.inspectionTypeCode,
+      projectDetails?.report?.general?.inspectionTypeCode,
       location.state?.preFill?.report?.general?.inspectionTypeName,
       projectDetails?.report?.general?.inspectionTypeName,
       location.state?.preFill?.report?.general?.inspectionType,
@@ -103,6 +105,7 @@ const ReviewForApproval = () => {
         "integrity check report",
       ],
       detailed: ["detailed", "detailed report", "detailed inspection report"],
+      utm: ["utm", "ultrasonic thickness measurement"],
       ut: [
         "ut",
         "utreport",
@@ -148,6 +151,7 @@ const ReviewForApproval = () => {
 
     if (techniqueType === "integrity") return `${base}/integrity`;
     if (techniqueType === "detailed") return `${base}/detailed`;
+    if (techniqueType === "utm") return `${base}/utm`;
     if (techniqueType === "ut") return `${base}/utreport`;
     if (techniqueType === "aut") return "/inspector/aut-report";
     if (techniqueType === "mut") return `${base}/mut`;
@@ -179,6 +183,12 @@ const ReviewForApproval = () => {
       selectedTechnique:
         projectDetails?.selectedTechnique ||
         location.state?.preFill?.selectedTechnique ||
+        projectDetails?.report?.general?.selectedTechnique ||
+        location.state?.preFill?.report?.general?.selectedTechnique ||
+        projectDetails?.inspectionTypeName ||
+        location.state?.preFill?.inspectionTypeName ||
+        projectDetails?.inspectionTypeCode ||
+        location.state?.preFill?.inspectionTypeCode ||
         "",
       report: projectDetails?.report || location.state?.preFill?.report || {},
       id: targetProjectId,
@@ -439,6 +449,12 @@ const ReviewForApproval = () => {
                   selectedTechnique={
                     projectDetails?.selectedTechnique ||
                     location.state?.preFill?.selectedTechnique ||
+                    projectDetails?.report?.general?.selectedTechnique ||
+                    location.state?.preFill?.report?.general?.selectedTechnique ||
+                    projectDetails?.inspectionTypeName ||
+                    location.state?.preFill?.inspectionTypeName ||
+                    projectDetails?.inspectionTypeCode ||
+                    location.state?.preFill?.inspectionTypeCode ||
                     ""
                   }
                   hideControls

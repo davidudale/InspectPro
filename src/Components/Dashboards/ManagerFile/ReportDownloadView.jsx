@@ -17,6 +17,7 @@ import { AutWebView } from "../AdminFiles/ReportManagement/Aut";
 import DetailedReport from "../AdminFiles/ReportManagement/DetailedReport";
 import MutReport from "../AdminFiles/ReportManagement/MutReport";
 import { UTWebView } from "../AdminFiles/ReportManagement/UTReport";
+import { UtmWebView } from "../AdminFiles/ReportManagement/UtmReport";
 import { PecWebView } from "../AdminFiles/ReportManagement/PecReport";
 
 const ReportDownloadView = ({
@@ -39,7 +40,12 @@ const ReportDownloadView = ({
 
   const getTechniqueType = () => {
     const selectedTechnique = String(
-      selectedTechniqueProp || project?.selectedTechnique || project?.reportTemplate || "",
+      selectedTechniqueProp ||
+        project?.selectedTechnique ||
+        project?.reportTemplate ||
+        project?.inspectionTypeName ||
+        project?.inspectionTypeCode ||
+        "",
     ).toLowerCase();
     const explicitType = String(
       report?.type || project?.report?.type || "",
@@ -63,6 +69,7 @@ const ReportDownloadView = ({
       );
 
     if (selectedTechnique.includes("pec") || selectedTechnique.includes("eddy current")) return "pec";
+    if (selectedTechnique.includes("utm") || selectedTechnique.includes("ultrasonic thickness measurement")) return "utm";
     if (selectedTechnique.includes("aut") || selectedTechnique.includes("corrosion mapping")) return "aut";
     if (selectedTechnique.includes("mut") || selectedTechnique.includes("manual ut")) return "mut";
     if (selectedTechnique.includes("utreport") || selectedTechnique.includes("ut report") || selectedTechnique.includes("ultrasonic")) return "ut";
@@ -75,6 +82,7 @@ const ReportDownloadView = ({
       explicitType.includes("ut report") ||
       explicitType.includes("ultrasonic test")
     ) return "ut";
+    if (explicitType.includes("utm") || explicitType.includes("ultrasonic thickness measurement")) return "utm";
     if (explicitType.includes("integrity")) return "integrity";
     if (explicitType.includes("detailed")) return "detailed";
     if (explicitType.includes("aut")) return "aut";
@@ -93,6 +101,7 @@ const ReportDownloadView = ({
     }
     if (candidates.some((value) => value.includes("integrity"))) return "integrity";
     if (candidates.some((value) => value.includes("pec") || value.includes("eddy current"))) return "pec";
+    if (candidates.some((value) => value.includes("utm") || value.includes("ultrasonic thickness measurement"))) return "utm";
     if (candidates.some((value) => value.includes("detailed"))) return "detailed";
     if (candidates.some((value) => value.includes("aut") || value.includes("corrosion mapping"))) return "aut";
     if (candidates.some((value) => value.includes("mut"))) return "mut";
@@ -120,6 +129,8 @@ const ReportDownloadView = ({
         ? "Detailed Inspection Report"
         : techniqueType === "ut"
           ? "Ultrasonic Test"
+        : techniqueType === "utm"
+          ? "Ultrasonic Thickness Measurement"
         : techniqueType === "pec"
           ? "Pulsed Eddy Current (PEC) Inspection"
         : techniqueType === "aut"
@@ -348,6 +359,16 @@ const ReportDownloadView = ({
         onBack={() => (onClose ? onClose() : navigate(-1))}
         hideControls={hideControls}
         companyLogo={companyLogo}
+      />
+    );
+  }
+  if (techniqueType === "utm") {
+    return (
+      <UtmWebView
+        reportData={reportPayload}
+        companyLogo={companyLogo}
+        onBack={() => (onClose ? onClose() : navigate(-1))}
+        hideControls={hideControls}
       />
     );
   }

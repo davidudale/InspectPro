@@ -15,6 +15,7 @@ import UserPage from "./Components/Dashboards/AdminFiles/UserManagement/UserPage
 import Adduser from "./Components/Dashboards/AdminFiles/UserManagement/Adduser.jsx";
 import EditUser from "./Components/Dashboards/AdminFiles/UserManagement/EditUser.jsx";
 import UTReport from "./Components/Dashboards/AdminFiles/ReportManagement/UTReport.jsx";
+import UtmReport from "./Components/Dashboards/AdminFiles/ReportManagement/UtmReport.jsx";
 import ManagerDashboard from "./Components/Page/ManagerDashboard.jsx";
 import InspectionLogs from "./Components/Dashboards/AdminFiles/InspectionFile/InspectionLogs.jsx";
 import AddInspectionTemplate from "./Components/Dashboards/AdminFiles/InspectionFile/AddInspectionTemplate.jsx";
@@ -120,6 +121,7 @@ const CONNECTIVITY_BADGE_HIDDEN_PATHS = new Set([
   "/pending_approval",
   "/admin/inspection-item/",
   "/admin/reports/aut",
+  "/admin/reports/utm",
   "/admin/reports/utreport",
   "/admin/reports/visual",
   "/admin/reports/mut",
@@ -255,6 +257,16 @@ function App() {
               allowedRoles={["Inspector", "Lead Inspector", "External_Reviewer", "Internal_Reviewer", "Manager", "Admin"]}
             >
               <UTReport />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/inspector/utmreport"
+          element={
+            <ProtectedRoute
+              allowedRoles={["Inspector", "Lead Inspector", "External_Reviewer", "Internal_Reviewer", "Manager", "Admin"]}
+            >
+              <UtmReport />
             </ProtectedRoute>
           }
         />
@@ -556,6 +568,14 @@ function App() {
           element={
             <ProtectedRoute allowedRoles={["Manager", "Admin"]}>
               <Aut />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/reports/utm"
+          element={
+            <ProtectedRoute allowedRoles={["Manager", "Admin"]}>
+              <UtmReport />
             </ProtectedRoute>
           }
         />

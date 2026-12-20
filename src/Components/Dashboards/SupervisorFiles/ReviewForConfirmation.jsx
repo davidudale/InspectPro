@@ -60,10 +60,12 @@ const ReviewForConfirmation = () => {
       reportData?.general?.selectedTechnique,
       reportData?.general?.inspectionTypeName,
       reportData?.general?.inspectionType,
+      reportData?.general?.inspectionTypeCode,
       reportData?.technique,
       reportData?.type,
       location.state?.preFill?.inspectionTypeName,
       location.state?.preFill?.inspectionType,
+      location.state?.preFill?.inspectionTypeCode,
     ]
       .map(normalize)
       .filter(Boolean);
@@ -76,6 +78,7 @@ const ReviewForConfirmation = () => {
         "integrity check report",
       ],
       detailed: ["detailed", "detailed report", "detailed inspection report"],
+      utm: ["utm", "ultrasonic thickness measurement"],
       ut: [
         "ut",
         "utreport",
@@ -122,6 +125,7 @@ const ReviewForConfirmation = () => {
     if (techniqueType === "integrity") return isAdminPath ? `${base}/integrity` : `${base}/integrity-check`;
     if (techniqueType === "detailed") return isAdminPath ? `${base}/detailed` : `${base}/Detailed-report`;
     if (techniqueType === "ut") return `${base}/utreport`;
+    if (techniqueType === "utm") return isAdminPath ? `${base}/utm` : `${base}/utmreport`;
     if (techniqueType === "aut") return `${base}/aut-report`;
     if (techniqueType === "mut") return isAdminPath ? `${base}/mut` : `${base}/mut-report`;
     if (techniqueType === "pec") return isAdminPath ? `${base}/pulsed` : `${base}/PecReport`;
@@ -485,7 +489,13 @@ const ReviewForConfirmation = () => {
 
             <ReportDownloadView
               projectId={targetProjectId}
-              selectedTechnique={location.state?.preFill?.selectedTechnique || ""}
+              selectedTechnique={
+                location.state?.preFill?.selectedTechnique ||
+                reportData?.general?.selectedTechnique ||
+                reportData?.general?.inspectionTypeName ||
+                reportData?.general?.inspectionTypeCode ||
+                ""
+              }
               hideControls
               embedded
             />

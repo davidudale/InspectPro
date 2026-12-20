@@ -315,6 +315,11 @@ const ViewInspectionsList = () => {
     ) {
       route = "/inspector/integrity-check";
     } else if (
+      technique.includes("utm") ||
+      technique.includes("ultrasonic thickness measurement")
+    ) {
+      route = "/inspector/utmreport";
+    } else if (
       
       technique === "ultrasonic test"
     ) {
