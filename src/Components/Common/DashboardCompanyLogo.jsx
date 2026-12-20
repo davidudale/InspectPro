@@ -26,11 +26,11 @@ const DashboardCompanyLogo = () => {
   if (!logo) return null;
 
   return (
-    <div className="flex h-14 w-36 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/95 px-3 py-2 shadow-sm sm:h-16 sm:w-44">
+    <div className="flex h-10 w-20 shrink-0 items-center justify-center rounded-lg  px-1 py-1 shadow-sm sm:h-12 sm:w-20">
       <img
         src={logo}
         alt="Company logo"
-        className="max-h-full max-w-full object-contain"
+        className="max-h-[full] max-w-[full] object-contain"
         onError={() => setLogo("")}
       />
     </div>

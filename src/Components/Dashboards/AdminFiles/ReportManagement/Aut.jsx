@@ -75,17 +75,19 @@ const AUT_TOC_ENTRIES = [
   "5. General Information",
   "6. P&ID",
   "7. General Drawing",
-  "8. AUT Scan Summary",
-  "9. AUT Scan Summary - Scan Details (Per Zone)",
-  "10. UTM Summary - UTM Express Summary",
-  "11. FVI Inspection Findings - Anomaly Summary & Description",
-  "12. FVI Inspection Findings - Anomaly Report",
-  "13. AUT Scan Plan View",
-  "14. FVI Inspection Findings - Checklist",
-  "15. General Drawing Plan",
-  "16. UTM Grid Plan View",
-  "17. Scan Image",
-  "18. UTM Grid Test Report",
+  "8. Equipment Calibration Certificate",
+  "9. Inspector Certificate",
+  "10. AUT Scan Summary",
+  "11. AUT Scan Summary - Scan Details (Per Zone)",
+  "12. UTM Summary - UTM Express Summary",
+  "13. FVI Inspection Findings - Anomaly Summary & Description",
+  "14. FVI Inspection Findings - Anomaly Report",
+  "15. AUT Scan Plan View",
+  "16. FVI Inspection Findings - Checklist",
+  "17. General Drawing Plan",
+  "18. UTM Grid Plan View",
+  "19. Scan Image",
+  "20. UTM Grid Test Report",
 ];
 const UTM_GRID_TEST_REPORT_DEFAULTS = {
   descriptionSection: "Example NOZZEL L2 TO SHELL UTM GRID",
@@ -312,7 +314,7 @@ const PEC_ANOMALY_GUIDE_DEFAULTS = {
   rows: [
     { damageClass: "Class 0", classification: "" },
   ],
-  note: "If a certified inspector indicates ‘severe’ corrosion, the finding should never be less than class 4 without FFS or reassessment.\nThe classification of damage to fasteners on four-bolt flanges is automatically increased by 1 class.\nEvidence of leakage, even if not active when inspected, automatically creates a class 5 finding at best.",
+  note: "",
 };
 const PEC_WALL_THICKNESS_SUMMARY_DEFAULTS = [{
   anomalyNumber: "",
@@ -4719,6 +4721,82 @@ const Aut = ({
                 </div>
               </section>
 
+              <section className="space-y-4" id="toc-equipment-calibration-certificate">
+                <h2 className="text-xs font-bold uppercase tracking-[0.3em] bg-slate-900">
+                  Equipment Calibration Certificate
+                </h2>
+                <div className="space-y-3 rounded-2xl border border-slate-800 bg-slate-950/60 p-4">
+                  <label className="text-[10px] font-bold uppercase tracking-widest text-slate-500">
+                    Equipment Calibration Certificate
+                  </label>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-sm border border-slate-800 bg-slate-900 px-4 py-2 text-xs font-bold uppercase tracking-widest text-slate-300 transition-colors hover:border-orange-500 hover:text-white">
+                      <Camera size={14} /> Upload Certificate
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(event) => {
+                          const file = event.target.files?.[0];
+                          if (!file) return;
+                          handleGeneralImageUpload("equipmentCalibrationCertificate", file, "equipment calibration certificate");
+                          event.target.value = "";
+                        }}
+                      />
+                    </label>
+                    {reportData.general.equipmentCalibrationCertificate ? (
+                      <>
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-400">Certificate attached</span>
+                        <button type="button" onClick={() => handleChange("general", "equipmentCalibrationCertificate", "")} className="text-[10px] font-bold uppercase tracking-widest text-red-400 hover:text-red-300">Remove</button>
+                      </>
+                    ) : <span className="text-[10px] uppercase tracking-widest text-slate-500">No certificate uploaded</span>}
+                  </div>
+                  {reportData.general.equipmentCalibrationCertificate ? (
+                    <>
+                      <img src={reportData.general.equipmentCalibrationCertificate} alt="Equipment calibration certificate preview" className="max-h-96 w-full rounded-xl border border-slate-800 bg-white p-3 object-contain" />
+                      <TextArea label="Certificate Note" value={reportData.general.equipmentCalibrationCertificateNote || ""} onChange={(value) => handleChange("general", "equipmentCalibrationCertificateNote", value)} placeholder="Add a note for the equipment calibration certificate" />
+                    </>
+                  ) : null}
+                </div>
+              </section>
+
+              <section className="space-y-4" id="toc-inspector-certificate">
+                <h2 className="text-xs font-bold uppercase tracking-[0.3em] bg-slate-900">
+                  Inspector Certificate
+                </h2>
+                <div className="space-y-3 rounded-2xl border border-slate-800 bg-slate-950/60 p-4">
+                  <label className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Inspector Certificate</label>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-sm border border-slate-800 bg-slate-900 px-4 py-2 text-xs font-bold uppercase tracking-widest text-slate-300 transition-colors hover:border-orange-500 hover:text-white">
+                      <Camera size={14} /> Upload Certificate
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(event) => {
+                          const file = event.target.files?.[0];
+                          if (!file) return;
+                          handleGeneralImageUpload("inspectorCertificate", file, "inspector certificate");
+                          event.target.value = "";
+                        }}
+                      />
+                    </label>
+                    {reportData.general.inspectorCertificate ? (
+                      <>
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-400">Certificate attached</span>
+                        <button type="button" onClick={() => handleChange("general", "inspectorCertificate", "")} className="text-[10px] font-bold uppercase tracking-widest text-red-400 hover:text-red-300">Remove</button>
+                      </>
+                    ) : <span className="text-[10px] uppercase tracking-widest text-slate-500">No certificate uploaded</span>}
+                  </div>
+                  {reportData.general.inspectorCertificate ? (
+                    <>
+                      <img src={reportData.general.inspectorCertificate} alt="Inspector certificate preview" className="max-h-96 w-full rounded-xl border border-slate-800 bg-white p-3 object-contain" />
+                      <TextArea label="Certificate Note" value={reportData.general.inspectorCertificateNote || ""} onChange={(value) => handleChange("general", "inspectorCertificateNote", value)} placeholder="Add a note for the inspector certificate" />
+                    </>
+                  ) : null}
+                </div>
+              </section>
+
               <section className="space-y-4" id="toc-aut-scan-summary">
                 <div className="flex items-center justify-between gap-4">
                   <h2 className="text-xs font-bold uppercase tracking-[0.3em] text-slate-300">
@@ -6228,17 +6306,19 @@ export const AutWebView = ({
   );
   const firstPhotoChunk = photoChunks[0] || [];
   const remainingPhotoChunks = photoChunks.slice(1);
-  const summaryPage = 10;
+  const summaryPage = 12;
   const summaryPageCount = Math.max(1, summaryChunks.length);
   const anomalyGuidePage = 4;
   const generalInformationPage = 5;
   const pidPage = 6;
   const isoPage = 7;
-  const autScanSummaryPage = 8;
-  const autScanDetailsPage = 9;
-  const utmExpressSummaryPage = 10;
-  const fviInspectionFindingsPage = 11;
-  const fviAnomalyReportPage = 12;
+  const calibrationCertificatePage = 8;
+  const inspectorCertificatePage = 9;
+  const autScanSummaryPage = 10;
+  const autScanDetailsPage = 11;
+  const utmExpressSummaryPage = 12;
+  const fviInspectionFindingsPage = 13;
+  const fviAnomalyReportPage = 14;
   const autScanPlanViewPage = fviAnomalyReportPage + fviAnomalyReportPageCount;
   const fviInspectionChecklistPage = autScanPlanViewPage + 1;
   const generalDrawingPlanPage = fviInspectionChecklistPage + 1;
@@ -6675,7 +6755,7 @@ export const AutWebView = ({
                           ))}
                         </tbody>
                       </table>
-                      <p className="mt-2 whitespace-pre-wrap text-[8px] leading-tight text-black">
+                      <p className="mt-2 whitespace-pre-wrap border border-black text-[8px] leading-tight text-black">
                         <strong>Note:</strong> {reportData?.general?.anomalyGuide?.note || PEC_ANOMALY_GUIDE_DEFAULTS.note}
                       </p>
                     </div>
@@ -6826,6 +6906,46 @@ export const AutWebView = ({
                     <div className="pt-4 text-[10px] font-bold uppercase tracking-widest text-black text-right">
                       Page {isoPage} of {totalPages}
                     </div>
+                  </div>
+                </div>
+                <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
+                  {reportHeader}
+                  <div className="relative flex-1 px-8 pt-8 pb-8">
+                    <div className="mx-auto flex h-full max-w-[190mm] flex-col">
+                      <h2 className="text-center text-[18px] font-bold uppercase underline text-blue-900">Equipment Calibration Certificate</h2>
+                      <div className="mt-6 flex-1 rounded-sm border border-slate-300 bg-white p-5">
+                        {reportData?.general?.equipmentCalibrationCertificate ? (
+                          <div className="flex h-full flex-col">
+                            <img src={reportData.general.equipmentCalibrationCertificate} alt="Equipment calibration certificate" className="h-full max-h-[190mm] w-full object-contain" />
+                            {String(reportData?.general?.equipmentCalibrationCertificateNote || "").trim() ? <div className="mt-4 border border-slate-300 px-4 py-3 text-[11px] leading-5 text-black">{reportData.general.equipmentCalibrationCertificateNote}</div> : null}
+                          </div>
+                        ) : <div className="pdf-placeholder flex h-full min-h-[180mm] items-center justify-center rounded-sm border border-dashed border-slate-400 bg-slate-50 px-8 text-center text-[12px] font-semibold uppercase tracking-[0.25em] text-slate-400">Upload equipment calibration certificate in the form view</div>}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="relative mt-auto px-12 pb-8">
+                    <div className="pt-6 border-t-2 border-slate-900/80 text-center"><p className="text-[10px] font-black text-red-600 tracking-[0.4em]">ORIGINAL</p></div>
+                    <div className="pt-4 text-[10px] font-bold uppercase tracking-widest text-black text-right">Page {calibrationCertificatePage} of {totalPages}</div>
+                  </div>
+                </div>
+                <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
+                  {reportHeader}
+                  <div className="relative flex-1 px-8 pt-8 pb-8">
+                    <div className="mx-auto flex h-full max-w-[190mm] flex-col">
+                      <h2 className="text-center text-[18px] font-bold uppercase underline text-blue-900">Inspector Certificate</h2>
+                      <div className="mt-6 flex-1 rounded-sm border border-slate-300 bg-white p-5">
+                        {reportData?.general?.inspectorCertificate ? (
+                          <div className="flex h-full flex-col">
+                            <img src={reportData.general.inspectorCertificate} alt="Inspector certificate" className="h-full max-h-[190mm] w-full object-contain" />
+                            {String(reportData?.general?.inspectorCertificateNote || "").trim() ? <div className="mt-4 border border-slate-300 px-4 py-3 text-[11px] leading-5 text-black">{reportData.general.inspectorCertificateNote}</div> : null}
+                          </div>
+                        ) : <div className="pdf-placeholder flex h-full min-h-[180mm] items-center justify-center rounded-sm border border-dashed border-slate-400 bg-slate-50 px-8 text-center text-[12px] font-semibold uppercase tracking-[0.25em] text-slate-400">Upload inspector certificate in the form view</div>}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="relative mt-auto px-12 pb-8">
+                    <div className="pt-6 border-t-2 border-slate-900/80 text-center"><p className="text-[10px] font-black text-red-600 tracking-[0.4em]">ORIGINAL</p></div>
+                    <div className="pt-4 text-[10px] font-bold uppercase tracking-widest text-black text-right">Page {inspectorCertificatePage} of {totalPages}</div>
                   </div>
                 </div>
                 <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
@@ -7847,22 +7967,22 @@ export const AutWebView = ({
             <div className="rounded-sm border border-slate-800 overflow-hidden">
               <table className="w-full border-collapse table-fixed">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-blue-900 text-[13px] font-bold leading-tight uppercase text-white">
+                   <tr className="border-b border-slate-200 bg-blue-900 text-[13px] font-bold leading-tight uppercase text-white">
                     <th className="w-1/3 border-r border-slate-200 bg-slate-300 text-black p-2 text-left ">
                       Prepared By
-                      <div className="mt-1 text-[13px] font-semibold normal-case text-white">
+                      <div className="mt-1 text-[13px] font-semibold normal-case text-navy-600">
                         Inspector
                       </div>
                     </th>
                     <th className="w-1/3 border-r border-slate-200 bg-blue-900 p-2 text-left text-white">
                       Reviewed by
-                      <div className="mt-1 text-[13px] font-semibold normal-case text-white">
+                      <div className="mt-1 text-[13px] font-semibold normal-case text-navy-600">
                         Lead Inspector
                       </div>
                     </th>
                     <th className="w-1/3 bg-blue-900 p-2 text-left text-white">
                       Verified By
-                      <div className="mt-1 text-[13px] font-semibold normal-case text-white">
+                      <div className="mt-1 text-[13px] font-semibold normal-case text-navy-600">
                         NDE Advisor
                       </div>
                     </th>

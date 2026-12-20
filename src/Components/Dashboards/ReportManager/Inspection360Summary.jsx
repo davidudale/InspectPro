@@ -1156,7 +1156,18 @@ const Inspection360Summary = () => {
                               const primarySuffix = String(index + 1);
                               const alternateSuffix = String(index);
                               const legacySuffix = String(index);
+                              const assignedOfficer =
+                                project?.verificationOfficers?.[index - 1] ||
+                                project?.report?.verificationOfficers?.[index - 1] ||
+                                {};
                               const reviewerId = pickFirstValue(
+                                assignedOfficer?.id,
+                                assignedOfficer?.uid,
+                                assignedOfficer?.userId,
+                                project?.[`externalReviewerId${primarySuffix}`],
+                                project?.[`externalReviewer${primarySuffix}Id`],
+                                project?.[`verificationOfficer${index}Id`],
+                                project?.[`verifOfficer${index}Id`],
                                 readProjectValue(
                                   `verificationOfficer${index}Id`,
                                   `verifOfficer${index}Id`,
@@ -1173,6 +1184,9 @@ const Inspection360Summary = () => {
                               );
                               const reviewerEmail = String(
                                 pickFirstValue(
+                                  assignedOfficer?.email,
+                                  project?.[`externalReviewerEmail${primarySuffix}`],
+                                  project?.[`verificationOfficer${index}Email`],
                                   readProjectValue(
                                     `verificationOfficer${index}Email`,
                                     `verifOfficer${index}Email`,
@@ -1189,6 +1203,15 @@ const Inspection360Summary = () => {
                                 .trim()
                                 .toLowerCase();
                               const name = pickFirstValue(
+                                assignedOfficer?.name,
+                                assignedOfficer?.fullName,
+                                assignedOfficer?.displayName,
+                                project?.[`externalReviewerName${primarySuffix}`],
+                                project?.[`externalReviewer${primarySuffix}Name`],
+                                project?.[`verificationOfficer${index}Name`],
+                                project?.[`verificationOfficer${index}`],
+                                project?.[`verifOfficer${index}Name`],
+                                project?.[`verifOfficer${index}`],
                                 readProjectValue(
                                   `verificationOfficer${index}`,
                                   `verificationOfficer${index}Name`,
@@ -1312,6 +1335,9 @@ const Inspection360Summary = () => {
                             const verificationLead = pickFirstValue(
                               project?.verificationLeadName,
                               project?.verificationLead,
+                              project?.externalReviewerName,
+                              usersById.get(String(project?.externalReviewerId || "").trim())?.fullName,
+                              usersById.get(String(project?.externalReviewerId || "").trim())?.name,
                               project?.report?.verificationLeadName,
                               project?.report?.verificationLead,
                             );

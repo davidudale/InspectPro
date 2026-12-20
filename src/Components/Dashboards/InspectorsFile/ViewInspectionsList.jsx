@@ -421,6 +421,9 @@ const ViewInspectionsList = () => {
                           Facility
                         </th>
                         <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300">
+                          Inspection Type
+                        </th>
+                        <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300">
                           Inspection Date
                         </th>
                         <th className="bg-[#0b1326] px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300">
@@ -485,6 +488,17 @@ const ViewInspectionsList = () => {
                               />
                               <span className="text-xs font-medium">
                                 {project.locationName}
+                              </span>
+                            </div>
+                          </td>
+                           <td className="px-3 py-4">
+                            <div className="flex items-center gap-2 text-slate-400">
+                              <MapPin
+                                size={14}
+                                className="text-orange-500/50"
+                              />
+                              <span className="text-xs font-medium">
+                                {project.inspectionType || project.selectedTechnique || "N/A"}
                               </span>
                             </div>
                           </td>
