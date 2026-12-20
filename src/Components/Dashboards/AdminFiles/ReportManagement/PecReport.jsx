@@ -39,8 +39,7 @@ import {
 } from "../../../../utils/offlineUploadQueue";
 import { useAuth } from "../../../Auth/AuthContext";
 const PEC_PDF_FUNCTION_URL =
-  import.meta.env.VITE_PEC_PDF_FUNCTION_URL ||
-  "https://us-central1-inspectpro-715dc.cloudfunctions.net/generatePecPdf";
+  "https://generatepecpdf-25sdntyena-uc.a.run.app";
 
 const PIPE_COMPONENT_OPTIONS = [
   "Straight Pipe Runs, Expansion Joints, including where Pipe Rests on Supports",

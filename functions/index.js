@@ -894,24 +894,42 @@ export const notifyOnScheduleUpdatedEmail = onDocumentUpdated(
   },
 );
 
+const PEC_PDF_ALLOWED_ORIGINS = new Set([
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+  "https://inspectpro-715dc.web.app",
+  "https://inspectpro-715dc.firebaseapp.com",
+  "https://www.inspectproedge.com",
+  "https://inspectproedge.com",
+]);
+
 export const generatePecPdf = onRequest(
   {
-    cors: [
-      "http://localhost:5173",
-      "http://127.0.0.1:5173",
-      "https://inspectpro-715dc.web.app",
-      "https://inspectpro-715dc.firebaseapp.com",
-      "https://www.inspectproedge.com",
-      "https://inspectproedge.com",
-      "res.cloudinary.com"
-    ],
-    timeoutSeconds: 120,
+    timeoutSeconds: 300,
     memory: "2GiB",
     maxInstances: 2,
   },
   async (req, res) => {
     let browser;
     try {
+      const origin = String(req.headers.origin || "");
+      const originAllowed = PEC_PDF_ALLOWED_ORIGINS.has(origin);
+      if (originAllowed) {
+        res.set({
+          "Access-Control-Allow-Origin": origin,
+          "Access-Control-Allow-Methods": "POST, OPTIONS",
+          "Access-Control-Allow-Headers": "Authorization, Content-Type",
+          "Access-Control-Max-Age": "3600",
+          Vary: "Origin",
+        });
+      }
+
+      if (req.method === "OPTIONS") {
+        return originAllowed ? res.status(204).end() : res.status(403).end();
+      }
+      if (origin && !originAllowed) {
+        return res.status(403).send("This origin is not allowed to export PDFs.");
+      }
       if (req.method !== "POST") {
         return res.status(405).send("POST required");
       }
@@ -963,6 +981,7 @@ export const generatePecPdf = onRequest(
         defaultViewport: chromium.defaultViewport,
         executablePath: await chromium.executablePath(),
         headless: true,
+        protocolTimeout: 240000,
       });
       const page = await browser.newPage();
       await page.setJavaScriptEnabled(false);
@@ -988,20 +1007,14 @@ export const generatePecPdf = onRequest(
           : request.abort();
       });
       await page.emulateMediaType("print");
-      await page.setContent(html, { waitUntil: "networkidle0", timeout: 60000 });
-      await page.evaluate(async () => {
-        await document.fonts.ready;
-        await Promise.all(
-          Array.from(document.images, (image) =>
-            image.decode().catch(() => undefined),
-          ),
-        );
-      });
+      await page.setContent(html, { waitUntil: "domcontentloaded", timeout: 30000 });
+      await page.waitForNetworkIdle({ idleTime: 500, timeout: 10000 }).catch(() => undefined);
 
       const pdf = await page.pdf({
         format: "A4",
         printBackground: true,
         preferCSSPageSize: true,
+        waitForFonts: false,
       });
       const safeFileName = requestedFileName
         .replace(/\.pdf$/i, "")

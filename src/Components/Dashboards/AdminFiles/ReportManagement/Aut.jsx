@@ -39,8 +39,7 @@ import {
 } from "../../../../utils/offlineUploadQueue";
 import { useAuth } from "../../../Auth/AuthContext";
 const PEC_PDF_FUNCTION_URL =
-  import.meta.env.VITE_PEC_PDF_FUNCTION_URL ||
-  "https://us-central1-inspectpro-715dc.cloudfunctions.net/generatePecPdf";
+  "https://generatepecpdf-25sdntyena-uc.a.run.app";
 
 const PIPE_COMPONENT_OPTIONS = [
   "Straight Pipe Runs, Expansion Joints, including where Pipe Rests on Supports",
@@ -87,10 +86,6 @@ const AUT_TOC_ENTRIES = [
   "16. UTM Grid Plan View",
   "17. Scan Image",
   "18. UTM Grid Test Report",
-  "19. UTM Summary",
-  "20. Scan Plan",
-  "21. Ultrasonic Test Report",
-  "22. General Photos",
 ];
 const UTM_GRID_TEST_REPORT_DEFAULTS = {
   descriptionSection: "Example NOZZEL L2 TO SHELL UTM GRID",
@@ -5014,109 +5009,6 @@ const Aut = ({
                 </div>
               </section>
 
-              <section className="space-y-4" id="toc-equipment-calibration-certificate">
-                <h2 className="text-xs font-bold uppercase tracking-[0.3em] bg-slate-900">
-                  Equipment Calibration Certificate
-                </h2>
-                <div className="space-y-3 rounded-2xl border border-slate-800 bg-slate-950/60 p-4">
-                  <label className="text-[10px] font-bold uppercase tracking-widest text-slate-500">
-                    Equipment Calibration Certificate
-                  </label>
-                  <div className="flex flex-wrap items-center gap-3">
-                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-sm border border-slate-800 bg-slate-900 px-4 py-2 text-xs font-bold uppercase tracking-widest text-slate-300 transition-colors hover:border-orange-500 hover:text-white">
-                      <Camera size={14} /> Upload Certificate
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(event) => {
-                          const file = event.target.files?.[0];
-                          if (!file) return;
-                          handleGeneralImageUpload(
-                            "equipmentCalibrationCertificate",
-                            file,
-                            "equipment calibration certificate",
-                          );
-                          event.target.value = "";
-                        }}
-                      />
-                    </label>
-                    {reportData.general.equipmentCalibrationCertificate ? (
-                      <>
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-400">Certificate attached</span>
-                        <button
-                          type="button"
-                          onClick={() => handleChange("general", "equipmentCalibrationCertificate", "")}
-                          className="text-[10px] font-bold uppercase tracking-widest text-red-400 hover:text-red-300"
-                        >
-                          Remove
-                        </button>
-                      </>
-                    ) : (
-                      <span className="text-[10px] uppercase tracking-widest text-slate-500">No certificate uploaded</span>
-                    )}
-                  </div>
-                  {reportData.general.equipmentCalibrationCertificate ? (
-                    <>
-                      <img
-                        src={reportData.general.equipmentCalibrationCertificate}
-                        alt="Equipment calibration certificate preview"
-                        className="max-h-96 w-full rounded-xl border border-slate-800 bg-white p-3 object-contain"
-                      />
-                      <TextArea
-                        label="Certificate Note"
-                        value={reportData.general.equipmentCalibrationCertificateNote || ""}
-                        onChange={(value) => handleChange("general", "equipmentCalibrationCertificateNote", value)}
-                        placeholder="Add a note for the equipment calibration certificate"
-                      />
-                    </>
-                  ) : null}
-                </div>
-              </section>
-
-              <section className="space-y-4" id="toc-inspector-certificate">
-                <h2 className="text-xs font-bold uppercase tracking-[0.3em] bg-slate-900">
-                  Inspector Certificate
-                </h2>
-                <div className="space-y-3 rounded-2xl border border-slate-800 bg-slate-950/60 p-4">
-                  <label className="text-[10px] font-bold uppercase tracking-widest text-slate-500">
-                    Inspector Certificate
-                  </label>
-                  <div className="flex flex-wrap items-center gap-3">
-                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-sm border border-slate-800 bg-slate-900 px-4 py-2 text-xs font-bold uppercase tracking-widest text-slate-300 transition-colors hover:border-orange-500 hover:text-white">
-                      <Camera size={14} /> Upload Certificate
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(event) => {
-                          const file = event.target.files?.[0];
-                          if (!file) return;
-                          handleGeneralImageUpload("inspectorCertificate", file, "inspector certificate");
-                          event.target.value = "";
-                        }}
-                      />
-                    </label>
-                    {reportData.general.inspectorCertificate ? (
-                      <>
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-400">Certificate attached</span>
-                        <button type="button" onClick={() => handleChange("general", "inspectorCertificate", "")} className="text-[10px] font-bold uppercase tracking-widest text-red-400 hover:text-red-300">
-                          Remove
-                        </button>
-                      </>
-                    ) : (
-                      <span className="text-[10px] uppercase tracking-widest text-slate-500">No certificate uploaded</span>
-                    )}
-                  </div>
-                  {reportData.general.inspectorCertificate ? (
-                    <>
-                      <img src={reportData.general.inspectorCertificate} alt="Inspector certificate preview" className="max-h-96 w-full rounded-xl border border-slate-800 bg-white p-3 object-contain" />
-                      <TextArea label="Certificate Note" value={reportData.general.inspectorCertificateNote || ""} onChange={(value) => handleChange("general", "inspectorCertificateNote", value)} placeholder="Add a note for the inspector certificate" />
-                    </>
-                  ) : null}
-                </div>
-              </section>
-
               <section className="space-y-4" id="toc-anomaly-guide-summary">
                 <div className="flex items-center justify-between gap-4">
                   <h2 className="text-xs font-bold uppercase tracking-[0.3em] bg-slate-900">Anomaly Damage Class</h2>
@@ -5158,185 +5050,6 @@ const Aut = ({
                     </table>
                   </div>
                   <TextArea label="Anomaly Guide Note" value={reportData.general?.anomalyGuide?.note || ""} onChange={(value) => updateAnomalyGuide("note", value)} />
-                </div>
-              </section>
-
-              <section className="space-y-4" id="toc-wall-thickness-summary">
-                <div className="flex items-center justify-between gap-4">
-                  <h2 className="text-xs font-bold uppercase tracking-[0.3em] bg-slate-900">Summary</h2>
-                  <button type="button" onClick={addWallThicknessSummaryRow} className="rounded-sm border border-orange-500 bg-orange-600 px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-white hover:bg-orange-700">Add More</button>
-                </div>
-                <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/60 p-4">
-                  <table className="w-full min-w-[1000px] table-fixed border-collapse text-xs text-slate-100">
-                    <thead className="bg-slate-700 text-white">
-                      <tr>
-                        <th className="w-[14%] border border-slate-500 p-2">Anomaly Number</th>
-                        <th className="w-[14%] border border-slate-500 p-2">Component</th>
-                        <th className="w-[9%] border border-slate-500 p-2">Size</th>
-                        <th className="w-[13%] border border-slate-500 p-2">Min measured thickness (mm)</th>
-                        <th className="w-[14%] border border-slate-500 p-2">Acceptable wall thickness (mm)</th>
-                        <th className="w-[13%] border border-slate-500 p-2">Nominal wall thickness (mm)</th>
-                        <th className="w-[17%] border border-slate-500 p-2">Remarks</th>
-                        <th className="w-[6%] border border-slate-500 p-2">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {(reportData.general?.wallThicknessSummary || PEC_WALL_THICKNESS_SUMMARY_DEFAULTS).map((row, index) => (
-                        <tr key={`wall-thickness-summary-${index}`}>
-                          {[
-                            ["anomalyNumber", "Anomaly number"],
-                            ["component", "Component"],
-                            ["size", "Size"],
-                            ["minMeasuredThickness", "Minimum measured thickness"],
-                            ["acceptableWallThickness", "Acceptable wall thickness"],
-                            ["nominalWallThickness", "Nominal wall thickness"],
-                            ["remarks", "Remarks"],
-                          ].map(([field, label]) => (
-                            <td key={field} className="border border-slate-700 p-1">
-                              <input value={row[field] || ""} onChange={(event) => updateWallThicknessSummary(index, field, event.target.value)} aria-label={`${label}, row ${index + 1}`} className="w-full rounded border border-slate-700 bg-slate-950 px-2 py-2 text-slate-100 outline-none focus:border-orange-500" />
-                            </td>
-                          ))}
-                          <td className="border border-slate-700 p-1 text-center">
-                            {index > 0 ? <button type="button" onClick={() => removeWallThicknessSummaryRow(index)} aria-label={`Remove summary row ${index + 1}`} className="text-[10px] font-bold uppercase text-red-400 hover:text-red-300">Remove</button> : <span className="text-slate-500">—</span>}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </section>
-
-              <section className="space-y-4" id="toc-scan-summary">
-                <h2 className="text-xs font-bold uppercase tracking-[0.3em] bg-slate-900">Scan Summary</h2>
-                <div className="space-y-6 rounded-xl border border-slate-800 bg-slate-950/60 p-4">
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between"><h3 className="text-[10px] font-bold uppercase tracking-widest text-orange-400">Measurement Details</h3><button type="button" onClick={() => addScanSummaryRow("measurementDetails")} className="rounded-sm border border-orange-500 px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-orange-300">Add More</button></div>
-                    <div className="overflow-x-auto">
-                      <table className="w-full min-w-[900px] table-fixed border-collapse text-xs text-slate-100">
-                        <thead className="bg-slate-700 text-white">
-                          <tr>
-                            <th className="w-[7%] border border-slate-500 p-2">SN</th>
-                            <th className="w-[14%] border border-slate-500 p-2">Zone No.</th>
-                            <th className="w-[27%] border border-slate-500 p-2">Component</th>
-                            <th className="w-[14%] border border-slate-500 p-2">Component Size (dia)</th>
-                            <th className="w-[18%] border border-slate-500 p-2">Number of Scan Measurements</th>
-                            <th className="w-[12%] border border-slate-500 p-2">Anomaly No.</th>
-                            <th className="w-[8%] border border-slate-500 p-2">Action</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {(reportData.general?.scanSummary?.measurementDetails || PEC_SCAN_MEASUREMENT_DEFAULTS).map((row, index) => (
-                            <tr key={`scan-measurement-${index}`}>
-                              <td className="border border-slate-700 p-2 text-center">{index + 1}</td>
-                              {[["zoneNo", "Zone number"], ["component", "Component"], ["componentSize", "Component size"], ["scanMeasurements", "Number of scan measurements"], ["anomalyNo", "Anomaly number"]].map(([field, label]) => (
-                                <td key={field} className="border border-slate-700 p-1"><input value={row[field] || ""} onChange={(event) => updateScanSummaryRow("measurementDetails", index, field, event.target.value)} aria-label={`${label}, row ${index + 1}`} className="w-full rounded border border-slate-700 bg-slate-950 px-2 py-2 text-slate-100 outline-none focus:border-orange-500" /></td>
-                              ))}
-                              <td className="border border-slate-700 p-1 text-center">{index > 0 ? <button type="button" onClick={() => removeScanSummaryRow("measurementDetails", index)} className="text-[10px] font-bold uppercase text-red-400">Remove</button> : <span className="text-slate-500">-</span>}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between"><h3 className="text-[10px] font-bold uppercase tracking-widest text-orange-400">Scan Details</h3><button type="button" onClick={() => addScanSummaryRow("scanDetails")} className="rounded-sm border border-orange-500 px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-orange-300">Add More</button></div>
-                    <div className="overflow-x-auto">
-                      <table className="w-full min-w-[1500px] table-fixed border-collapse text-[10px] text-slate-100">
-                        <thead className="bg-slate-700 text-white">
-                          <tr>
-                            <th rowSpan={2} className="border border-slate-500 p-2">Zone Number</th>
-                            <th colSpan={2} className="border border-slate-500 p-2">Scan Area</th>
-                            <th colSpan={2} className="border border-slate-500 p-2">Min. Wall Thickness Location</th>
-                            {["Nominal THK", "Corrosion Allowance (mm)", "Min. Wall THK (mm)", "Max. Wall THK (mm)", "Avg. THK (mm)", "Diminution", "% Diminution", "Result"].map((label) => <th key={label} rowSpan={2} className="border border-slate-500 p-2">{label}</th>)}
-                            <th rowSpan={2} className="border border-slate-500 p-2">Action</th>
-                          </tr>
-                          <tr>
-                            {["Axial Size (mm)", "Circ. Size (mm)", "Axial Location (mm)", "Circ. Location (mm)"].map((label) => <th key={label} className="border border-slate-500 p-2">{label}</th>)}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {(reportData.general?.scanSummary?.scanDetails || PEC_SCAN_DETAIL_DEFAULTS).map((row, index) => (
-                            <tr key={`scan-detail-${index}`}>
-                              {[["zoneNumber", "Zone number"], ["axialSize", "Axial size"], ["circumferentialSize", "Circumferential size"], ["axialLocation", "Axial location"], ["circumferentialLocation", "Circumferential location"], ["nominalThickness", "Nominal thickness"], ["corrosionAllowance", "Corrosion allowance"], ["minWallThickness", "Minimum wall thickness"], ["maxWallThickness", "Maximum wall thickness"], ["averageThickness", "Average thickness"], ["diminution", "Diminution"], ["percentDiminution", "Percent diminution"]].map(([field, label]) => (
-                                <td key={field} className={`border border-slate-700 p-1 ${["minWallThickness", "maxWallThickness", "averageThickness"].includes(field) ? "bg-emerald-900/40" : ""}`}><input value={row[field] || ""} onChange={(event) => updateScanSummaryRow("scanDetails", index, field, event.target.value)} aria-label={`${label}, row ${index + 1}`} className="w-full min-w-16 rounded border border-slate-700 bg-slate-950 px-1 py-2 text-slate-100 outline-none focus:border-orange-500" /></td>
-                              ))}
-                              <td className="border border-slate-700 p-1"><select value={row.result || "Reject"} onChange={(event) => updateScanSummaryRow("scanDetails", index, "result", event.target.value)} aria-label={`Result, row ${index + 1}`} className="w-full rounded border border-slate-700 bg-slate-950 px-1 py-2 text-slate-100"><option>Reject</option><option>Accept</option></select></td>
-                              <td className="border border-slate-700 p-1 text-center">{index > 0 ? <button type="button" onClick={() => removeScanSummaryRow("scanDetails", index)} className="text-[10px] font-bold uppercase text-red-400">Remove</button> : <span className="text-slate-500">-</span>}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                </div>
-              </section>
-
-              <section className="space-y-4" id="toc-piping-checklist">
-                <h2 className="text-xs font-bold uppercase tracking-[0.3em] bg-slate-900">Piping Checklist</h2>
-                <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/60 p-4">
-                  <table className="w-full min-w-[1000px] table-fixed border-collapse text-xs text-slate-100">
-                    <thead className="bg-slate-700 text-white">
-                      <tr>
-                        <th className="w-[7%] border border-slate-500 p-2">SN</th>
-                        <th className="w-[47%] border border-slate-500 p-2 text-left">Inspection Item</th>
-                        <th className="w-[8%] border border-slate-500 p-2">OK</th>
-                        <th className="w-[12%] border border-slate-500 p-2">Anomaly</th>
-                        <th className="w-[8%] border border-slate-500 p-2">NA</th>
-                        <th className="w-[18%] border border-slate-500 p-2">Remarks</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {(reportData.general?.pipingChecklist || PEC_PIPING_CHECKLIST_DEFAULTS).map((row, index, rows) => (
-                        <React.Fragment key={row.id || `piping-form-${index}`}>
-                          {index === 0 || rows[index - 1]?.section !== row.section ? (
-                            <tr><th colSpan={6} className="border border-slate-500 bg-slate-600 p-2 text-left uppercase">{row.section}</th></tr>
-                          ) : null}
-                          <tr>
-                            <td className="border border-slate-700 p-2 text-center">{index + 1}</td>
-                            <td className="border border-slate-700 p-1"><input value={row.description || ""} onChange={(event) => updatePipingChecklistRow(index, "description", event.target.value)} aria-label={`Piping checklist item ${index + 1}`} className="w-full rounded border border-slate-700 bg-slate-950 px-2 py-2 text-slate-100 outline-none focus:border-orange-500" /></td>
-                            {["OK", "ANOMALY", "NA"].map((status) => <td key={status} className="border border-slate-700 p-2 text-center"><input type="radio" name={`piping-status-${row.id || index}`} checked={row.status === status} onChange={() => updatePipingChecklistRow(index, "status", status)} aria-label={`${status} for checklist item ${index + 1}`} /></td>)}
-                            <td className="border border-slate-700 p-1"><input value={row.remarks || ""} onChange={(event) => updatePipingChecklistRow(index, "remarks", event.target.value)} aria-label={`Remarks for checklist item ${index + 1}`} className="w-full rounded border border-slate-700 bg-slate-950 px-2 py-2 text-slate-100 outline-none focus:border-orange-500" /></td>
-                          </tr>
-                        </React.Fragment>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </section>
-
-              <section className="space-y-4" id="toc-anomaly-report">
-                <div className="flex items-center justify-between gap-4">
-                  <h2 className="text-xs font-bold uppercase tracking-[0.3em] bg-slate-900">Anomaly Report</h2>
-                  <button type="button" onClick={addAnomalyReportRow} className="rounded-sm border border-orange-500 bg-orange-600 px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-white hover:bg-orange-700">Add Anomaly</button>
-                </div>
-                <div className="space-y-5">
-                  {(reportData.general?.anomalyReport || PEC_ANOMALY_REPORT_DEFAULTS).map((row, index) => (
-                    <div key={row.id} className="space-y-4 rounded-xl border border-slate-800 bg-slate-950/60 p-4">
-                      <div className="flex items-center justify-between">
-                        <h3 className="text-xs font-bold uppercase tracking-widest text-orange-400">Anomaly {row.anomalyNumber || index + 1}</h3>
-                        {(reportData.general?.anomalyReport || PEC_ANOMALY_REPORT_DEFAULTS).length > 1 ? <button type="button" onClick={() => removeAnomalyReportRow(row.id)} className="text-[10px] font-bold uppercase tracking-widest text-red-400">Remove</button> : null}
-                      </div>
-                      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                        {[["anomalyNumber", "Anomaly Number"], ["damageClass", "Damage Class"], ["component", "Component"]].map(([field, label]) => <InputField key={field} label={label} value={row[field] || ""} onChange={(value) => updateAnomalyReportRow(index, field, value)} />)}
-                      </div>
-                      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                        <TextArea label="Comment" value={row.comment || ""} onChange={(value) => updateAnomalyReportRow(index, "comment", value)} />
-                        <TextArea label="Recommendation" value={row.recommendation || ""} onChange={(value) => updateAnomalyReportRow(index, "recommendation", value)} />
-                      </div>
-                      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-                        {[["generalViewImage", "General View"], ["closeViewImage", "Close View"]].map(([field, label]) => (
-                          <div key={field} className="space-y-3 rounded-lg border border-slate-800 p-3">
-                            <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{label} of Anomaly {row.anomalyNumber}</p>
-                            <label className="inline-flex cursor-pointer items-center gap-2 rounded-sm border border-slate-700 bg-slate-900 px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-slate-200 hover:border-orange-500">
-                              <Camera size={14} /> Upload Image
-                              <input type="file" accept="image/*" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file) handleAnomalyReportImageUpload(row.id, field, file); event.target.value = ""; }} />
-                            </label>
-                            {row[field] ? <div className="space-y-2"><img src={row[field]} alt={`${label} of anomaly ${row.anomalyNumber}`} className="max-h-64 w-full rounded border border-slate-700 bg-white object-contain" /><button type="button" onClick={() => updateAnomalyReportRow(index, field, "")} className="text-[10px] font-bold uppercase text-red-400">Remove image</button></div> : <p className="text-xs text-slate-500">No image uploaded</p>}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
                 </div>
               </section>
 
@@ -5460,55 +5173,6 @@ const Aut = ({
                   <TextArea label="Remarks" value={report.remarks} onChange={(value) => updateUtmGridTestReport(reportIndex, "remarks", value)} />
                 </div>
                   ))}
-                </div>
-              </section>
-
-              <section className="space-y-4" id="toc-scan-plan">
-                <div className="flex items-center justify-between gap-4">
-                  <h2 className="text-xs font-bold uppercase tracking-[0.3em] bg-slate-900">Scan Plan</h2>
-                  <button type="button" onClick={addScanPlan} className="rounded-sm border border-orange-500 bg-orange-600 px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-white hover:bg-orange-700">Add More Scan Plan</button>
-                </div>
-                <div className="space-y-5">
-                  {(reportData.general?.scanPlans || PEC_SCAN_PLAN_DEFAULTS).map((plan, index) => (
-                    <div key={plan.id} className="grid grid-cols-1 gap-4 rounded-xl border border-slate-800 bg-slate-950/60 p-4 xl:grid-cols-2">
-                      <div className="space-y-4">
-                        <div className="flex items-center justify-between"><h3 className="text-xs font-bold uppercase tracking-widest text-orange-400">Scan Plan {index + 1}</h3>{(reportData.general?.scanPlans || PEC_SCAN_PLAN_DEFAULTS).length > 1 ? <button type="button" onClick={() => removeScanPlan(plan.id)} className="text-[10px] font-bold uppercase tracking-widest text-red-400">Remove</button> : null}</div>
-                        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                          {[["name", "Name"], ["geometry", "Geometry"], ["material", "Material"], ["dimensions", "Dimensions"], ["nominalWallThickness", "Nominal Wall Thickness"], ["coatingInsulation", "Coating / Insulation"], ["jacketMaterial", "Jacket Material"], ["jacketThickness", "Jacket Thickness"], ["wiremeshReinforcementBar", "Wiremesh / Reinforcement Bar"]].map(([field, label]) => <InputField key={field} label={label} value={plan[field] || ""} onChange={(value) => updateScanPlan(plan.id, field, value)} />)}
-                        </div>
-                      </div>
-                      <div className="space-y-3 rounded-lg border border-slate-800 p-3">
-                        <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Scan Plan Photo</p>
-                        <label className="inline-flex cursor-pointer items-center gap-2 rounded-sm border border-slate-700 bg-slate-900 px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-slate-200 hover:border-orange-500"><Camera size={14} /> Upload Photo<input type="file" accept="image/*" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file) handleScanPlanPhotoUpload(plan.id, file); event.target.value = ""; }} /></label>
-                        {plan.photo ? <div className="space-y-2"><img src={plan.photo} alt={`Scan plan ${index + 1}`} className="max-h-96 w-full rounded border border-slate-700 bg-white object-contain" /><button type="button" onClick={() => updateScanPlan(plan.id, "photo", "")} className="text-[10px] font-bold uppercase text-red-400">Remove photo</button></div> : <p className="text-xs text-slate-500">No scan plan photo uploaded</p>}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </section>
-
-              <section className="space-y-4" id="toc-scan-data">
-                <h2 className="text-xs font-bold uppercase tracking-[0.3em] bg-slate-900">Scan Data</h2>
-                <div className="space-y-5 rounded-xl border border-slate-800 bg-slate-950/60 p-4">
-                  <div className="grid grid-cols-1 gap-4 md:grid-cols-3 xl:grid-cols-4">
-                    {[["probe", "Probe"], ["probeFootprint", "Probe Footprint"], ["circumferentialFootprint", "Circumferential Footprint"], ["pulseDuration", "Pulse Duration"], ["maxPower", "Max. Power"], ["aScanStartTime", "A-scan Start Time"], ["aScanDuration", "A-scan Duration"], ["characteristicDecayTime", "Characteristic Decay Time"], ["jacketDelay", "Jacket Delay"], ["pecAutosetMainChannel", "PEC Autoset Main Channel"], ["acquisitionRate", "Acquisition Rate"], ["lineFilterFrequency", "Line Filter Frequency"], ["sizingAlgorithm", "Sizing Algorithm"], ["resolution", "Resolution"]].map(([field, label]) => <InputField key={field} label={label} value={reportData.general.scanData?.[field] ?? PEC_SCAN_DATA_DEFAULTS[field]} onChange={(value) => updateScanDataField(field, value)} />)}
-                  </div>
-                  <div className="space-y-3 rounded-lg border border-slate-800 p-3">
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Scan Data Image</p>
-                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-sm border border-slate-700 bg-slate-900 px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-slate-200 hover:border-orange-500"><Camera size={14} /> Upload Scan Data Image<input type="file" accept="image/*" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file) handleGeneralImageUpload("scanDataPhoto", file, "scan data image"); event.target.value = ""; }} /></label>
-                    {reportData.general.scanDataPhoto ? <div className="space-y-2"><img src={reportData.general.scanDataPhoto} alt="PEC scan data" className="max-h-72 w-full rounded border border-slate-700 bg-white object-contain" /><button type="button" onClick={() => handleChange("general", "scanDataPhoto", "")} className="text-[10px] font-bold uppercase text-red-400">Remove image</button></div> : <p className="text-xs text-slate-500">No scan data image uploaded</p>}
-                  </div>
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between"><h3 className="text-[10px] font-bold uppercase tracking-widest text-orange-400">Wall Thickness Values (mm)</h3><button type="button" onClick={addScanDataMeasurement} className="rounded-sm border border-orange-500 px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-orange-300">Add Row</button></div>
-                    <div className="overflow-x-auto">
-                      <table className="w-full min-w-[1400px] table-fixed border-collapse text-[10px] text-slate-100">
-                        <thead className="bg-slate-700 text-white"><tr>{[["zone", "Scan Zone"], ["scanAreaLength", "Scan Area Length"], ["scanAreaCircumference", "Scan Area H/Circ"], ["nominalThickness", "Nominal Thickness"], ["corrosionAllowance", "C.A"], ["minThickness", "Min THK"], ["averageMinThickness", "Avg. THK"], ["circumferentialLocation", "Circ. Location THK"], ["axialLocation", "Axial Location THK"], ["maxThickness", "Max. Thickness"], ["averageThickness", "Average Thickness"]].map(([, label]) => <th key={label} className="border border-slate-500 p-2">{label}</th>)}<th className="border border-slate-500 p-2">Action</th></tr></thead>
-                        <tbody>{(reportData.general.scanData?.measurements || PEC_SCAN_DATA_DEFAULTS.measurements).map((row, index) => <tr key={row.id}><td className="border border-slate-700 p-1"><input value={row.zone || ""} onChange={(event) => updateScanDataMeasurement(index, "zone", event.target.value)} aria-label={`Scan zone row ${index + 1}`} className="w-full bg-slate-950 p-2" /></td>{[["scanAreaLength", "Scan area length"], ["scanAreaCircumference", "Scan area circumference"], ["nominalThickness", "Nominal thickness"], ["corrosionAllowance", "Corrosion allowance"], ["minThickness", "Minimum thickness"], ["averageMinThickness", "Average thickness"], ["circumferentialLocation", "Circumferential location"], ["axialLocation", "Axial location"], ["maxThickness", "Maximum thickness"], ["averageThickness", "Average thickness"]].map(([field, label]) => <td key={field} className="border border-slate-700 p-1"><input value={row[field] || ""} onChange={(event) => updateScanDataMeasurement(index, field, event.target.value)} aria-label={`${label}, row ${index + 1}`} className="w-full bg-slate-950 p-2" /></td>)}<td className="border border-slate-700 p-1 text-center"><button type="button" onClick={() => removeScanDataMeasurement(row.id)} className="text-red-400">Remove</button></td></tr>)}</tbody>
-                      </table>
-                    </div>
-                  </div>
-                  <InputField label="Result" value={reportData.general.scanData?.result || ""} onChange={(value) => updateScanDataField("result", value)} />
-                  <div className="grid grid-cols-1 gap-4 md:grid-cols-3"><TextArea label="Limitation" value={reportData.general.scanData?.limitation || ""} onChange={(value) => updateScanDataField("limitation", value)} /><TextArea label="Sizing" value={reportData.general.scanData?.sizing || ""} onChange={(value) => updateScanDataField("sizing", value)} /><TextArea label="Indication" value={reportData.general.scanData?.indication || ""} onChange={(value) => updateScanDataField("indication", value)} /></div>
                 </div>
               </section>
 
@@ -6536,19 +6200,8 @@ export const AutWebView = ({
       .filter(Boolean);
     return lines.length ? lines : fallbackLines;
   };
-  const anomalyReportRows = reportData?.general?.anomalyReport?.length
-    ? reportData.general.anomalyReport
-    : PEC_ANOMALY_REPORT_DEFAULTS;
-  const anomalyReportPageCount = anomalyReportRows.length;
   const scanImagePageCount = scanImages.length;
   const utmGridTestReportCount = utmGridTestReports.length;
-  const scanPlanRows = reportData?.general?.scanPlans?.length
-    ? reportData.general.scanPlans
-    : PEC_SCAN_PLAN_DEFAULTS;
-  const scanPlanPageCount = scanPlanRows.length;
-  const scanDataPageCount = 1;
-  const scanDataPage = 24 + scanImagePageCount + utmGridTestReportCount - 1 + fviAnomalyReportPageCount + anomalyReportPageCount + scanPlanPageCount;
-  const narrativePageCount = 1;
   const photosPerPage = 4;
   const summaryChunks = chunkArray(populatedObservations, 6);
   const checklistChunks = checklistPages;
@@ -6577,12 +6230,6 @@ export const AutWebView = ({
   const remainingPhotoChunks = photoChunks.slice(1);
   const summaryPage = 10;
   const summaryPageCount = Math.max(1, summaryChunks.length);
-  const checklistPage = 23 + scanImagePageCount + utmGridTestReportCount - 1 + fviAnomalyReportPageCount + narrativePageCount + anomalyReportPageCount + scanPlanPageCount + scanDataPageCount;
-  const checklistPageCount = Math.max(1, checklistPages.length);
-  const pipeSupportPage = checklistPage + checklistPageCount;
-  const pipeSupportPageCount = Math.max(1, pipeSupportPages.length);
-  const schematicPage = pipeSupportPage + pipeSupportPageCount;
-  const schematicPageCount = 1;
   const anomalyGuidePage = 4;
   const generalInformationPage = 5;
   const pidPage = 6;
@@ -6592,26 +6239,21 @@ export const AutWebView = ({
   const utmExpressSummaryPage = 10;
   const fviInspectionFindingsPage = 11;
   const fviAnomalyReportPage = 12;
-  const autScanPlanViewPage = 13;
-  const fviInspectionChecklistPage = autScanPlanViewPage + fviAnomalyReportPageCount;
+  const autScanPlanViewPage = fviAnomalyReportPage + fviAnomalyReportPageCount;
+  const fviInspectionChecklistPage = autScanPlanViewPage + 1;
   const generalDrawingPlanPage = fviInspectionChecklistPage + 1;
   const utmGridPlanPage = generalDrawingPlanPage + 1;
   const scanImagePageStart = utmGridPlanPage + 1;
   const utmGridTestReportPage = scanImagePageStart + scanImagePageCount;
-  const calibrationCertificatePage = utmGridTestReportPage + utmGridTestReportCount;
-  const inspectorCertificatePage = calibrationCertificatePage + 1;
-  const wallThicknessSummaryPage = inspectorCertificatePage + 1;
-  const scanSummaryPage = wallThicknessSummaryPage + 1;
+  const postUtmReportPage = utmGridTestReportPage + utmGridTestReportCount;
+  const checklistPage = postUtmReportPage;
+  const checklistPageCount = Math.max(1, checklistPages.length);
+  const pipeSupportPage = checklistPage + checklistPageCount;
+  const pipeSupportPageCount = Math.max(1, pipeSupportPages.length);
+  const schematicPage = pipeSupportPage + pipeSupportPageCount;
+  const schematicPageCount = 1;
   const inspectedEquipmentPage = schematicPage + 1;
-  const customStartPage =
-    24 +
-    scanImagePageCount +
-    utmGridTestReportCount - 1 +
-    fviAnomalyReportPageCount +
-    narrativePageCount +
-    anomalyReportPageCount +
-    scanPlanPageCount +
-    scanDataPageCount;
+  const customStartPage = postUtmReportPage;
   const customPageCount = Math.max(0, customSectionPages.length);
   const basePagesBeforePhotos =
     customStartPage + customPageCount - 1;
@@ -7680,323 +7322,6 @@ export const AutWebView = ({
                   </div>
                 </div>
                 ))}
-                <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
-                  {reportHeader}
-                  <div className="relative flex-1 px-8 pt-8 pb-8">
-                    <div className="mx-auto flex h-full max-w-[190mm] flex-col">
-                      <h2 className="text-center text-[18px] font-bold uppercase underline text-blue-900">
-                        Equipment Calibration Certificate
-                      </h2>
-                      <div className="mt-6 flex-1 rounded-sm border border-slate-300 bg-white p-5">
-                        {reportData?.general?.equipmentCalibrationCertificate ? (
-                          <div className="flex h-full flex-col">
-                            <img
-                              src={reportData.general.equipmentCalibrationCertificate}
-                              alt="Equipment calibration certificate"
-                              className="h-full max-h-[190mm] w-full object-contain"
-                            />
-                            {String(reportData?.general?.equipmentCalibrationCertificateNote || "").trim() ? (
-                              <div className="mt-4 border border-slate-300 px-4 py-3 text-[11px] leading-5 text-black">
-                                {reportData.general.equipmentCalibrationCertificateNote}
-                              </div>
-                            ) : null}
-                          </div>
-                        ) : (
-                          <div className="pdf-placeholder flex h-full min-h-[180mm] items-center justify-center rounded-sm border border-dashed border-slate-400 bg-slate-50 px-8 text-center text-[12px] font-semibold uppercase tracking-[0.25em] text-slate-400">
-                            Upload equipment calibration certificate in the form view
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="relative mt-auto px-12 pb-8">
-                    <div className="pt-6 border-t-2 border-slate-900/80 text-center"><p className="text-[10px] font-black text-red-600 tracking-[0.4em]">ORIGINAL</p></div>
-                    <div className="pt-4 text-[10px] font-bold uppercase tracking-widest text-black text-right">Page {calibrationCertificatePage} of {totalPages}</div>
-                  </div>
-                </div>
-                <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
-                  {reportHeader}
-                  <div className="relative flex-1 px-8 pt-8 pb-8">
-                    <div className="mx-auto flex h-full max-w-[190mm] flex-col">
-                      <h2 className="text-center text-[18px] font-bold uppercase underline text-blue-900">
-                        Inspector Certificate
-                      </h2>
-                      <div className="mt-6 flex-1 rounded-sm border border-slate-300 bg-white p-5">
-                        {reportData?.general?.inspectorCertificate ? (
-                          <div className="flex h-full flex-col">
-                            <img
-                              src={reportData.general.inspectorCertificate}
-                              alt="Inspector certificate"
-                              className="h-full max-h-[190mm] w-full object-contain"
-                            />
-                            {String(reportData?.general?.inspectorCertificateNote || "").trim() ? (
-                              <div className="mt-4 border border-slate-300 px-4 py-3 text-[11px] leading-5 text-black">
-                                {reportData.general.inspectorCertificateNote}
-                              </div>
-                            ) : null}
-                          </div>
-                        ) : (
-                          <div className="pdf-placeholder flex h-full min-h-[180mm] items-center justify-center rounded-sm border border-dashed border-slate-400 bg-slate-50 px-8 text-center text-[12px] font-semibold uppercase tracking-[0.25em] text-slate-400">
-                            Upload inspector certificate in the form view
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="relative mt-auto px-12 pb-8">
-                    <div className="pt-6 border-t-2 border-slate-900/80 text-center"><p className="text-[10px] font-black text-red-600 tracking-[0.4em]">ORIGINAL</p></div>
-                  <div className="pt-4 text-[10px] font-bold uppercase tracking-widest text-black text-right">Page {inspectorCertificatePage} of {totalPages}</div>
-                  </div>
-                </div>
-                <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
-                  {reportHeader}
-                  <div className="relative flex-1 px-2 pt-2 pb-2">
-                    <div className="mx-auto w-full max-w-[205mm]">
-                      <table className="w-full table-fixed border-collapse text-[10px] leading-tight text-black">
-                        <colgroup>
-                          <col className="w-[14%]" />
-                          <col className="w-[14%]" />
-                          <col className="w-[9%]" />
-                          <col className="w-[12%]" />
-                          <col className="w-[13%]" />
-                          <col className="w-[11%]" />
-                          <col className="w-[27%]" />
-                        </colgroup>
-                        <thead>
-                          <tr>
-                            <th colSpan={7} className="border-y-2 border-green-800 px-2 py-2 text-center font-serif text-[18px] font-bold uppercase">Summary</th>
-                          </tr>
-                          <tr className="bg-gray-100 font-serif text-[11px]">
-                            <th className="border border-black px-2 py-2">Anomaly Number</th>
-                            <th className="border border-black px-2 py-2">Component</th>
-                            <th className="border border-black px-2 py-2">Size</th>
-                            <th className="border border-black px-2 py-2">Min measured thickness (mm)</th>
-                            <th className="border border-black px-2 py-2">Acceptable wall thickness (mm)</th>
-                            <th className="border border-black px-2 py-2">Nominal wall thickness (mm)</th>
-                            <th className="border border-black px-2 py-2">Remarks</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {(reportData?.general?.wallThicknessSummary || PEC_WALL_THICKNESS_SUMMARY_DEFAULTS).map((row, index) => (
-                            <tr key={`report-wall-summary-${index}`} className="h-[16mm]">
-                              <td className="border border-black px-2 py-2 text-center">{row.anomalyNumber}</td>
-                              <td className="border border-black px-2 py-2">{row.component}</td>
-                              <td className="border border-black px-2 py-2 text-center">{row.size}</td>
-                              <td className="border border-black px-2 py-2 text-center">{row.minMeasuredThickness}</td>
-                              <td className="border border-black px-2 py-2 text-center">{row.acceptableWallThickness}</td>
-                              <td className="border border-black px-2 py-2 text-center">{row.nominalWallThickness}</td>
-                              <td className="border border-black px-2 py-2">{row.remarks}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                  <div className="relative mt-auto px-12 pb-6">
-                    <div className="pt-4 border-t-2 border-slate-900/80 text-center"><p className="text-[10px] font-black text-red-600 tracking-[0.4em]">ORIGINAL</p></div>
-                    <div className="pt-3 text-[10px] font-bold uppercase tracking-widest text-black text-right">Page {wallThicknessSummaryPage} of {totalPages}</div>
-                  </div>
-                </div>
-                <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
-                  {reportHeader}
-                  <div className="relative flex-1 px-1 pt-2 pb-2">
-                    <div className="mx-auto w-full">
-                      <table className="w-full table-fixed border-collapse text-[7px] leading-tight text-black">
-                        <colgroup><col className="w-[7%]" /><col className="w-[17%]" /><col className="w-[29%]" /><col className="w-[15%]" /><col className="w-[20%]" /><col className="w-[12%]" /></colgroup>
-                        <thead>
-                          <tr><th colSpan={6} className="border border-black bg-gray-300 px-1 py-1 text-center text-[9px] font-bold uppercase">Scan Summary<br />Measurement Details</th></tr>
-                          <tr className="bg-gray-100 text-center font-bold">
-                            {["SN", "ZONE No.", "COMPONENT", "COMPONENT SIZE (dia)", "Number of Scan Measurements", "Anomaly No."].map((label) => <th key={label} className="border border-black px-1 py-2">{label}</th>)}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {(reportData?.general?.scanSummary?.measurementDetails || PEC_SCAN_MEASUREMENT_DEFAULTS).map((row, index) => (
-                            <tr key={`report-scan-measurement-${index}`} className="h-[8mm]">
-                              <td className="border border-black px-1 text-center">{index + 1}</td><td className="border border-black px-1">{row.zoneNo}</td><td className="border border-black px-1">{row.component}</td><td className="border border-black px-1 text-center">{row.componentSize}</td><td className="border border-black px-1 text-center">{row.scanMeasurements}</td><td className="border border-black px-1 text-center">{row.anomalyNo}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                      <table className="mt-1 w-full table-fixed border-collapse text-[5.5px] leading-tight text-black">
-                        <colgroup>{Array.from({ length: 13 }, (_, index) => <col key={`scan-col-${index}`} className="w-[7.69%]" />)}</colgroup>
-                        <thead>
-                          <tr><th colSpan={13} className="border border-black bg-gray-300 px-1 py-1 text-center text-[8px] font-bold uppercase">Scan Details</th></tr>
-                          <tr className="bg-gray-100 text-center font-bold">
-                            <th rowSpan={2} className="border border-black px-0.5 py-1">ZONE NUMBER</th>
-                            <th colSpan={2} className="border border-black px-0.5 py-1">Scan Area</th>
-                            <th colSpan={2} className="border border-black px-0.5 py-1">MIN. WALL THK LOCATION</th>
-                            {["NOMINAL THK", "CORROSION ALLOWANCE (mm)", "MIN. WALL THK. (mm)", "MAX. WALL THK. (mm)", "AVG. THK. (mm)", "DIMINUTION", "% DIMINUTION", "RESULT"].map((label) => <th key={label} rowSpan={2} className="border border-black px-0.5 py-1">{label}</th>)}
-                          </tr>
-                          <tr className="bg-gray-100 text-center font-bold"><th className="border border-black px-0.5 py-1">AXIAL SIZE (mm)</th><th className="border border-black px-0.5 py-1">CIRC. SIZE (mm)</th><th className="border border-black px-0.5 py-1">AXIAL LOCATION (mm)</th><th className="border border-black px-0.5 py-1">CIRC. LOCATION (mm)</th></tr>
-                        </thead>
-                        <tbody>
-                          {(reportData?.general?.scanSummary?.scanDetails || PEC_SCAN_DETAIL_DEFAULTS).map((row, index) => (
-                            <tr key={`report-scan-detail-${index}`} className="h-[12mm] text-center">
-                              <td className="border border-black px-0.5">{row.zoneNumber}</td><td className="border border-black px-0.5">{row.axialSize}</td><td className="border border-black px-0.5">{row.circumferentialSize}</td><td className="border border-black px-0.5">{row.axialLocation}</td><td className="border border-black px-0.5">{row.circumferentialLocation}</td><td className="border border-black px-0.5">{row.nominalThickness}</td><td className="border border-black px-0.5">{row.corrosionAllowance}</td><td className="border border-black bg-[#c7d9a4] px-0.5">{row.minWallThickness}</td><td className="border border-black bg-[#c7d9a4] px-0.5">{row.maxWallThickness}</td><td className="border border-black bg-[#c7d9a4] px-0.5">{row.averageThickness}</td><td className="border border-black px-0.5">{row.diminution}</td><td className="border border-black px-0.5">{row.percentDiminution}</td><td className={`border border-black px-0.5 text-[7px] font-bold ${row.result === "Accept" ? "bg-green-600" : "bg-red-600"}`}>{row.result}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                      <table className="mt-1 ml-auto w-[44%] table-fixed border-collapse text-[7px] leading-tight text-black">
-                        <thead><tr><th colSpan={2} className="border border-black px-1 py-0.5 text-center">LEGEND</th></tr></thead>
-                        <tbody>
-                          <tr><td className="w-[18%] border border-black bg-[#c7d9a4] px-1 py-1"></td><td className="border border-black px-1 py-1 text-center">Reading ≥ (Nominal Thickness - CA)</td></tr>
-                          <tr><td className="border border-black bg-[#fff2b2] px-1 py-1"></td><td className="border border-black px-1 py-1 text-center">Reading &lt; Nominal Thickness but ≥ (Nominal - CA)</td></tr>
-                          <tr><td className="border border-black bg-[#d99696] px-1 py-1"></td><td className="border border-black px-1 py-1 text-center">Reading &lt; (Nominal Thickness - CA)</td></tr>
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                  <div className="relative mt-auto px-12 pb-5">
-                    <div className="pt-3 border-t-2 border-slate-900/80 text-center"><p className="text-[10px] font-black text-red-600 tracking-[0.4em]">ORIGINAL</p></div>
-                    <div className="pt-2 text-[10px] font-bold uppercase tracking-widest text-black text-right">Page {scanSummaryPage} of {totalPages}</div>
-                  </div>
-                </div>
-                <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
-                  {reportHeader}
-                  <div className="relative flex-1 px-1 pt-2 pb-2">
-                    <div className="mx-auto w-full max-w-[205mm]">
-                      <table className="w-full table-fixed border-collapse text-[8px] leading-tight text-black">
-                        <colgroup><col className="w-[9%]" /><col className="w-[58%]" /><col className="w-[8%]" /><col className="w-[10%]" /><col className="w-[7%]" /><col className="w-[8%]" /></colgroup>
-                        <thead><tr><th colSpan={6} className="border-y-2 border-green-800 px-2 py-1 text-center text-[11px] font-bold uppercase">Piping Checklist<br />General</th></tr></thead>
-                        <tbody>
-                          {(reportData?.general?.pipingChecklist || PEC_PIPING_CHECKLIST_DEFAULTS).map((row, index, rows) => (
-                            <React.Fragment key={row.id || `piping-report-${index}`}>
-                              {index === 0 || rows[index - 1]?.section !== row.section ? <tr><th colSpan={6} className="border border-black bg-gray-300 px-2 py-1 text-center text-[9px] font-bold uppercase">{row.section}</th></tr> : null}
-                              <tr className="h-[7.5mm]">
-                                <td className="border border-black px-1 text-center">{index + 1}</td>
-                                <td className="border border-black px-1">{row.description}</td>
-                                {["OK", "ANOMALY", "NA"].map((status) => <td key={status} className="border border-black px-1 text-center">{row.status === status ? status : ""}</td>)}
-                                <td className="border border-black px-1">{row.remarks}</td>
-                              </tr>
-                            </React.Fragment>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                  <div className="relative mt-auto px-12 pb-5">
-                    <div className="pt-3 border-t-2 border-slate-900/80 text-center"><p className="text-[10px] font-black text-red-600 tracking-[0.4em]">ORIGINAL</p></div>
-                      <div className="pt-2 text-[10px] font-bold uppercase tracking-widest text-black text-right">Page 15 of {totalPages}</div>
-                  </div>
-                </div>
-                {anomalyReportRows.map((row, index) => (
-                  <div key={row.id || `anomaly-report-page-${index}`} className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
-                    {reportHeader}
-                    <div className="relative flex-1 px-2 pt-2 pb-2">
-                      <div className="mx-auto w-full max-w-[205mm]">
-                        <table className="w-full table-fixed border-collapse text-[10px] leading-tight text-black">
-                          <colgroup><col className="w-[14%]" /><col className="w-[14%]" /><col className="w-[18%]" /><col className="w-[27%]" /><col className="w-[27%]" /></colgroup>
-                          <thead>
-                            <tr><th colSpan={5} className="border-y-2 border-green-800 bg-[#d9edf2] px-2 py-2 text-center text-[12px] font-bold uppercase">Anomaly Report</th></tr>
-                            <tr className="bg-gray-200 text-center text-[10px] font-bold uppercase">
-                              <th className="border border-black px-1 py-2">Anomaly No.</th>
-                              <th className="border border-black px-1 py-2">Damage Class</th>
-                              <th className="border border-black px-1 py-2">Component</th>
-                              <th className="border border-black px-1 py-2">Comment</th>
-                              <th className="border border-black px-1 py-2">Recommendation</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            <tr className="h-[25mm] align-middle text-center">
-                              <td className="border border-black px-1">{row.anomalyNumber}</td>
-                              <td className="border border-black px-1">{row.damageClass}</td>
-                              <td className="border border-black px-1">{row.component}</td>
-                              <td className="border border-black px-2 py-2 text-left whitespace-pre-wrap">{row.comment}</td>
-                              <td className="border border-black px-2 py-2 text-left whitespace-pre-wrap">{row.recommendation}</td>
-                            </tr>
-                          </tbody>
-                        </table>
-                        <div className="grid grid-cols-2">
-                          {[["generalViewImage", "General View"], ["closeViewImage", "Close View"]].map(([field, label]) => (
-                            <div key={field} className="flex min-h-[105mm] flex-col border-x border-b border-black">
-                              <div className="flex flex-1 items-center justify-center p-2">
-                                {row[field] ? <img src={row[field]} alt={`${label} of anomaly ${row.anomalyNumber}`} className="max-h-[100mm] w-full object-contain" /> : null}
-                              </div>
-                              <p className="border-t border-black px-2 py-2 text-center text-[10px] uppercase">{label} of Anomaly {row.anomalyNumber}</p>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="relative mt-auto px-12 pb-5">
-                      <div className="pt-3 border-t-2 border-slate-900/80 text-center"><p className="text-[10px] font-black text-red-600 tracking-[0.4em]">ORIGINAL</p></div>
-                      <div className="pt-2 text-[10px] font-bold uppercase tracking-widest text-black text-right">Page {23 + scanImagePageCount + utmGridTestReportCount - 1 + fviAnomalyReportPageCount + index} of {totalPages}</div>
-                    </div>
-                  </div>
-                ))}
-                {scanPlanRows.map((plan, index) => (
-                  <div key={plan.id || `scan-plan-page-${index}`} className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
-                    {reportHeader}
-                    <div className="relative flex-1 px-1 pt-2 pb-2">
-                      <div className="mx-auto w-full max-w-[205mm]">
-                        <table className="w-full table-fixed border-collapse text-[11px] leading-tight text-black">
-                          <colgroup><col className="w-[36%]" /><col className="w-[30%]" /><col className="w-[34%]" /></colgroup>
-                          <thead><tr><th colSpan={3} className="border-y-2 border-blue-900 px-2 py-1 text-center font-serif text-[14px] font-bold uppercase">Scan Plan</th></tr></thead>
-                          <tbody>
-                            {[["name", "Name"], ["geometry", "Geometry"], ["material", "Material"], ["dimensions", "Dimensions"], ["nominalWallThickness", "Nominal Wall Thickness"], ["coatingInsulation", "Coating/Insulation"], ["jacketMaterial", "Jacket Material"], ["jacketThickness", "Jacket Thickness"], ["wiremeshReinforcementBar", "Has Wiremesh/Reinforcement Bar"]].map(([field, label], rowIndex, fields) => (
-                              <tr key={field} className="h-[8mm]">
-                                <td className="border border-black px-1">{label}:</td>
-                                <td className="border border-black px-1 text-center">{plan[field]}</td>
-                                {rowIndex === 0 ? <td rowSpan={fields.length} className="border border-black p-2 align-top">{plan.photo ? <img src={plan.photo} alt={`Scan plan photo for ${plan.name || `plan ${index + 1}`}`} className="max-h-[150mm] w-full object-contain" /> : null}</td> : null}
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                    <div className="relative mt-auto px-12 pb-5">
-                      <div className="pt-3 border-t-2 border-slate-900/80 text-center"><p className="text-[10px] font-black text-red-600 tracking-[0.4em]">ORIGINAL</p></div>
-                      <div className="pt-2 text-[10px] font-bold uppercase tracking-widest text-black text-right">Page {23 + scanImagePageCount + utmGridTestReportCount - 1 + fviAnomalyReportPageCount + anomalyReportPageCount + index} of {totalPages}</div>
-                    </div>
-                  </div>
-                ))}
-                <div className="report-page bg-white text-slate-950 p-0 print:p-0 min-h-[297mm] flex flex-col relative overflow-hidden">
-                  {reportHeader}
-                  <div className="relative flex-1 px-1 pt-2 pb-2">
-                    <div className="mx-auto w-full max-w-[205mm]">
-                      <table className="w-full table-fixed border-collapse text-[8px] leading-tight text-black">
-                        <colgroup><col className="w-[15%]" /><col className="w-[9%]" /><col className="w-[76%]" /></colgroup>
-                        <thead><tr><th colSpan={3} className="border-2 border-black px-2 py-2 text-center text-[12px] font-bold uppercase">Scan Data</th></tr></thead>
-                        <tbody>
-                          {[["probe", "Probe"], ["probeFootprint", "Probe Footprint"], ["circumferentialFootprint", "Circumferential Footprint"], ["pulseDuration", "Pulse Duration"], ["maxPower", "Max. Power"], ["aScanStartTime", "A-scan Start Time"], ["aScanDuration", "A-scan Duration"], ["characteristicDecayTime", "Characteristic Decay Time"], ["jacketDelay", "Jacket Delay"], ["pecAutosetMainChannel", "PEC Autoset Main Channel"], ["acquisitionRate", "Acquisition Rate"], ["lineFilterFrequency", "Line Filter Frequency"], ["sizingAlgorithm", "Sizing Algorithm"]].map(([field, label], index, rows) => (
-                            <tr key={field} className="h-[5.5mm]">
-                              <td className="border border-black px-1">{label}:</td>
-                              <td className="border border-black px-1">{reportData?.general?.scanData?.[field] || ""}</td>
-                              {index === 0 ? <td rowSpan={rows.length} className="border border-black p-1 align-top">{reportData?.general?.scanDataPhoto ? <img src={reportData.general.scanDataPhoto} alt="PEC scan data plot" className="max-h-[72mm] w-full object-contain" /> : null}</td> : null}
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                      <div className="flex items-center justify-between border border-black bg-orange-500 px-1 py-1 text-[10px] font-bold"><span>Wall thickness values (mm)</span><span>Resolution: {reportData?.general?.scanData?.resolution || PEC_SCAN_DATA_DEFAULTS.resolution}</span></div>
-                      <table className="w-full table-fixed border-collapse text-[6px] leading-tight text-black">
-                        <colgroup>{Array.from({ length: 11 }, (_, index) => <col key={`scan-data-col-${index}`} className="w-[9.09%]" />)}</colgroup>
-                        <thead>
-                          <tr className="bg-[#dedcc5] text-center font-bold">
-                            <th rowSpan={2} className="border border-black px-0.5 py-1">Scan Zone</th>
-                            <th colSpan={2} className="border border-black px-0.5 py-1">Scan Area</th>
-                            <th rowSpan={2} className="border border-black px-0.5 py-1">Nominal Thickness</th>
-                            <th rowSpan={2} className="border border-black px-0.5 py-1">C.A</th>
-                            <th colSpan={4} className="border border-black px-0.5 py-1">Minimum Thickness and Location</th>
-                            <th rowSpan={2} className="border border-black px-0.5 py-1">Max. Thickness (mm)</th>
-                            <th rowSpan={2} className="border border-black px-0.5 py-1">Average Thickness (mm)</th>
-                          </tr>
-                          <tr className="bg-[#dedcc5] text-center font-bold"><th className="border border-black px-0.5 py-1">Length</th><th className="border border-black px-0.5 py-1">H / Circ.</th><th className="border border-black px-0.5 py-1">Min THK</th><th className="border border-black px-0.5 py-1">Avg. THK</th><th className="border border-black px-0.5 py-1">Circ. Location</th><th className="border border-black px-0.5 py-1">Axial Location</th></tr>
-                        </thead>
-                        <tbody>
-                          {(reportData?.general?.scanData?.measurements || PEC_SCAN_DATA_DEFAULTS.measurements).map((row) => <tr key={row.id} className="h-[9mm] text-center"><td className="border border-black px-0.5">{row.zone}</td><td className="border border-black px-0.5">{row.scanAreaLength}</td><td className="border border-black px-0.5">{row.scanAreaCircumference}</td><td className="border border-black px-0.5">{row.nominalThickness}</td><td className="border border-black px-0.5">{row.corrosionAllowance}</td><td className="border border-black px-0.5">{row.minThickness}</td><td className="border border-black px-0.5">{row.averageMinThickness}</td><td className="border border-black px-0.5">{row.circumferentialLocation}</td><td className="border border-black px-0.5">{row.axialLocation}</td><td className="border border-black px-0.5">{row.maxThickness}</td><td className="border border-black px-0.5">{row.averageThickness}</td></tr>)}
-                          <tr><th colSpan={2} className="border border-black px-1 py-1 text-center">RESULT</th><td colSpan={9} className={`border border-black px-2 py-1 text-left font-bold ${String(reportData?.general?.scanData?.result || "Rejected").toLowerCase().includes("accept") ? "bg-green-600" : "bg-red-600"}`}>{reportData?.general?.scanData?.result || "Rejected"}</td></tr>
-                        </tbody>
-                      </table>
-                      <div className="border border-black bg-orange-500 px-1 py-1 text-[9px] font-bold">Note:</div>
-                      {[["limitation", "Limitation"], ["sizing", "Sizing"], ["indication", "Indication"]].map(([field, label], index) => <div key={field} className="grid grid-cols-[8%_1fr] border-x border-b border-black text-[8px]"><div className="border-r border-black px-2 py-1 text-center">{index + 1}:</div><div className="px-1 py-1"><strong>{label}:</strong> {reportData?.general?.scanData?.[field] || ""}</div></div>)}
-                    </div>
-                  </div>
-                  <div className="relative mt-auto px-12 pb-4">
-                    <div className="pt-2 border-t-2 border-slate-900/80 text-center"><p className="text-[10px] font-black text-red-600 tracking-[0.4em]">ORIGINAL</p></div>
-                    <div className="pt-1 text-[10px] font-bold uppercase tracking-widest text-black text-right">Page {scanDataPage} of {totalPages}</div>
-                  </div>
-                </div>
               </>
             ) : null}
           </React.Fragment>
@@ -8093,7 +7418,7 @@ export const AutWebView = ({
                 </p>
               </div>
               <div className="pt-4 text-[10px] font-bold uppercase tracking-widest text-black text-right">
-                Page {narrativePageCount + 22 + scanImagePageCount + utmGridTestReportCount - 1 + fviAnomalyReportPageCount + anomalyReportPageCount + scanPlanPageCount + scanDataPageCount + pageIdx} of {totalPages}
+                Page {checklistPage + pageIdx} of {totalPages}
               </div>
             </div>
           </div>
@@ -8246,7 +7571,7 @@ export const AutWebView = ({
                 </p>
               </div>
               <div className="pt-4 text-[10px] font-bold uppercase tracking-widest text-black text-right">
-                Page {narrativePageCount + checklistPageCount + 22 + scanImagePageCount + utmGridTestReportCount - 1 + fviAnomalyReportPageCount + anomalyReportPageCount + scanPlanPageCount + scanDataPageCount + pageIdx} of {totalPages}
+                Page {pipeSupportPage + pageIdx} of {totalPages}
               </div>
             </div>
           </div>

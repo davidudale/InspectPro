@@ -117,6 +117,7 @@ const InspectionTypeManager = () => {
     "Pulsed Eddy Current",
     "Radiography",
     "Integrity Check",
+    "UTM"
     
   ];
 
