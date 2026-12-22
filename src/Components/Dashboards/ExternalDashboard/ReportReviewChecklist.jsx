@@ -558,13 +558,13 @@ const ReportReviewChecklist = () => {
         </div>,
         document.body,
       ) : (
-        <div className="space-y-2 p-2">
-          <label className="block space-y-1">
-            <span className="text-xs font-semibold capitalize text-white">Select report to verify</span>
+        <div className="space-y-2 p-2 items-center justify-center text-center text-slate-400">
+          <label className="flex flex-col items-center gap-8">
+            <span className="block text-xs font-semibold capitalize text-white">Select report to verify</span>
             <select
               value={selectedProjectId}
               onChange={(event) => setSelectedProjectId(event.target.value)}
-              className="w-full rounded-xl border border-slate-700 bg-slate-950/70 px-3 py-2 text-xs text-white outline-none transition focus:border-orange-500"
+              className="block w-fit max-w-full rounded-xl border border-slate-700 bg-slate-950/70 px-3 py-2 text-xs text-white outline-none transition focus:border-orange-500"
             >
               <option value="">Select a Report</option>
               {projects.map((project) => (

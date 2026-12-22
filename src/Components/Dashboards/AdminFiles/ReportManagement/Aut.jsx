@@ -69,25 +69,24 @@ const SPECIAL_CONSIDERATION_OPTIONS = [
 const ADD_SPECIAL_CONSIDERATION_OPTION = "+ Add Special Consideration";
 const AUT_TOC_ENTRIES = [
   "1. Cover Sheet",
-  "2. Anomaly Damage Class Description",
-  "3. Executive Summary",
-  "4. Summary",
-  "5. General Information",
-  "6. P&ID",
-  "7. General Drawing",
-  "8. Equipment Calibration Certificate",
-  "9. Inspector Certificate",
-  "10. AUT Scan Summary",
-  "11. AUT Scan Summary - Scan Details (Per Zone)",
-  "12. UTM Summary - UTM Express Summary",
-  "13. FVI Inspection Findings - Anomaly Summary & Description",
-  "14. FVI Inspection Findings - Anomaly Report",
-  "15. AUT Scan Plan View",
-  "16. FVI Inspection Findings - Checklist",
-  "17. General Drawing Plan",
-  "18. UTM Grid Plan View",
-  "19. Scan Image",
-  "20. UTM Grid Test Report",
+  "2. Executive Summary",
+  "3. Anomaly Damage Class Description",
+  "4. General Information",
+  "5. P&ID",
+  "6. General Drawing",
+  "7. Equipment Calibration Certificate",
+  "8. Inspector Certificate",
+  "9. AUT Scan Summary",
+  "10. AUT Scan Summary - Scan Details (Per Zone)",
+  "11. UTM Summary - UTM Express Summary",
+  "12. FVI Inspection Findings - Anomaly Summary & Description",
+  "13. FVI Inspection Findings - Anomaly Report",
+  "14. AUT Scan Plan View",
+  "15. FVI Inspection Findings - Checklist",
+  "16. General Drawing Plan",
+  "17. UTM Grid Plan View",
+  "18. Scan Image",
+  "19. UTM Grid Test Report",
 ];
 const UTM_GRID_TEST_REPORT_DEFAULTS = {
   descriptionSection: "Example NOZZEL L2 TO SHELL UTM GRID",
@@ -110,7 +109,7 @@ const UTM_GRID_TEST_REPORT_DEFAULTS = {
     techniqueType: "Longitudinal Wave",
     velocity: "",
   },
-  rows: Array.from({ length: 14 }, (_, index) => ({
+  rows: Array.from({ length: 1 }, (_, index) => ({
     locationSerialNumber: String(index + 1),
     description: "",
     nominalThickness: "",
@@ -338,7 +337,7 @@ const normalizeAutScanSummaryRows = (rows) =>
         minimumThickness: String(row?.minimumThickness || ""),
       }))
     : AUT_SCAN_SUMMARY_DEFAULTS.map((row) => ({ ...row }));
-const AUT_SCAN_DETAILS_DEFAULTS = Array.from({ length: 8 }, (_, index) => ({
+const AUT_SCAN_DETAILS_DEFAULTS = Array.from({ length: 1 }, (_, index) => ({
   zoneNumber: `Scan ${index + 1}`,
   axialLength: "",
   circumferentialLength: "",
@@ -359,7 +358,7 @@ const normalizeAutScanDetailsRows = (rows) =>
     : AUT_SCAN_DETAILS_DEFAULTS.map((row) => ({ ...row }));
 const UTM_EXPRESS_SUMMARY_DEFAULTS = {
   description: "Example NOZZEL L2 TO SHELL UTM GRID",
-  rows: Array.from({ length: 7 }, (_, index) => ({
+  rows: Array.from({ length: 1 }, (_, index) => ({
     tmlNumber: String(index + 1),
     description: "",
     nominalThickness: "",
@@ -5098,10 +5097,10 @@ const Aut = ({
                       <thead className="bg-slate-700 text-white">
                         <tr>
                           <th className="w-[12%] border border-slate-500 p-2">Damage Class</th>
-                          <th className="w-[37%] border border-slate-500 p-2">Classification</th>
-                          <th className="w-[24%] border border-slate-500 p-2">General Description</th>
-                          <th className="w-[21%] border border-slate-500 p-2">Action to Take</th>
-                          <th className="w-[6%] border border-slate-500 p-2">Action</th>
+                          <th className="w-[25%] border border-slate-500 p-2">Classification</th>
+                          <th className="w-[28%] border border-slate-500 p-2">General Description</th>
+                          <th className="w-[26%] border border-slate-500 p-2">Action to Take</th>
+                          <th className="w-[9%] border border-slate-500 p-2">Action</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -5692,7 +5691,7 @@ export const AutWebView = ({
     reportData?.general?.autScanSummary,
   );
   const autScanSummaryDisplayRows = Array.from(
-    { length: Math.max(19, autScanSummaryRows.length) },
+    { length: Math.max(1, autScanSummaryRows.length) },
     (_, index) => autScanSummaryRows[index] || AUT_SCAN_SUMMARY_DEFAULTS[0],
   );
   const autScanDetailsRows = normalizeAutScanDetailsRows(
@@ -6342,6 +6341,29 @@ export const AutWebView = ({
   const photoPageEnd = photoPageStart + photoPageCount - 1;
   const signaturePage = photoPageEnd + 1;
   const totalPages = signaturePage;
+  const formatTocPageNumber = (startPage, pageCount = 1) =>
+    pageCount > 1 ? `${startPage} - ${startPage + pageCount - 1}` : String(startPage);
+  const autTocPageNumbers = [
+    "1",
+    "3",
+    String(anomalyGuidePage),
+    String(generalInformationPage),
+    String(pidPage),
+    String(isoPage),
+    String(calibrationCertificatePage),
+    String(inspectorCertificatePage),
+    String(autScanSummaryPage),
+    String(autScanDetailsPage),
+    String(utmExpressSummaryPage),
+    String(fviInspectionFindingsPage),
+    formatTocPageNumber(fviAnomalyReportPage, fviAnomalyReportPageCount),
+    String(autScanPlanViewPage),
+    String(fviInspectionChecklistPage),
+    String(generalDrawingPlanPage),
+    String(utmGridPlanPage),
+    formatTocPageNumber(scanImagePageStart, scanImagePageCount),
+    formatTocPageNumber(utmGridTestReportPage, utmGridTestReportCount),
+  ];
   return (
     <div
       className={`min-h-screen bg-slate-900 p-4 md:p-8 pb-20 print:p-0 print:bg-white ${isPdfExportMode ? "pdf-export" : ""
@@ -6606,10 +6628,12 @@ export const AutWebView = ({
                   <col className="w-[20%]" />
                 </colgroup>
                 <tbody>
-                  {AUT_TOC_ENTRIES.map((entry) => (
+                  {AUT_TOC_ENTRIES.map((entry, index) => (
                     <tr key={entry} className="h-[14px] bg-white">
                       <td className="border border-[#888] px-1 py-0">{entry}</td>
-                      <td className="border border-[#888] px-1 py-0" aria-label={`Page number for ${entry}`} />
+                      <td className="border border-[#888] px-1 py-0 text-center" aria-label={`Page number for ${entry}`}>
+                        {autTocPageNumbers[index] || ""}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -6642,8 +6666,8 @@ export const AutWebView = ({
                 <table className="w-full table-fixed border-collapse">
                   <colgroup>
                     <col className="w-[4%]" />
-                    <col className="w-[50%]" />
-                    <col className="w-[46%]" />
+                    <col className="w-[25%]" />
+                    <col className="w-[71%]" />
                   </colgroup>
                   <thead>
                     <tr>
@@ -6696,7 +6720,7 @@ export const AutWebView = ({
                     </span>
                   )}
                 </div>
-                <div className="h-[7mm] shrink-0  bg-slate-300" />
+
                 <div className="flex h-[8mm] shrink-0 items-center justify-center  bg-slate-300 px-2 text-center text-[11px] font-bold uppercase">
                   Key Findings / Observations
                 </div>
@@ -6729,9 +6753,9 @@ export const AutWebView = ({
                       <table className="w-full table-fixed border-collapse text-[8px] leading-tight text-black">
                         <colgroup>
                           <col className="w-[10%]" />
-                          <col className="w-[56%]" />
-                          <col className="w-[23%]" />
-                          <col className="w-[11%]" />
+                          <col className="w-[30%]" />
+                          <col className="w-[25%]" />
+                          <col className="w-[35%]" />
                         </colgroup>
                         <thead>
                           <tr>
@@ -7111,19 +7135,23 @@ export const AutWebView = ({
                               <td className="border border-gray-500 px-1" colSpan={2}>Vessel / Equipment Number:</td>
                               <td className="border border-gray-500 px-1" colSpan={2}>{finding.vesselEquipmentNumber}</td>
                             </tr>
-                            {Array.from({ length: Math.ceil(FVI_FINDING_FIELDS.length / 3) }, (_, rowIndex) => (
+                            {Array.from({ length: Math.ceil(FVI_FINDING_FIELDS.length / 3) }, (_, rowIndex) => {
+                              const rowFields = FVI_FINDING_FIELDS.slice(rowIndex * 3, rowIndex * 3 + 3);
+                              const isDescriptionOnlyRow = rowFields.length === 1 && rowFields[0][0] === "otherDescription";
+                              return (
                               <tr key={`fvi-fields-${findingIndex}-${rowIndex}`} className="h-[8mm]">
-                                {FVI_FINDING_FIELDS.slice(rowIndex * 3, rowIndex * 3 + 3).map(([field, label]) => (
+                                {rowFields.map(([field, label]) => (
                                   <React.Fragment key={field}>
                                     <td className="border border-gray-500 bg-gray-100 px-1 font-bold">{label}</td>
-                                    <td className="border border-gray-500 px-1">{finding[field]}</td>
+                                    <td colSpan={isDescriptionOnlyRow ? 5 : 1} className="border border-gray-500 px-1">{finding[field]}</td>
                                   </React.Fragment>
                                 ))}
-                                {FVI_FINDING_FIELDS.slice(rowIndex * 3, rowIndex * 3 + 3).length < 3
-                                  ? <td colSpan={(3 - FVI_FINDING_FIELDS.slice(rowIndex * 3, rowIndex * 3 + 3).length) * 2} className="border border-gray-500" />
+                                {rowFields.length < 3 && !isDescriptionOnlyRow
+                                  ? <td colSpan={(3 - rowFields.length) * 2} className="border border-gray-500" />
                                   : null}
                               </tr>
-                            ))}
+                              );
+                            })}
                           </tbody>
                         </table>
                       ))}
@@ -7213,7 +7241,7 @@ export const AutWebView = ({
                       </div>
                     </div>
                     <div className="grid shrink-0 grid-cols-1 bg-gray-200 text-[8px] leading-tight text-black">
-                      <div className="border-b border-gray-500 px-1 py-1 font-bold">LEGEND: This is a template; create your own for your drawing</div>
+                      <div className="border-b border-gray-500 px-1 py-1 font-bold">LEGEND:</div>
                       {["AUT Scan Area", "Name Plate", "UTM Grid Mapping", "Weld", "Nozzle", "Entrance to Skirt", "Manhole", "AUT Inaccessible Area", "UTM Inaccessible Area"].map((entry) => (
                         <div key={entry} className="border-b border-gray-500 px-1 py-[2px]">▪ {entry}</div>
                       ))}
