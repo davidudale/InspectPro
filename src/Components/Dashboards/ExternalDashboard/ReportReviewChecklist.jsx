@@ -8,7 +8,7 @@ import {
   onSnapshot,
   setDoc,
 } from "firebase/firestore";
-import { ArrowLeft, ArrowUpRight, FileText } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, Clock3, FileText, UserRound, X } from "lucide-react";
 import { toast } from "react-toastify";
 import { useLocation, useNavigate } from "react-router-dom";
 import { db } from "../../Auth/firebase";
@@ -159,11 +159,15 @@ const ReportReviewChecklist = () => {
   const [selectedProjectId, setSelectedProjectId] = useState(
     () => String(location.state?.selectedProjectId || ""),
   );
+  const [isChecklistViewOpen, setIsChecklistViewOpen] = useState(false);
   const [loadingProjects, setLoadingProjects] = useState(true);
   const [checklistEntries, setChecklistEntries] = useState({});
   const [checklistLoading, setChecklistLoading] = useState(false);
   const [isSavingChecklist, setIsSavingChecklist] = useState(false);
   const [isChecklistConfirmed, setIsChecklistConfirmed] = useState(false);
+  const [isDecisionModalOpen, setIsDecisionModalOpen] = useState(false);
+  const [officerName, setOfficerName] = useState("");
+  const [officerRemarks, setOfficerRemarks] = useState("");
   const selectedProject = useMemo(
     () => projects.find((project) => project.id === selectedProjectId) || null,
     [projects, selectedProjectId],
@@ -254,7 +258,7 @@ const ReportReviewChecklist = () => {
         setChecklistEntries(nextChecklistEntries);
         const savedVerificationStatus = String(checklist.tocVerification?.status || "").toLowerCase();
         setIsChecklistConfirmed(
-          savedVerificationStatus === "confirmed" &&
+          ["confirmed", "submitted to verification lead"].includes(savedVerificationStatus) &&
             tocSections.length > 0 &&
             tocSections.every((section) => nextChecklistEntries[section.id]?.result),
         );
@@ -322,9 +326,25 @@ const ReportReviewChecklist = () => {
     }
   };
 
-  const handleConfirmVerification = async () => {
+  const openDecisionModal = () => {
     if (!tocSections.length || !tocSections.every((section) => checklistEntries[section.id]?.result)) {
       toast.error("Select OK, Not OK, or NA for every table of contents item before confirming.");
+      return;
+    }
+    if (!selectedProject?.id || !user?.uid) return;
+
+    setOfficerName(user.fullName || user.name || user.displayName || "");
+    setOfficerRemarks("");
+    setIsDecisionModalOpen(true);
+  };
+
+  const handleConfirmVerification = async (decision) => {
+    if (decision === "Rejected" && !officerRemarks.trim()) {
+      toast.error("Add officer remarks before rejecting the verification.");
+      return;
+    }
+    if (!officerName.trim()) {
+      toast.error("Enter the officer name before submitting the verification.");
       return;
     }
     if (!selectedProject?.id || !user?.uid) return;
@@ -340,13 +360,19 @@ const ReportReviewChecklist = () => {
           externalReviewerName:
             user.fullName || user.name || user.displayName || user.email || "External Reviewer",
           summary: {
-            status: "Accepted",
-            observation: "Verification checklist completed and confirmed.",
+            status: "Pending Verification Lead",
+            observation: officerRemarks.trim(),
           },
           tocVerification: {
-            status: "Confirmed",
-            observation: "Verified against the report table of contents.",
-            confirmedAt: serverTimestamp(),
+            status: "Submitted to Verification Lead",
+            observation: officerRemarks.trim(),
+            submittedAt: serverTimestamp(),
+          },
+          officerDecision: {
+            decision,
+            officerName: officerName.trim(),
+            remarks: officerRemarks.trim(),
+            submittedAt: serverTimestamp(),
           },
           sections: Object.fromEntries(
             tocSections.map((section) => {
@@ -365,13 +391,14 @@ const ReportReviewChecklist = () => {
               }];
             }),
           ),
-          verifiedAt: serverTimestamp(),
+          submittedToVerificationLeadAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         },
         { merge: true },
       );
       setIsChecklistConfirmed(true);
-      toast.success("Report verification checklist confirmed.");
+      setIsDecisionModalOpen(false);
+      toast.success(`Verification ${decision.toLowerCase()} and submitted to the Verification Lead.`);
     } catch (error) {
       toast.error(getToastErrorMessage(error, "Unable to confirm report verification."));
     } finally {
@@ -410,13 +437,13 @@ const ReportReviewChecklist = () => {
       loading={loadingProjects}
       hasData
     >
-      {selectedProject ? createPortal(
+      {selectedProject && isChecklistViewOpen ? createPortal(
         <div className="fixed inset-0 z-[100] flex h-[100dvh] flex-col bg-slate-950">
           <header className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-800 bg-slate-950 px-4 py-3 sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
               <button
                 type="button"
-                onClick={() => setSelectedProjectId("")}
+                onClick={() => setIsChecklistViewOpen(false)}
                 className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-slate-700 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-orange-500/60 hover:text-white"
               >
                 <ArrowLeft size={15} />
@@ -531,8 +558,8 @@ const ReportReviewChecklist = () => {
               <div className="shrink-0 border-t border-slate-800 p-3">
                 <button
                   type="button"
-                  onClick={handleConfirmVerification}
-                  disabled={!allTocSectionsAnswered || checklistLoading || isSavingChecklist}
+                  onClick={openDecisionModal}
+                  disabled={!allTocSectionsAnswered || checklistLoading || isSavingChecklist || isChecklistConfirmed}
                   className={`w-full rounded-xl px-4 py-3 text-xs font-bold uppercase tracking-wide transition ${
                     isChecklistConfirmed
                       ? "border border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
@@ -542,7 +569,7 @@ const ReportReviewChecklist = () => {
                   {isSavingChecklist
                     ? "Saving Verification…"
                     : isChecklistConfirmed
-                      ? "Verification Confirmed"
+                      ? "Submitted to Verification Lead"
                       : "Confirm Verification"}
                 </button>
                 <p className="mt-2 text-center text-[10px] text-slate-500">
@@ -555,26 +582,138 @@ const ReportReviewChecklist = () => {
               <ProjectPreview projectId={selectedProject.id} hideControls />
             </div>
           </div>
+          {isDecisionModalOpen && (
+            <div className="fixed inset-0 z-[120] flex items-center justify-center overflow-y-auto bg-slate-950/75 p-4 backdrop-blur-sm">
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="verification-decision-title"
+                className="my-auto w-full max-w-5xl space-y-4 rounded-2xl border border-slate-700 bg-slate-900 p-3 text-slate-100 shadow-2xl sm:p-4"
+              >
+                <section className="rounded-2xl border border-slate-700 bg-[#0b1220] p-5 shadow-sm sm:p-6">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h2 id="verification-decision-title" className="text-base font-bold sm:text-lg">
+                      Officer Remarks / Observation
+                    </h2>
+                    <span className="inline-flex items-center gap-2 rounded-full border border-orange-500/30 bg-orange-500/10 px-3 py-1.5 text-xs font-semibold text-orange-300">
+                      <Clock3 size={14} />
+                      {new Date().toLocaleString(undefined, {
+                        day: "2-digit",
+                        month: "short",
+                        year: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        second: "2-digit",
+                      })}
+                    </span>
+                  </div>
+                  <label className="mt-4 block max-w-sm space-y-1.5">
+                    <span className="flex items-center gap-2 text-xs font-semibold text-slate-200">
+                      <UserRound size={14} className="text-orange-400" /> Officer Name
+                    </span>
+                    <input
+                      value={officerName}
+                      onChange={(event) => setOfficerName(event.target.value)}
+                      placeholder="Enter Officer Name"
+                      className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white outline-none placeholder:text-slate-500 focus:border-orange-500"
+                    />
+                  </label>
+                  <label className="mt-3 block">
+                    <span className="sr-only">Officer Remarks / Observation</span>
+                    <textarea
+                      rows={5}
+                      value={officerRemarks}
+                      onChange={(event) => setOfficerRemarks(event.target.value)}
+                      placeholder="Write Officer Remarks / Observation Here. A Remark Is Compulsory If Rejecting."
+                      className="w-full resize-y rounded-xl border border-slate-700 bg-slate-950 px-3 py-3 text-sm text-white outline-none placeholder:text-slate-500 focus:border-orange-500"
+                    />
+                  </label>
+                </section>
+
+                <section className="rounded-2xl border border-slate-700 bg-[#0b1220] p-5 shadow-sm sm:p-6">
+                  <h3 className="text-base font-bold">Officer Decision</h3>
+                  <p className="mt-1 text-xs leading-5 text-slate-400">
+                    Either choice submits this checklist to the Verification Lead automatically. The Lead then makes the final decision on the report.
+                  </p>
+                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                    <button
+                      type="button"
+                      onClick={() => handleConfirmVerification("Accepted")}
+                      disabled={isSavingChecklist}
+                      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-green-700 px-4 py-3 text-sm font-bold text-white transition hover:bg-green-800 disabled:cursor-wait disabled:opacity-60"
+                    >
+                      <Check size={18} strokeWidth={3} />
+                      {isSavingChecklist ? "Submitting…" : "Accept And Submit To Lead"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleConfirmVerification("Rejected")}
+                      disabled={isSavingChecklist}
+                      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-red-700 disabled:cursor-wait disabled:opacity-60"
+                    >
+                      <X size={18} strokeWidth={3} />
+                      {isSavingChecklist ? "Submitting…" : "Reject And Submit To Lead"}
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsDecisionModalOpen(false)}
+                    disabled={isSavingChecklist}
+                    className="mt-3 w-full rounded-xl border border-slate-700 px-4 py-2 text-xs font-semibold text-slate-300 transition hover:border-slate-500 hover:bg-slate-800 disabled:opacity-50"
+                  >
+                    Cancel
+                  </button>
+                </section>
+              </div>
+            </div>
+          )}
         </div>,
         document.body,
       ) : (
-        <div className="space-y-2 p-2 items-center justify-center text-center text-slate-400">
-          <label className="flex flex-col items-center gap-8">
-            <span className="block text-xs font-semibold capitalize text-white">Select report to verify</span>
-            <select
-              value={selectedProjectId}
-              onChange={(event) => setSelectedProjectId(event.target.value)}
-              className="block w-fit max-w-full rounded-xl border border-slate-700 bg-slate-950/70 px-3 py-2 text-xs text-white outline-none transition focus:border-orange-500"
-            >
-              <option value="">Select a Report</option>
-              {projects.map((project) => (
-                <option key={project.id} value={project.id}>
-                  {project.projectName || project.projectId || project.id}
-                </option>
-              ))}
-            </select>
-          </label>
+        <div className="flex min-h-[55vh] items-center justify-center px-4 py-8">
+          <div className="w-full max-w-5xl rounded-[22px] border border-slate-800 bg-slate-900 p-6 text-left text-white shadow-2xl sm:p-10">
+            <label className="block space-y-4">
+              <span className="block text-base font-bold sm:text-lg">Select Report To Review</span>
+              <span className="relative block">
+                <select
+                  value={selectedProjectId}
+                  onChange={(event) => {
+                    setSelectedProjectId(event.target.value);
+                    setIsChecklistViewOpen(false);
+                  }}
+                  className="w-full appearance-none rounded-2xl border border-slate-700 bg-slate-950/70 px-5 py-5 pr-12 text-sm text-white outline-none transition focus:border-orange-500"
+                >
+                  <option value="">Select A Report</option>
+                  {projects.map((project) => (
+                    <option key={project.id} value={project.id}>
+                      {project.projectName || project.projectId || project.id}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  size={20}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 text-orange-500"
+                />
+              </span>
+            </label>
 
+            <div className="mt-7 min-h-[64px] rounded-2xl border border-slate-700 bg-slate-950/70 px-5 py-5 text-sm text-slate-400">
+              {selectedProject
+                ? selectedProject.projectName || selectedProject.projectId || selectedProject.id
+                : "No Report Selected Yet."}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setIsChecklistViewOpen(true)}
+              disabled={!selectedProject}
+              className="mt-8 inline-flex min-h-[68px] min-w-[230px] items-center justify-center gap-4 rounded-2xl bg-orange-600 px-7 py-4 text-base font-bold text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:bg-slate-800 disabled:text-slate-500"
+            >
+              Open Checklist
+              <ArrowRight size={22} />
+            </button>
+          </div>
         </div>
       )}
     </ControlCenterTableShell>

@@ -5207,7 +5207,7 @@ const Aut = ({
                     ))}
                   </div>
                       <TextArea label="Limitation / Comment (if any)" value={row.limitationComment} onChange={(value) => updateScanImageRow(row.id, "limitationComment", value)} />
-                      <p className="text-xs text-slate-500">The minimum thickness spot details below are populated from the Scan Data measurements.</p>
+                      <p className="text-xs text-slate-500">The minimum thickness spot details below are populated from the AUT Scan Summary measurements.</p>
                     </div>
                   ))}
                 </div>
@@ -5705,11 +5705,18 @@ export const AutWebView = ({
     reportData?.general?.fviAnomalyReport,
   );
   const fviChecklist = normalizeFviChecklist(reportData?.general?.fviChecklist);
-  const scanImageMeasurements = Array.isArray(
-    reportData?.general?.scanData?.measurements,
-  )
-    ? reportData.general.scanData.measurements
-    : PEC_SCAN_DATA_DEFAULTS.measurements;
+  const scanImageMeasurements = autScanDetailsRows.map((row, index) => ({
+    id: row.id || `scan-image-measurement-${index + 1}`,
+    zone: row.zoneNumber,
+    scanAreaLength: row.axialLength,
+    scanAreaCircumference: row.circumferentialLength,
+    nominalThickness: row.nominalThickness,
+    corrosionAllowance: row.corrosionAllowance,
+    minThickness: row.minimumThickness,
+    wallLoss: row.wallLoss,
+    axialLocation: row.axialLocation,
+    circumferentialLocation: row.circumferentialLocation,
+  }));
   const scanImages = normalizeScanImages(
     reportData?.general?.scanImages,
     reportData?.general,
@@ -6406,11 +6413,15 @@ export const AutWebView = ({
           outline-offset: -6px;
           background-color: #ffffff;
           color: #111827;
-          font-family: "Segoe UI", sans-serif;
+          font-family: Arial, sans-serif;
+        }
+        .report-page,
+        .report-page * {
+          font-family: Arial, sans-serif !important;
         }
         .report-page h2 {
           color: #173f62 !important;
-          font-family: "Segoe UI", sans-serif;
+          font-family: Arial, sans-serif !important;
           font-size: 16px !important;
           font-weight: 700;
           letter-spacing: 0.015em;
@@ -6420,7 +6431,7 @@ export const AutWebView = ({
         }
         .report-page table {
           border-collapse: collapse;
-          font-family: "Segoe UI", sans-serif;
+          font-family: Arial, sans-serif !important;
         }
         .report-page table thead th {
           background-color: #e8eef4 !important;
@@ -6440,7 +6451,7 @@ export const AutWebView = ({
           border-color: #94a3b8 !important;
           background-color: #f8fafc !important;
           color: #64748b !important;
-          font-family: "Segoe UI", sans-serif;
+          font-family: Arial, sans-serif !important;
           font-size: 10px !important;
           letter-spacing: 0.12em !important;
           line-height: 1.5;
@@ -7179,7 +7190,7 @@ export const AutWebView = ({
                             <table className="w-full table-fixed border-collapse text-[8px] leading-tight text-black">
                               <colgroup>
                                 <col className="w-[12%]" /><col className="w-[12%]" />
-                                <col className="w-[24%]" /><col className="w-[26%]" />
+                                <col className="w-[26%]" /><col className="w-[24%]" />
                                 <col className="w-[26%]" />
                               </colgroup>
                               <thead className="bg-gray-100 text-center font-bold">
@@ -7231,10 +7242,10 @@ export const AutWebView = ({
                   <div className="flex flex-1 flex-col border-x-2 border-b-2 border-blue-700 text-black">
                     <div className="flex h-[18mm] shrink-0 items-center justify-center bg-cyan-500 px-3 text-center text-[13px] font-bold uppercase">Scan Plan</div>
                     <div className="flex h-[7mm] shrink-0 items-center justify-center border-b border-gray-500 bg-gray-200 text-center text-[10px] font-bold uppercase">AUT Scan Plan View</div>
-                    <div className="flex min-h-0 flex-1 flex-col border-b border-gray-500">
-                      <div className="flex flex-1 items-center justify-center p-3">
+                    <div className="flex min-h-0 flex-col border-b border-gray-500">
+                      <div className="flex min-h-0 min-w-0 items-center justify-center p-3">
                         {reportData?.general?.autScanPlanViewImage ? (
-                          <img src={reportData.general.autScanPlanViewImage} alt="AUT equipment scan plan view" className="max-h-full max-w-full object-contain" />
+                          <img src={reportData.general.autScanPlanViewImage} alt="AUT equipment scan plan view" className="h-auto max-h-[210mm] w-full object-contain" />
                         ) : (
                           <p className="max-w-[180mm] text-center text-[9px] italic text-gray-400">Insert equipment outline sketch showing AUT scan zone locations (Scan 1, Scan 2, ...), block positions (including block, nozzle, ring positions, and AUT inaccessible areas).</p>
                         )}
@@ -7306,10 +7317,10 @@ export const AutWebView = ({
                   <div className="flex flex-1 flex-col border-x-2 border-b-2 border-blue-700 text-black">
                     <div className="flex h-[18mm] shrink-0 items-center justify-center bg-cyan-500 px-3 text-center text-[13px] font-bold uppercase">Scan Plan</div>
                     <div className="flex h-[7mm] shrink-0 items-center justify-center border-b border-gray-500 bg-gray-200 text-center text-[10px] font-bold uppercase">General Drawing Plan</div>
-                    <div className="flex min-h-0 flex-1 flex-col border-b border-gray-500">
-                      <div className="flex flex-1 items-center justify-center p-3">
+                    <div className="flex min-h-0 flex-col border-b border-gray-500">
+                      <div className="flex min-h-0 min-w-0 items-center justify-center p-3">
                         {reportData?.general?.generalDrawingPlanImage ? (
-                          <img src={reportData.general.generalDrawingPlanImage} alt="General drawing plan" className="max-h-full max-w-full object-contain" />
+                          <img src={reportData.general.generalDrawingPlanImage} alt="General drawing plan" className="h-auto max-h-[210mm] w-full object-contain" />
                         ) : (
                           <p className="text-center text-[9px] italic text-gray-400">Insert general drawing plan</p>
                         )}
@@ -7332,10 +7343,10 @@ export const AutWebView = ({
                   <div className="flex flex-1 flex-col border-x-2 border-b-2 border-blue-700 text-black">
                     <div className="flex h-[18mm] shrink-0 items-center justify-center bg-cyan-500 px-3 text-center text-[13px] font-bold uppercase">Scan Plan</div>
                     <div className="flex h-[7mm] shrink-0 items-center justify-center border-b border-gray-500 bg-gray-200 text-center text-[10px] font-bold uppercase">UTM Grid Plan View</div>
-                    <div className="flex min-h-0 flex-1 flex-col border-b border-gray-500">
-                      <div className="flex flex-1 items-center justify-center p-3">
+                    <div className="flex min-h-0 flex-col border-b border-gray-500">
+                      <div className="flex min-h-0 min-w-0 items-center justify-center p-3">
                         {reportData?.general?.utmGridPlanImage ? (
-                          <img src={reportData.general.utmGridPlanImage} alt="UTM grid plan view" className="max-h-full max-w-full object-contain" />
+                          <img src={reportData.general.utmGridPlanImage} alt="UTM grid plan view" className="h-auto max-h-[210mm] w-full object-contain" />
                         ) : (
                           <p className="max-w-[180mm] text-center text-[9px] italic text-gray-400">Insert an isometric drawing showing UTM grid locations/locations, measurement IDs, component shell course and block positions.</p>
                         )}
@@ -7374,7 +7385,8 @@ export const AutWebView = ({
                       <div>
                         <div className="grid grid-cols-1 border-b border-gray-500 bg-gray-200 px-1 py-1 text-center text-[8px] font-bold uppercase">Scan Summary - Minimum Thickness Spot Details</div>
                         <table className="w-full table-fixed border-collapse text-center">
-                          <colgroup><col className="w-[28%]" /><col className="w-[18%]" /><col className="w-[18%]" /><col className="w-[18%]" /><col className="w-[18%]" /></colgroup>
+                          <colgroup>
+                          <col className="w-[20%]" /><col className="w-[15%]" /><col className="w-[15%]" /><col className="w-[15%]" /><col className="w-[35%]" /></colgroup>
                           <thead className="bg-gray-100 font-bold">
                             <tr className="h-[12mm]">
                               {["Zone Number", "Axial Length (mm)", "Circ. Length (mm)", "Nominal Thickness (mm)", "Corrosion Allowance (mm)"].map((label) => <th key={label} className="border border-gray-500 px-1">{label}</th>)}

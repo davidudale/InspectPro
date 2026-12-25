@@ -19,6 +19,19 @@ import { UtmWebView } from "../../AdminFiles/ReportManagement/UtmReport";
 import { PecWebView } from "../../AdminFiles/ReportManagement/PecReport";
 import { AutWebView } from "../../AdminFiles/ReportManagement/Aut";
 
+const getImageSource = (...values) => {
+  for (const value of values) {
+    if (typeof value === "string" && value.trim()) return value.trim();
+    if (value && typeof value === "object") {
+      const nestedSource =
+        value.url || value.photoUrl || value.imageUrl || value.downloadURL ||
+        value.downloadUrl || value.src || value.photo || value.image;
+      if (typeof nestedSource === "string" && nestedSource.trim()) return nestedSource.trim();
+    }
+  }
+  return "";
+};
+
 const ReportDownloadView = ({
   projectId: projectIdProp = "",
   selectedTechnique: selectedTechniqueProp = "",
@@ -258,13 +271,21 @@ const ReportDownloadView = ({
 
     const observations = (base.observations || []).map((obs) => ({
       ...obs,
-      photo: obs.photo || obs.photoRef || obs.image || "",
+      photo: getImageSource(
+        obs.photo,
+        obs.photoRef,
+        obs.image,
+        obs.photoUrl,
+        obs.imageUrl,
+      ),
     }));
 
     return {
       type: base.type || techniqueTitle || "Inspection Report",
       approvedAt: project?.approvedAt || base.approvedAt || null,
       general: {
+        // Preserve technique-specific fields used by report views (including AUT images and tables).
+        ...baseGeneral,
         client: baseGeneral.client || project?.clientName || "",
         platform: baseGeneral.platform || project?.locationName || "",
         tag: baseGeneral.tag || project?.equipmentTag || "",
@@ -298,9 +319,49 @@ const ReportDownloadView = ({
         ).map((photo, index) => ({
           ...photo,
           id: photo?.id || `project-preview-photo-${index}`,
-          photo:
-            photo?.photo || photo?.url || photo?.image || photo?.photoUrl || "",
+          photo: getImageSource(
+            photo?.photo,
+            photo?.url,
+            photo?.image,
+            photo?.photoUrl,
+            photo?.imageUrl,
+            photo?.downloadURL,
+            photo?.src,
+          ),
           caption: photo?.caption || photo?.note || photo?.photoNote || "",
+        })),
+        generalDrawingImage: getImageSource(
+          baseGeneral.generalDrawingImage,
+          baseGeneral.isoImage,
+          base.generalDrawingImage,
+          base.isoImage,
+        ),
+        generalDrawingPlanImage: getImageSource(
+          baseGeneral.generalDrawingPlanImage,
+          base.generalDrawingPlanImage,
+        ),
+        autScanPlanViewImage: getImageSource(
+          baseGeneral.autScanPlanViewImage,
+          base.autScanPlanViewImage,
+        ),
+        utmGridPlanImage: getImageSource(
+          baseGeneral.utmGridPlanImage,
+          base.utmGridPlanImage,
+        ),
+        scanImages: (Array.isArray(baseGeneral.scanImages)
+          ? baseGeneral.scanImages
+          : Array.isArray(base.scanImages)
+            ? base.scanImages
+            : []
+        ).map((row, index) => ({
+          ...row,
+          id: row?.id || `project-preview-scan-image-${index + 1}`,
+          waveformCapture: getImageSource(
+            row?.waveformCapture,
+            row?.waveformCaptureUrl,
+            row?.imageUrl,
+          ),
+          areaImage: getImageSource(row?.areaImage, row?.areaImageUrl, row?.url),
         })),
         diagramImage:
           baseGeneral.diagramImage ||
@@ -377,6 +438,7 @@ const ReportDownloadView = ({
         : [],
       customSections: Array.isArray(base.customSections) ? base.customSections : [],
       utm: base.utm || [],
+      utmExpressSummary: base.utmExpressSummary || {},
       signoff: base.signoff || {},
     };
   })();
